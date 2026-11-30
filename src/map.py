@@ -9,7 +9,7 @@ import pytmx
 import arenas
 from combat import CombatSystem
 from effects import EFFECT_LAYER
-from movement import resolve_movement_collisions, solid_bodies
+from movement import free_from_walls, resolve_movement_collisions, solid_bodies
 from difficulty import enemy_profile
 from npc import HEROES, NPC, SaiyanNPC
 from pathmanager import PathManager
@@ -318,6 +318,7 @@ class MapManager:
             else:
                 fighter.position = start
                 fighter.update()
+                free_from_walls(fighter, collisions, taken)
             fighter.save_location()
             taken.append(fighter.body)
 
@@ -338,6 +339,8 @@ class MapManager:
                 ally.update()
                 if ally.feet.collidelist(collisions) == -1 and ally.body.collidelist(taken) == -1:
                     break
+            else:
+                free_from_walls(ally, collisions, taken)
             ally.save_location()
             taken.append(ally.body)
 
@@ -431,9 +434,11 @@ class MapManager:
         for npc in game_map.npcs:
             npc.save_location()
             npc.move_npc()
-            # Patrolling does not walk into the player (or another NPC); the
-            # route itself keeps clear of the walls
-            resolve_movement_collisions(npc, [], solid_bodies([self.character, *game_map.npcs], npc))
+            # Patrolling does not walk into the walls (coming back from a
+            # chase), the player or another NPC
+            resolve_movement_collisions(npc, game_map.collisions,
+                                        solid_bodies([self.character, *game_map.npcs], npc))
+            npc.patrol_around(game_map.collisions)
 
     def draw(self):
         group = self.get_group()

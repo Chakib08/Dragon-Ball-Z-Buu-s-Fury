@@ -2,12 +2,14 @@ import math
 
 import pygame
 
+import pathfinding
 from animation import AnimationDirection
 from character import Character
 from constants import C_WALK_ANIMATION_COUNT
 from difficulty import ALLY_DIFFICULTY, Difficulty, difficulty as find_difficulty, enemy_profile
 from saiyan import SuperSaiyanMixin
 from stats import power_ups
+from utils import timing
 
 
 # The two sides of a fight: the player and his support characters, and the
@@ -57,6 +59,7 @@ class NPC(Character):
         self.path_name = path_name or name
         self.nb_points = nb_points
         self.points = []
+        self.patrol_path = []  # the way around a wall (patrol_around)
         self.current_point = 0
         self.speed = 1
         self.dialog_texts = dialog_texts
@@ -218,6 +221,7 @@ class NPC(Character):
                 self.position_at(self.points[index])[1] - self.position[1],
             ),
         )
+        self.patrol_path = []
         # current_point is the last point reached, the target is the next one
         self.current_point = (nearest - 1) % len(self.points)
 
@@ -232,13 +236,22 @@ class NPC(Character):
             return
 
         # Steer from the real position to where the next point puts the
-        # sprite (see position_at)
+        # sprite (see position_at), or along the way around a wall
         target_x, target_y = self.position_at(self.points[self._target_index()])
         dx = target_x - self.position[0]
         dy = target_y - self.position[1]
+        self.patrol_from = tuple(self.position)
+        while self.patrol_path:
+            step_x, step_y = pathfinding.cell_center(self.patrol_path[0])
+            dx, dy = step_x - self.feet.centerx, step_y - self.feet.centery
+            if math.hypot(dx, dy) > self.PATROL_ARRIVAL_DISTANCE:
+                break
+            self.patrol_path.pop(0)
+            dx, dy = target_x - self.position[0], target_y - self.position[1]
 
-        if math.hypot(dx, dy) <= self.PATROL_ARRIVAL_DISTANCE:
+        if not self.patrol_path and math.hypot(dx, dy) <= self.PATROL_ARRIVAL_DISTANCE:
             self.current_point = self._target_index()
+            self.patrol_from = None
             return
 
         if abs(dx) >= abs(dy):
@@ -247,6 +260,29 @@ class NPC(Character):
             direction = "Down" if dy > 0 else "Up"
         self.move(f"Walk {direction}", C_WALK_ANIMATION_COUNT, (dx, dy))
 
+    # Frames (at 60 FPS) a patrol is held up before it looks for a way
+    # around, and between two searches
+    PATROL_STUCK_FRAMES = 20
+
+    def patrol_around(self, collisions):
+        """Held up by a wall on its patrol (once the move of this frame was
+        checked): find a way around it, or else go to the next point."""
+        started, self.patrol_from = self.patrol_from, None
+        if started is None or math.dist(started, self.position) > 0.1:
+            self.patrol_stuck = 0
+            return
+        self.patrol_stuck += timing.ticks()
+        if self.patrol_stuck < self.PATROL_STUCK_FRAMES:
+            return
+        self.patrol_stuck = 0
+        point = self.points[self._target_index()]
+        target = (point.x + self.MAP_SPRITE_SIZE / 2, point.y + self.MAP_SPRITE_SIZE - self.feet.height / 2)
+        self.patrol_path = pathfinding.find_path(self, target, collisions, pathfinding.GRID_SIZE)
+        if not self.patrol_path:
+            self.current_point = self._target_index()
+
+    patrol_from = None
+    patrol_stuck = 0
 
 class SaiyanNPC(SuperSaiyanMixin, NPC):
     """A Saiyan NPC: powers up once the fight turns against him.

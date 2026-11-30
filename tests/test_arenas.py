@@ -1,7 +1,9 @@
 """Arenas: built from map pictures, chosen after the teams, fought on in
 arcade and online (arenas.py, tools/build_arenas.py)."""
 
+import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -99,6 +101,59 @@ class ArenaTests(ArenaCase):
         from saiyan import Saiyan
         manager = MapManager(pygame.display.get_surface(), Saiyan(0, 0, False, "goku"), arena_name="not_built")
         self.assertEqual(manager.world_file, "map")
+
+
+class ConfigTests(unittest.TestCase):
+    """The arenas of Config/arenas.json and the pictures setup.sh installs."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(ROOT, "Config", "arenas.json"), encoding="utf-8") as file:
+            cls.entries = json.load(file)["arenas"]
+
+    def test_setup_installs_every_arenas_picture(self):
+        with open(os.path.join(ROOT, "setup.sh"), encoding="utf-8") as file:
+            installed = dict(reversed(pair) for pair in
+                             re.findall(r'"(maps/\S+)\s+Graphics/assets/maps/(\S+)\.png"', file.read()))
+        for entry in self.entries:
+            if entry.get("builtin"):
+                continue
+            with self.subTest(arena=entry["id"]):
+                path = installed[entry["source"]]
+                # dbz-assets keeps the two games' maps apart
+                self.assertRegex(path, r"^maps/(bf|log2)/")
+                if entry["source"].startswith("log2-"):
+                    self.assertEqual(path, f"maps/log2/{entry['source'][5:]}.png")
+
+    def test_no_arena_twice(self):
+        ids = [entry["id"] for entry in self.entries]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_everyone_can_reach_everyone_in_the_built_arenas(self):
+        import pytmx
+        for entry in self.entries:
+            path = os.path.join(ROOT, "Graphics", "assets", "arenas", f"{entry['id']}.tmx")
+            if entry.get("builtin") or not os.path.exists(path):
+                continue
+            with self.subTest(arena=entry["id"]):
+                data = pytmx.TiledMap(path)
+                walls = [pygame.Rect(int(o.x), int(o.y), int(o.width), int(o.height))
+                         for o in data.objects if o.type == "collision"]
+                points = {o.name: (o.x, o.y) for o in data.objects if o.name and o.type != "collision"}
+                start = tuple(int(value // 8) for value in points["spawn_world"])
+                seen, todo = {start}, [start]
+                while todo:
+                    x, y = todo.pop()
+                    for cell in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        feet = pygame.Rect(cell[0] * 8 - 7, cell[1] * 8 - 4, 14, 8)
+                        if cell not in seen and feet.collidelist(walls) == -1:
+                            seen.add(cell)
+                            todo.append(cell)
+                targets = [points["spawn_rival"]]
+                targets += [(points[f"vegeta_path_{i}"][0] + 16, points[f"vegeta_path_{i}"][1] + 32) for i in range(4)]
+                for x, y in targets:
+                    self.assertTrue(any((int(x // 8) + dx, int(y // 8) + dy) in seen
+                                        for dx in (-1, 0, 1) for dy in (-1, 0, 1)), (x, y))
 
 
 class OnlineArenaTests(ArenaCase):

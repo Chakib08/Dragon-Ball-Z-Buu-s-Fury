@@ -53,6 +53,7 @@ def build(arena, force=False):
         patrol_centre=_spawn(arena, "patrol"),
         drop_seams=bool(arena.get("seams")),
         water=bool(arena.get("water")),
+        fill=(arena["fill"]["from"], arena["fill"]["to"]) if arena.get("fill") else None,
         thumbnail=os.path.join(OUT, f"{arena['id']}_thumb.png"),
     )
     return "built"

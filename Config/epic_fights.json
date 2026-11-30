@@ -11,7 +11,7 @@
           "frieza"
         ]
       ],
-      "arena": "diablo_desert",
+      "arena": "new_namek",
       "music": "buus-fury/dangerous-standoff",
       "intro": [
         [
@@ -117,7 +117,7 @@
           "android18"
         ]
       ],
-      "arena": "southwest_forest",
+      "arena": "west_city_highway",
       "music": "buus-fury/vegetas-theme",
       "intro": [
         [
@@ -308,7 +308,7 @@
           "cell_semi_perfect"
         ]
       ],
-      "arena": "roshis_island",
+      "arena": "tropical_islands",
       "music": "legacy-of-goku-II/The Legacy Of Goku 2 OST - The Imperfect Cell",
       "intro": [
         [

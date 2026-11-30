@@ -317,7 +317,8 @@ def save_preview(path, picture, collisions, spawn, patrol):
 def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5, mask_path=None,
             block_colours=(), walkable_colours=(), water=False, tolerance=24, spawn=None,
             preview=None, force=False, crop=None, walk_areas=(), thumbnail=None, thumbnail_size=(240, 160),
-            block_areas=(), free_areas=(), patrol_centre=None, drop_seams=False):
+            block_areas=(), free_areas=(), patrol_centre=None, drop_seams=False,
+            fill=None):
     """Write <out_dir>/<name>.tmx, .tsx and _tiles.png; returns a summary."""
     if not name.replace("_", "").replace("-", "").isalnum():
         raise ValueError(f"{name!r}: use letters, digits, - and _ for the map's name")
@@ -328,6 +329,12 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
     if pygame.display.get_surface() is None:
         pygame.display.set_mode((1, 1))
     original = pygame.image.load(picture_path).convert_alpha()
+    if fill:
+        # The ripper's background seen inside the crop, painted over:
+        # (its colour, the one to put there)
+        pixels = pygame.PixelArray(original)
+        pixels.replace(tuple(fill[0]), tuple(fill[1]))
+        pixels.close()
     if crop:
         # One area of a bigger picture; the walk areas are given in the
         # big picture's pixels too

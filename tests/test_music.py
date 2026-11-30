@@ -26,8 +26,13 @@ class MusicTests(unittest.TestCase):
         for arena, path in tracks.items():
             with self.subTest(arena=arena):
                 self.assertTrue(os.path.exists(path), path)
-        # All different
-        self.assertEqual(len(set(tracks.values())), len(tracks))
+        # All different on Buu's Fury's maps; the Legacy of Goku 2 ones (more
+        # arenas than soundtracks) share them, two arenas a track at most
+        sources = {entry["id"]: entry.get("source", "") for entry in arenas._load()}
+        own = [path for arena, path in tracks.items() if not sources[arena].startswith("log2-")]
+        self.assertEqual(len(set(own)), len(own))
+        paths = list(tracks.values())
+        self.assertLessEqual(max(paths.count(path) for path in paths), 2)
         # The Cell Games theme only on the Cell Games arena
         cell = [arena for arena, path in tracks.items() if "Perfect-Cell" in path]
         self.assertEqual(cell, ["cell_games"])

@@ -17,7 +17,7 @@ from contact import character_touches
 from effects import Aura, ChargeGlow, Explosion, build_effect, effect_origin
 from evolution import Defusion, Evolution
 from hud import CombatHud
-from movement import solid_bodies
+from movement import free_from_walls, solid_bodies
 from npc import HEROES
 from npc_ai import NpcBrain, direction_to, forward_lateral
 
@@ -114,6 +114,10 @@ class CombatSystem:
         for npc in tuple(npcs):
             self.ai.update(npc, now, collisions)
         self._explode_knocked_out(npcs)
+        # Nobody stays in a wall, however it got there
+        for fighter in (self.player, *npcs):
+            if fighter.hp > 0:
+                free_from_walls(fighter, collisions, solid_bodies(self.fighters, fighter))
 
     # Fighters that blow up when knocked out instead of falling (and vanish)
     EXPLODING = ("cell_jr",)
