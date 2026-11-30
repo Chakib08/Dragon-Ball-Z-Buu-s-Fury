@@ -148,6 +148,24 @@ REPO_ASSETS=(
     "maps/log2/warlords-domain.png Graphics/assets/maps/log2-warlords-domain.png"
     "maps/log2/west-city.png Graphics/assets/maps/log2-west-city.png"
     "maps/log2/west-city-highway.png Graphics/assets/maps/log2-west-city-highway.png"
+    # More map pictures, for the story mode (Config/story_maps.json)
+    "maps/log2/restaurant.png Graphics/assets/maps/log2-restaurant.png"
+    "maps/log2/appliance-store.png Graphics/assets/maps/log2-appliance-store.png"
+    "maps/log2/ginger-town.png Graphics/assets/maps/log2-ginger-town.png"
+    "maps/bf/check-in-station.png Graphics/assets/maps/check-in-station.png"
+    "maps/bf/babidis-ship.png Graphics/assets/maps/babidis-ship.png"
+    "maps/bf/buus-stomach.png Graphics/assets/maps/buus-stomach.png"
+    "maps/bf/fukurou-forest.png Graphics/assets/maps/fukurou-forest.png"
+    # Townsfolk, wild enemies and items of the story mode (tools/build_npcs.py)
+    "npc/log2/goku-family.png Graphics/assets/npc/goku-family.png"
+    "npc/log2/bulma-family.png Graphics/assets/npc/bulma-family.png"
+    "npc/log2/goku-friends.png Graphics/assets/npc/goku-friends.png"
+    "npc/log2/kame-house.png Graphics/assets/npc/kame-house.png"
+    "npc/log2/kamis-lookout.png Graphics/assets/npc/kamis-lookout.png"
+    "npc/log2/animals.png Graphics/assets/npc/animals.png"
+    "npc/log2/alligator.png Graphics/assets/npc/alligator.png"
+    "npc/log2/generic-npcs.png Graphics/assets/npc/generic-npcs.png"
+    "misc/log2/items.png Graphics/assets/npc/items.png"
     # Sound effects and voices (src/sfx.py): Buu's Fury, Legacy of Goku 2
     # and Dragon Ball GT Transformation
     "sounds/sfx/buus_fury_sfx-melee-1.wav Sounds/sfx/melee-1.wav"

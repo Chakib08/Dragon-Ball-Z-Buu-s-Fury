@@ -1,0 +1,678 @@
+"""Story mode: its script and world (Config/story*.json) hold together, and
+the engine plays them (story.py, story_world.py, story_scene.py)."""
+
+import json
+import math
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
+import pygame
+import pytmx
+
+import arenas
+import roster
+import story
+import story_world
+from game import Game
+from menu import Menu
+from npc import HEROES
+from pathmanager import PathManager
+from story_folk import Folk, Pickup
+from story_scene import Adventure, StoryHero
+from story_screens import StoryDialog, StoryMenu, face
+from utils.config import Config
+
+from average_stats import steady_module_fixtures
+
+setUpModule, tearDownModule = steady_module_fixtures()
+
+
+def key(code):
+    return pygame.event.Event(pygame.KEYDOWN, key=code, mod=0, unicode="")
+
+
+def every_step():
+    """(where it is, arc or quest, step) of the whole script."""
+    for index, arc in enumerate(story.arcs()):
+        for number, step in enumerate(arc["steps"]):
+            yield f"{arc['id']} {number + 1}", arc, step
+    for quest in story.side_quests():
+        for number, step in enumerate(quest["steps"]):
+            yield f"{quest['id']} {number + 1}", quest, step
+
+
+def load_map(name, cache={}):
+    if name not in cache:
+        data = pytmx.TiledMap(PathManager.map_path(name))
+        walls = [pygame.Rect(o.x, o.y, o.width, o.height) for o in data.objects if o.type == "collision"
+                 and not (o.name or "").startswith(("exit_", "enter_", "spawn_"))]
+        game_map = story_world.StoryMap(name, walls, None, data, [], [], None)
+        game_map.setup(name)
+        cache[name] = game_map
+    return cache[name]
+
+
+class StoryCase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pygame.init()
+        Config.init()
+        pygame.display.set_mode((1200, 540))
+        if not story.playable():
+            raise unittest.SkipTest("story maps or sheets not installed (setup.sh)")
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.ticks = 1000
+        for patcher in (patch("story.user_settings.settings_path",
+                              return_value=os.path.join(self.folder, "user_settings.json")),
+                        patch("pygame.time.get_ticks", side_effect=lambda: self.ticks)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    # ---- Playing ------------------------------------------------------------------
+    def open(self):
+        self.game = Game((1200, 540), "test", fullscreen=False)
+        self.game.menu = Menu(self.game.resolution, self.game.controls)
+        self.game.menu.choose("story")
+        self.frame()
+        self.play = self.game.scenes["adventure"].play
+        return self.play.adventure
+
+    def frame(self, count=1, events=()):
+        for _ in range(count):
+            self.ticks += 17
+            self.game.loop_once(list(events))
+            events = ()
+
+    def settle(self):
+        """Read what is said, and wait for the map to be there."""
+        adventure = self.play.adventure
+        for turn in range(5000):
+            if not adventure.busy and not adventure.world.transitioning:
+                return
+            self.frame(1, [key(pygame.K_RETURN)] if turn % 3 == 0 else [])
+        self.fail("someone never stops talking")
+
+    def at(self, arc, step, place, quest=None):
+        """A game at a step of the story, on that map, nothing being said."""
+        adventure = self.open()
+        progress = adventure.progress
+        progress.arc, progress.step, progress.count = arc, step, 0
+        progress.hero = progress.form = progress.forms = None
+        adventure.dialogs.clear()
+        adventure.card = None
+        adventure.begun = (arc, step)
+        adventure.build(place)
+        return adventure
+
+    def step_to(self, adventure, who):
+        game_map = adventure.world.get_map()
+        person = next(person for person in game_map.folk if person.who == who)
+        for other in list(game_map.folk):
+            if other is not person:
+                game_map.folk.remove(other)
+        adventure.world._place(game_map.spot(person.feet.midbottom, [person.body], 4))
+        return person
+
+
+class ScriptTests(StoryCase):
+    def test_it_starts_with_goku_against_frieza_and_has_many_arcs(self):
+        first = story.arcs()[0]
+        self.assertEqual(first["hero"], "goku_log2")
+        foes = [foe for step in first["steps"] if step["do"] == "fight" for foe, _ in step["foes"]]
+        self.assertEqual(set(foes), {"frieza"})
+        self.assertGreaterEqual(len(story.arcs()), 12)
+        # The hero changes with the arcs
+        self.assertGreaterEqual(len({arc["hero"] for arc in story.arcs()}), 8)
+        self.assertGreaterEqual(len(story.side_quests()), 15)
+
+    def test_every_step_is_complete(self):
+        world = story_world.world()["maps"]
+        folk = story.data()["people"]["folk"]
+        for name, _, step in every_step():
+            with self.subTest(step=name):
+                self.assertIn(step["do"], story.STEP_KINDS)
+                for place in (step.get("map"), step.get("warp")):
+                    if place:
+                        self.assertIn(place, world)
+                        self.assertTrue(story_world.map_built(place), place)
+                if step["do"] != "scene":
+                    self.assertTrue(step["text"])
+                if step["do"] in ("talk", "go", "collect", "fight"):
+                    self.assertTrue(step["map"])
+                if step["do"] == "talk":
+                    self.assertTrue(step["say"])
+                    who = step["who"]
+                    self.assertTrue("sheet" in folk.get(who, {}) or roster.installed(who), who)
+                if step["do"] == "kill":
+                    self.assertIn(step["kind"], story.data()["people"]["wild"])
+                    self.assertTrue(step["map"])
+                if step["do"] == "collect":
+                    self.assertIn(step["item"], story.QUEST_ITEMS)
+                if step["do"] == "fight":
+                    for foe, _ in step["foes"]:
+                        self.assertTrue(roster.installed(foe), foe)
+                    if step.get("music"):
+                        self.assertTrue(os.path.exists(PathManager.soundtrack(step["music"])))
+                for item in (*step.get("give", {}), *step.get("take", {})):
+                    self.assertIn(item, {"xp", "zeni", *story.ITEMS, *story.QUEST_ITEMS})
+                if step.get("become"):
+                    self.assertTrue(roster.installed(step["become"]["hero"]))
+
+    def test_whoever_speaks_has_a_name_and_a_portrait(self):
+        for name, owner, step in every_step():
+            for who, line in (*step.get("say", ()), *step.get("after", ()), *owner.get("say", ())):
+                with self.subTest(step=name, who=who):
+                    self.assertTrue(line)
+                    self.assertTrue(story.person_name(who))
+                    self.assertIsNotNone(face(who))
+
+    def test_what_is_taken_was_collected_before(self):
+        for owner in (*story.arcs(), *story.side_quests()):
+            bag = {}
+            for step in owner["steps"]:
+                if step["do"] == "collect":
+                    bag[step["item"]] = bag.get(step["item"], 0) + step["n"]
+                for item, count in step.get("give", {}).items():
+                    bag[item] = bag.get(item, 0) + count
+                for item, count in step.get("take", {}).items():
+                    with self.subTest(quest=owner["id"], item=item):
+                        self.assertGreaterEqual(bag.get(item, 0), count)
+
+    def test_side_quests_are_given_by_someone_who_is_there(self):
+        for quest in story.side_quests():
+            with self.subTest(quest=quest["id"]):
+                people = story_world.map_info(quest["map"]).get("folk", ())
+                entry = next((person for person in people if person["who"] == quest["giver"]), None)
+                self.assertIsNotNone(entry)
+                self.assertLessEqual(entry.get("from", 0), quest.get("to", 999))
+                self.assertGreaterEqual(entry.get("to", 999), quest.get("from", 0))
+                self.assertTrue(quest["reward"])
+
+    def test_the_heros_final_technique_is_his(self):
+        for name, owner, step in every_step():
+            if step.get("finisher"):
+                with self.subTest(step=name):
+                    hero = StoryHero(owner["hero"], story.Progress(), owner.get("forms"))
+                    self.assertIn(step["finisher"], [technique.id for technique in hero.techniques])
+
+
+class WorldTests(StoryCase):
+    def test_every_map_is_built_and_wide_enough(self):
+        self.assertGreaterEqual(len(story_world.world()["maps"]), 90)
+        for name in story_world.world()["maps"]:
+            with self.subTest(map=name):
+                self.assertTrue(story_world.map_built(name))
+                self.assertGreater(len(load_map(name).cells), 40)
+
+    def test_every_way_can_be_walked_into_and_out_of(self):
+        for name in story_world.world()["maps"]:
+            game_map = load_map(name)
+            for rect, target, _ in game_map.exits:
+                with self.subTest(map=name, to=target):
+                    self.assertTrue(any(pygame.Rect(x * 8 - 6, y * 8 - 5, 12, 10).colliderect(rect.inflate(4, 4))
+                                        for x, y in game_map.cells))
+                    spot = game_map.spot(rect.center)
+                    self.assertLess(math.dist(spot, rect.center), 70)
+                    feet = pygame.Rect(0, 0, 10, 6)
+                    feet.midbottom = spot
+                    # One does not go straight back
+                    self.assertFalse(any(feet.colliderect(other) for other, _, _ in game_map.exits))
+
+    def test_every_map_is_reached_on_foot_from_where_one_lands(self):
+        world = story_world.world()
+        for name, info in world["maps"].items():
+            with self.subTest(map=name):
+                self.assertIsNotNone(story_world.route(world["regions"][info["region"]]["hub"], name))
+
+    def test_there_are_rooms_to_enter(self):
+        inside = [name for name, info in story_world.world()["maps"].items() if info.get("inside")]
+        self.assertGreaterEqual(len(inside), 30)
+        self.assertIn("house", {target for _, target, _ in story_world.links("east_district_439")})
+
+    def test_everyone_stands_on_ground_one_can_reach(self):
+        for name, info in story_world.world()["maps"].items():
+            game_map = load_map(name)
+            for person in info.get("folk", ()):
+                with self.subTest(map=name, who=person["who"]):
+                    spot = game_map.spot(game_map.local_point(person["at"]))
+                    self.assertLess(math.dist(spot, game_map.local_point(person["at"])), 90)
+                    self.assertIsNotNone(Folk(person["who"], spot).image)
+
+    def test_story_maps_are_not_offered_as_arenas(self):
+        with open(os.path.join(Config.ROOT_DIR, "Config", "story_maps.json"), encoding="utf-8") as file:
+            ids = {entry["id"] for entry in json.load(file)["maps"]}
+        self.assertFalse(ids & set(arenas.available()))
+
+    def test_setup_installs_what_the_story_needs(self):
+        with open(os.path.join(Config.ROOT_DIR, "setup.sh"), encoding="utf-8") as file:
+            text = file.read()
+        for entry in story_world.sources().values():
+            if not entry.get("builtin"):
+                self.assertIn(f"Graphics/assets/maps/{entry['source']}.png", text)
+        for person in story.data()["people"]["folk"].values():
+            if "sheet" in person:
+                self.assertIn(person["sheet"], text)
+        self.assertIn("Graphics/assets/npc/items.png", text)
+
+    def test_wild_enemies_are_not_playable_characters(self):
+        for kind in story.data()["people"]["wild"]:
+            self.assertNotIn(kind, roster.characters())
+
+
+class PlayTests(StoryCase):
+    def test_the_player_does_not_choose_the_character(self):
+        adventure = self.open()
+        self.assertEqual(self.game.scene, "adventure")
+        self.assertEqual(self.game.character.character_name, "goku_log2")
+        self.assertIsNotNone(adventure.card)  # "Arc 1 - Showdown on Namek"
+
+    def test_the_first_arc_from_beginning_to_end(self):
+        adventure = self.open()
+        self.settle()
+        self.step_to(adventure, "gohan_teen")
+        adventure.talk()
+        self.assertEqual(adventure.dialogs[0].lines[0][0], "gohan_teen")
+        self.settle()
+        self.assertEqual(adventure.progress.step, 1)
+        # Out of the ship, through its door
+        rect, target, _ = next(way for way in adventure.world.get_map().exits if way[1] == "new_namek")
+        adventure.world._place(rect.midbottom)
+        self.frame(3)
+        self.settle()
+        self.assertEqual(adventure.world.current_map, "new_namek")
+        self.step_to(adventure, "krillin")
+        adventure.talk()
+        self.settle()
+        for _ in range(8):
+            if adventure.progress.step != 2:
+                break
+            soldier = next(npc for npc in adventure.world.get_map().npcs if npc.hp > 0)
+            soldier.hp = 0
+            self.frame(2)
+            self.settle()
+        self.assertEqual(adventure.progress.step, 3)
+        self.assertGreater(adventure.progress.level, 1)
+        self.step_to(adventure, "dende")
+        adventure.talk()
+        self.settle()
+        for place in ("namek_temple1", "namek_temple2"):
+            adventure.world.arrive(place)
+            self.frame(2)
+            self.settle()
+        for _ in range(8):
+            if adventure.progress.step != 5:
+                break
+            next(npc for npc in adventure.world.get_map().npcs if npc.hp > 0).hp = 0
+            self.frame(2)
+            self.settle()
+        # Frieza: first as Goku, who cannot transform yet...
+        adventure.world.arrive("namek_temple3")
+        self.frame(2)
+        self.settle()
+        self.assertIsNotNone(adventure.fight)
+        self.assertEqual(self.game.character.super_levels, [])
+        frieza = adventure.fight.foes[0]
+        frieza.hp = frieza.max_hp * 0.3
+        self.frame(2)
+        self.settle()
+        # ...then as a Super Saiyan
+        self.frame(2)
+        self.settle()
+        self.assertEqual((self.game.character.character_name, self.game.character.form), ("goku_log2", "ssj"))
+        adventure.fight.foes[0].hp = 0
+        self.frame(200)
+        self.settle()
+        self.assertEqual(adventure.progress.arc, 1)
+        self.assertEqual(self.game.character.character_name, "trunks_future")
+
+    def test_whoever_a_quest_sends_to_is_there_at_every_talk_step(self):
+        adventure = self.open()
+        adventure.card = None
+        for index, arc in enumerate(story.arcs()):
+            for number, step in enumerate(arc["steps"]):
+                if step["do"] != "talk":
+                    continue
+                with self.subTest(arc=arc["id"], step=number):
+                    progress = adventure.progress
+                    progress.arc, progress.step = index, number
+                    progress.hero = progress.form = progress.forms = None
+                    game_map = adventure.world.load_map(step["map"])
+                    adventure.world.populate(game_map)
+                    self.assertTrue(any(person.who == step["who"] for person in game_map.folk))
+
+    def test_there_is_enough_to_beat_and_to_find(self):
+        adventure = self.open()
+        for index, arc in enumerate(story.arcs()):
+            for number, step in enumerate(arc["steps"]):
+                if step["do"] not in ("kill", "collect"):
+                    continue
+                with self.subTest(arc=arc["id"], step=number):
+                    progress = adventure.progress
+                    progress.arc, progress.step, progress.count = index, number, 0
+                    game_map = adventure.world.load_map(step["map"])
+                    adventure.world.populate(game_map)
+                    if step["do"] == "kill":
+                        found = [npc for npc in game_map.npcs if npc.character_name == step["kind"]]
+                        self.assertGreaterEqual(len(found), min(step["n"], 6))
+                    else:
+                        found = [p for p in game_map.pickups if p.item == step["item"]]
+                        self.assertGreaterEqual(len(found), step["n"])
+
+    def test_people_turn_to_whoever_talks_to_them_and_block_the_way(self):
+        adventure = self.at(2, 0, "east_district_439")
+        person = adventure.world.get_map().folk[0]
+        person.face((person.feet.centerx - 30, person.feet.centery))
+        self.assertEqual(person.facing, "Left")
+        hero = adventure.hero
+        adventure.world._place((person.feet.centerx, person.feet.bottom + 40))
+        for _ in range(60):
+            hero.old_position = list(hero.position)
+            hero.position[1] -= 1
+            hero.update()
+            adventure.world.check_collisions()
+        self.assertFalse(hero.body.colliderect(person.body))
+
+    def test_wild_enemies_fight_and_leave_xp(self):
+        adventure = self.at(2, 0, "e439_forest")
+        wolves = [npc for npc in adventure.world.get_map().npcs if npc.character_name == "wild_wolf"]
+        self.assertGreaterEqual(len(wolves), 3)
+        wolf = wolves[0]
+        adventure.world._place((wolf.feet.centerx + 24, wolf.feet.bottom))
+        hp = adventure.hero.hp = 100
+        self.frame(400)
+        self.assertTrue(wolf.combat_engaged)
+        self.assertLess(adventure.hero.hp, hp + 5)
+        xp = adventure.progress.xp
+        wolf.hp = 0
+        self.frame(2)
+        self.assertGreater(adventure.progress.xp, xp)
+        self.frame(400)
+        self.assertNotIn(wolf, adventure.world.get_map().npcs)
+
+    def test_they_leave_the_hero_alone_from_afar(self):
+        adventure = self.at(2, 0, "e439_forest")
+        for npc in adventure.world.get_map().npcs:
+            self.assertEqual(npc.aggro_range, adventure.world.AGGRO)
+
+    def test_a_quests_fight_cannot_be_left(self):
+        adventure = self.at(0, 6, "namek_temple3")
+        self.frame(2)
+        self.settle()
+        self.assertIsNotNone(adventure.fight)
+        rect, _, _ = adventure.world.get_map().exits[0]
+        adventure.world._place(rect.center)
+        self.frame(5)
+        self.assertFalse(adventure.world.transitioning)
+        self.assertTrue(all(reason for _, _, reason in adventure.destinations()))
+
+    def test_knocked_out_one_tries_again(self):
+        adventure = self.at(0, 6, "namek_temple3")
+        self.frame(2)
+        self.settle()
+        adventure.hero.hp = 0
+        self.frame(200)
+        self.assertIsNotNone(adventure.result)
+        self.frame(1, [key(pygame.K_RETURN)])
+        self.assertIsNone(adventure.result)
+        self.assertEqual(adventure.hero.hp, adventure.hero.max_hp)
+        self.frame(2)
+        self.settle()
+        self.assertIsNotNone(adventure.fight)
+        self.assertEqual((adventure.progress.arc, adventure.progress.step), (0, 6))
+
+    def test_a_fight_to_survive_ends_with_the_time(self):
+        adventure = self.at(4, 6, "west_city_highway")
+        self.frame(2)
+        self.settle()
+        adventure.hero.hp = adventure.hero.max_hp = 10 ** 6
+        adventure.fight.elapsed = adventure.fight.step["survive"] - 0.1
+        self.frame(30)
+        self.assertIsNone(adventure.fight)
+
+    def test_the_spirit_bomb_is_needed_against_kid_buu(self):
+        adventure = self.at(14, 4, "king_kais_planet")
+        self.frame(2)
+        self.settle()
+        buu = adventure.fight.foes[0]
+        buu.take_damage(10 ** 6)
+        self.assertGreater(buu.hp, 0)
+        buu.hit_by = "spirit_bomb"
+        buu.take_damage(10 ** 6)
+        self.assertEqual(buu.hp, 0)
+        self.assertTrue([npc for npc in adventure.world.get_map().npcs if npc.team == HEROES])
+
+    def test_a_side_quest(self):
+        adventure = self.at(2, 0, "roshis_island")
+        person = self.step_to(adventure, "maron")
+        self.assertEqual(adventure.offer_of(person)["id"], "maron")
+        adventure.talk()
+        self.settle()
+        self.assertIn("maron", adventure.progress.quests)
+        letter = next(p for p in adventure.world.get_map().pickups if p.item == "paper")
+        adventure.world._place(letter.rect.midbottom)
+        self.frame(3)
+        self.assertEqual(adventure.progress.has("paper"), 1)
+        self.step_to(adventure, "maron")
+        adventure.talk()
+        self.settle()
+        self.assertIn("maron", adventure.progress.done)
+        self.assertEqual(adventure.progress.has("paper"), 0)
+
+    def test_flying(self):
+        adventure = self.at(2, 0, "east_district_439")
+        reasons = {region: reason for region, _, reason in adventure.destinations()}
+        self.assertIsNone(reasons["capsule"])
+        self.assertEqual(reasons["paozu"], "You are here")
+        self.assertEqual(reasons.get("namek", "Too far to fly"), "Too far to fly")
+        self.assertNotIn("buu", reasons)  # not known yet
+        adventure.fly("capsule")
+        self.frame(80)
+        self.assertEqual(adventure.world.current_map, "capsule_corporation")
+        adventure.world.arrive("cc_lab")
+        self.assertTrue(all(reason for _, _, reason in adventure.destinations()))  # go outside first
+
+    def test_wherever_a_quest_sends_to_can_be_reached(self):
+        """From where the step before ends: walking, flying or taken there."""
+        adventure = self.open()
+        regions = story_world.world()["regions"]
+        progress = adventure.progress
+        for index, arc in enumerate(story.arcs()):
+            here = arc["start"]
+            progress.arc = index
+            for number, step in enumerate(arc["steps"]):
+                progress.step = number
+                here = step.get("warp") or here
+                goal = step.get("map")
+                if not goal:
+                    continue
+                with self.subTest(arc=arc["id"], step=number):
+                    if story_world.route(here, goal) is None:
+                        self.assertEqual(regions[story_world.region_of(here)]["planet"],
+                                         regions[story_world.region_of(goal)]["planet"])
+                        adventure.world.current_map = here
+                        self.assertIn(story_world.region_of(goal), [r for r, _, _ in adventure.destinations()])
+                here = goal
+
+    def test_resting_the_shop_and_the_bag(self):
+        adventure = self.at(2, 0, "west_city")
+        self.step_to(adventure, "woman_orange")
+        progress = adventure.progress
+        progress.zeni, progress.bag = 70, {}
+        adventure.talk()
+        for turn in range(200):
+            if adventure.menu:
+                break
+            self.frame(1, [key(pygame.K_RETURN)] if turn % 3 == 0 and adventure.dialogs else [])
+        self.assertTrue(adventure.menu.shop)
+        adventure.menu.focus = 0
+        self.frame(1, [key(pygame.K_RETURN)])
+        self.assertEqual((progress.has("herb"), progress.zeni), (1, 10))
+        self.frame(1, [key(pygame.K_RETURN)])  # not enough money
+        self.assertEqual((progress.has("herb"), progress.zeni), (1, 10))
+        self.frame(1, [key(pygame.K_ESCAPE)])
+        self.assertIsNone(adventure.menu)
+        adventure.hero.hp = 10
+        adventure.quick_heal()
+        self.assertGreater(adventure.hero.hp, adventure.hero.max_hp * 0.4)
+        self.assertEqual(progress.has("herb"), 0)
+        adventure.hero.hp = 5
+        adventure.world.arrive("house")
+        self.step_to(adventure, "chichi")
+        with patch.object(adventure, "awaited", return_value=None):
+            adventure.talk()
+        self.settle()
+        self.assertEqual(adventure.hero.hp, adventure.hero.max_hp)
+
+    def test_levels_make_the_hero_stronger(self):
+        progress = story.Progress()
+        weak = StoryHero("goku_log2", progress, [])
+        progress.gain_xp(5000)
+        self.assertGreater(progress.level, 5)
+        strong = StoryHero("goku_log2", progress, [])
+        self.assertGreater(strong.max_hp, weak.max_hp)
+        self.assertGreater(strong.power, weak.power)
+
+    def test_the_hero_has_no_fusion_of_his_own(self):
+        hero = StoryHero("goku", story.Progress(), ["ssj"])
+        self.assertNotIn("evolve", [technique.kind for technique in hero.techniques])
+        self.assertEqual(hero.super_levels, ["ssj"])
+
+    def test_the_menu_shows_every_page_on_every_screen(self):
+        adventure = self.at(2, 0, "east_district_439")
+        for size in ((800, 480), (1200, 540), (2400, 1080)):
+            screen = pygame.Surface(size)
+            menu = StoryMenu(size, adventure)
+            for tab in range(len(menu.tabs)):
+                with self.subTest(size=size, tab=tab):
+                    menu._show_tab(tab)
+                    menu.draw(screen)
+                    self.assertTrue(menu.rect.width <= size[0] and menu.rect.height <= size[1])
+                    for _, rect in menu.row_rects:
+                        self.assertTrue(menu.rect.contains(rect))
+
+    def test_a_long_line_is_cut_in_pages_and_all_of_it_is_read(self):
+        text = "word " * 160
+        dialog = StoryDialog((800, 480), [["chichi", text], ["goku", "Yes."]])
+        read = []
+        for _ in range(200):
+            if dialog.index:
+                break
+            _, pages, page = dialog._pages()
+            if not read or read[-1] != (page, pages[page]):
+                read.append((page, pages[page]))
+            dialog.next()
+        self.assertGreater(len(read), 1)
+        self.assertEqual(" ".join(" ".join(rows) for _, rows in read).split(), text.split())
+
+    def test_the_screen_can_change_size_at_any_time(self):
+        adventure = self.at(2, 0, "house")
+        self.step_to(adventure, "chichi")
+        adventure.talk()
+        for size in ((800, 480), (1600, 900)):
+            self.game.set_screen(pygame.display.set_mode(size))
+            self.frame(3)
+            self.assertTrue(pygame.Rect(0, 0, *size).contains(adventure.dialogs[0].rect))
+
+    def test_tapping_the_objective_and_the_talk_button(self):
+        adventure = self.at(2, 0, "house")
+        self.step_to(adventure, "chichi")
+        self.frame(2)
+        tap = lambda spot: pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=spot)
+        self.frame(1, [tap(adventure.talk_rect.center)])
+        self.assertTrue(adventure.dialogs)
+        adventure.dialogs.clear()
+        self.frame(1, [tap(adventure.tracker.rect.center)])
+        self.assertIsNotNone(adventure.menu)
+
+
+class SaveTests(StoryCase):
+    def test_the_game_goes_on_where_it_was_left(self):
+        adventure = self.at(3, 4, "amenbo_island")
+        progress = adventure.progress
+        progress.level, progress.zeni, progress.done = 9, 123, ["maron"]
+        adventure.hero.hp = 77
+        self.game.back_to_menu()
+        self.game.menu.choose("story")
+        self.frame()
+        self.assertIsNotNone(self.play.choice)
+        self.frame(1, [key(pygame.K_RETURN)])
+        again = self.play.adventure
+        self.assertEqual((again.progress.arc, again.progress.step, again.progress.level, again.progress.zeni,
+                          again.progress.done), (3, 4, 9, 123, ["maron"]))
+        self.assertEqual(again.world.current_map, "amenbo_island")
+        self.assertAlmostEqual(again.hero.hp, 77, delta=1)
+
+    def test_starting_over_is_asked_twice(self):
+        self.at(3, 4, "amenbo_island")
+        self.game.back_to_menu()
+        self.game.menu.choose("story")
+        self.frame()
+        self.frame(1, [key(pygame.K_DOWN)])
+        self.frame(1, [key(pygame.K_RETURN)])
+        self.assertIsNone(self.play.adventure)  # "Erase the saved game?"
+        self.frame(1, [key(pygame.K_RETURN)])  # no
+        self.assertEqual(story.load().arc, 3)
+        for code in (pygame.K_DOWN, pygame.K_RETURN, pygame.K_DOWN, pygame.K_RETURN):
+            self.frame(1, [key(code)])
+        self.assertEqual(self.play.adventure.progress.arc, 0)
+
+    def test_every_step_of_the_story_can_be_saved_and_loaded(self):
+        for index, arc in enumerate(story.arcs()):
+            for number in range(len(arc["steps"])):
+                progress = story.Progress()
+                progress.arc, progress.step = index, number
+                progress.map = arc["start"]
+                progress.position = [10, 20]
+                progress.save()
+                self.assertEqual(story.load().to_json(), progress.to_json())
+
+    def test_a_damaged_save_does_not_stop_the_game(self):
+        for content in ("", "{", "[]", "null", '{"arc": 99, "step": "x", "bag": 3, "map": "nowhere", "quests": [1]}',
+                        '{"arc": -4, "level": 1e9, "taken": {"a": 1}, "position": ["a"], "hp": "full"}'):
+            with self.subTest(content=content):
+                with open(story.save_path(), "w", encoding="utf-8") as file:
+                    file.write(content)
+                progress = story.load()
+                if progress is not None:
+                    self.assertIn(progress.arc, range(len(story.arcs())))
+                    self.assertLessEqual(progress.level, story.MAX_LEVEL)
+                    self.assertIsNone(progress.map)
+
+    def test_what_was_picked_up_does_not_come_back(self):
+        adventure = self.at(2, 0, "e439_cave")
+        bean = adventure.world.get_map().pickups[0]
+        adventure.picked_up(bean)
+        adventure.world.arrive("e439_cave")
+        self.assertNotIn(bean.key, [pickup.key for pickup in adventure.world.get_map().pickups])
+        count = adventure.progress.has("senzu")
+        adventure.picked_up(Pickup("senzu", (0, 0), bean.key))
+        self.assertEqual(adventure.progress.has("senzu"), count)
+
+
+class NobodyTalksInFightsTests(StoryCase):
+    def test_the_talk_button_does_nothing_in_arcade(self):
+        game = Game((1200, 540), "test", fullscreen=False)
+        game.menu = Menu(game.resolution, game.controls)
+        game.start_story()
+        npc = game.map_manager.get_map().npcs[0]
+        npc.combat_engaged = False
+        game.character.position = list(npc.position)
+        game.character.update()
+        game.loop_once([key(pygame.K_t)])
+        self.assertFalse(game.dialogBox.isBoxOpened)
+
+    def test_epic_fights_have_nothing_to_say(self):
+        with open(os.path.join(Config.ROOT_DIR, "Config", "epic_fights.json"), encoding="utf-8") as file:
+            for fight in json.load(file)["fights"]:
+                self.assertNotIn("intro", fight)
+
+
+if __name__ == "__main__":
+    unittest.main()

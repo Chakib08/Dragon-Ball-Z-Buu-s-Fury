@@ -18,6 +18,7 @@ from epic_screens import AllClearedScreen, EpicIntro, QuestPanel, WaveBanner
 from utils import timing
 from menu import State
 from result_screen import ResultScreen
+from story_scene import StoryPlay
 
 # What the controller's buttons stand for on each kind of screen (see
 # gamepad.py): presses become the keys the screens already understand
@@ -29,6 +30,8 @@ MENU_KEYS = {"up": pygame.K_UP, "down": pygame.K_DOWN, "left": pygame.K_LEFT, "r
 # X: new 1v1 room, RB: new team room, Y: refresh, A: join the first room
 LOBBY_KEYS = {**MENU_KEYS, "a": pygame.K_1, "b": pygame.K_ESCAPE, "x": pygame.K_c, "rb": pygame.K_t,
               "y": pygame.K_r}
+# Story mode's dialogs and menus
+STORY_KEYS = {**MENU_KEYS, "x": pygame.K_RETURN, "b": pygame.K_ESCAPE, "view": pygame.K_TAB}
 RESULT_KEYS = {"a": pygame.K_RETURN, "b": pygame.K_ESCAPE, "menu": pygame.K_RETURN}
 # Pause (Quit / Main menu / No): no button quits by accident
 PAUSE_KEYS = {"x": pygame.K_RETURN, "y": pygame.K_m, "b": pygame.K_ESCAPE, "menu": pygame.K_ESCAPE}
@@ -70,7 +73,9 @@ class MenuScene(Scene):
         game = self.game
         game.menu.launch_menu(game.screen, game.resolution, events)
         if game.menu.isPlaying:
-            if game.menu.online:
+            if game.menu.story:
+                game.start_adventure()
+            elif game.menu.online:
                 game.open_lobby()
             else:
                 game.start_story()
@@ -232,4 +237,37 @@ class OnlineScene(Scene):
             self.game.match.resize(size)
 
 
-SCENES = (MenuScene, StoryScene, LobbyScene, OnlineScene)
+class AdventureScene(Scene):
+    """The story mode (story_scene.py)."""
+
+    name = "adventure"
+    in_fight = True
+
+    def __init__(self, game):
+        super().__init__(game)
+        self.play = StoryPlay(game)
+
+    def gamepad_presses(self):
+        play = self.play
+        pressed = self.game.gamepad.pressed
+        if play.choice is not None or (play.adventure is not None and play.adventure.busy):
+            # Up and down too, for the lists
+            return STORY_KEYS, self.game.gamepad.menu_presses()
+        keys = dict(FIGHT_KEYS)
+        if play.adventure is not None and play.adventure.world.person_near() is None:
+            keys["view"] = pygame.K_TAB  # nobody to talk to: the menu
+        return keys, pressed
+
+    def escape_opens_prompt(self):
+        play = self.play
+        return play.choice is None and play.adventure is not None and not play.adventure.busy
+
+    def frame(self, events, paused):
+        if self.play.frame(events, paused) == "menu":
+            self.game.back_to_menu()
+
+    def resize(self, size):
+        self.play.resize(size)
+
+
+SCENES = (MenuScene, StoryScene, LobbyScene, OnlineScene, AdventureScene)

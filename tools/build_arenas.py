@@ -27,8 +27,12 @@ MINT = [(71, 255, 187), (52, 188, 136), (46, 165, 121)]
 
 
 def arenas():
-    with open(os.path.join(ROOT, "Config", "arenas.json"), encoding="utf-8") as file:
-        return json.load(file)["arenas"]
+    """The arenas, and the story mode's maps (built the same way)."""
+    entries = []
+    for name, key in (("arenas.json", "arenas"), ("story_maps.json", "maps")):
+        with open(os.path.join(ROOT, "Config", name), encoding="utf-8") as file:
+            entries += json.load(file)[key]
+    return entries
 
 
 def build(arena, force=False):

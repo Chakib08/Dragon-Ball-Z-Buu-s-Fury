@@ -97,7 +97,8 @@ class NpcBrain:
             near.append(self.combat.player.feet.center)  # protects the player too
         candidates = [
             foe for foe in self.foes_of(npc)
-            if foe.hp > 0 and min(math.dist(point, foe.feet.center) for point in near) <= self.AGGRO_RANGE
+            if foe.hp > 0 and min(math.dist(point, foe.feet.center) for point in near)
+            <= getattr(npc, "aggro_range", self.AGGRO_RANGE)
         ]
         return min(candidates, key=lambda foe: self._target_score(npc, foe), default=None)
 

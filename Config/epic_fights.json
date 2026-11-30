@@ -12,17 +12,7 @@
         ]
       ],
       "arena": "new_namek",
-      "music": "buus-fury/dangerous-standoff",
-      "intro": [
-        [
-          "frieza",
-          "You monkeys never learn. I will destroy you and this planet!"
-        ],
-        [
-          "goku_log2",
-          "You've hurt too many people, Frieza. I won't forgive you!"
-        ]
-      ]
+      "music": "buus-fury/dangerous-standoff"
     },
     {
       "id": "cooler",
@@ -36,17 +26,7 @@
         ]
       ],
       "arena": "southwest_forest",
-      "music": "buus-fury/vegetas-theme",
-      "intro": [
-        [
-          "cooler",
-          "My little brother was a disgrace. Watch the true power of our family."
-        ],
-        [
-          "goku_log2",
-          "Then I'll beat you the same way I beat him!"
-        ]
-      ]
+      "music": "buus-fury/vegetas-theme"
     },
     {
       "id": "last_hope",
@@ -65,21 +45,7 @@
       "arena": "pepper_town",
       "quest": {
         "survive": 150
-      },
-      "intro": [
-        [
-          "android18",
-          "Two little heroes again? This won't take long."
-        ],
-        [
-          "gohan_future",
-          "Trunks, they're too strong. Hold them off with me, just one minute!"
-        ],
-        [
-          "trunks_teen",
-          "Right, Gohan! I won't let them win!"
-        ]
-      ]
+      }
     },
     {
       "id": "androids",
@@ -94,17 +60,7 @@
         ]
       ],
       "arena": "hercule_city",
-      "music": "buus-fury/turned-to-stone",
-      "intro": [
-        [
-          "android17",
-          "Another one who wants to play? Fine, it's been boring lately."
-        ],
-        [
-          "trunks_future",
-          "This time I'll end your reign of terror!"
-        ]
-      ]
+      "music": "buus-fury/turned-to-stone"
     },
     {
       "id": "vegeta_18",
@@ -118,17 +74,7 @@
         ]
       ],
       "arena": "west_city_highway",
-      "music": "buus-fury/vegetas-theme",
-      "intro": [
-        [
-          "android18",
-          "So you're the prince of the Saiyans? Try not to bore me."
-        ],
-        [
-          "vegeta_log2",
-          "I am the Super Saiyan Vegeta! I'll turn you into scrap metal!"
-        ]
-      ]
+      "music": "buus-fury/vegetas-theme"
     },
     {
       "id": "android13",
@@ -150,16 +96,6 @@
       ],
       "arena": "nataday_village",
       "music": "buus-fury/battlefield-royale",
-      "intro": [
-        [
-          "android20",
-          "Dr. Gero's last creation will finish what I started."
-        ],
-        [
-          "goku_log2",
-          "Everybody, together! We can't let them win!"
-        ]
-      ],
       "ally_forms": {
         "vegeta_log2": "ssj",
         "trunks": "ssj"
@@ -188,21 +124,7 @@
           "broly"
         ]
       ],
-      "arena": "diablo_desert",
-      "intro": [
-        [
-          "broly",
-          "Kakarot... Kakarooot!"
-        ],
-        [
-          "vegeta_log2",
-          "The Legendary Super Saiyan... his power is endless!"
-        ],
-        [
-          "goku_log2",
-          "Everyone, together! Give it everything you've got!"
-        ]
-      ]
+      "arena": "diablo_desert"
     },
     {
       "id": "cell_juniors",
@@ -231,16 +153,6 @@
       ],
       "arena": "cell_games",
       "music": "legacy-of-goku-II/The Legacy Of Goku 2 OST - The Imperfect Cell",
-      "intro": [
-        [
-          "cell_jr",
-          "Hee hee! Papa said we can play with you! All seven of us!"
-        ],
-        [
-          "goku",
-          "Everybody, one each! Don't let them get past you!"
-        ]
-      ],
       "form": "ssj2",
       "ally_forms": {
         "goku_log2": "ssj",
@@ -260,17 +172,7 @@
         ]
       ],
       "arena": "cell_games",
-      "music": "custom/DBZ-Perfect-Cell-Theme",
-      "intro": [
-        [
-          "cell_perfect",
-          "So this is the power you were hiding. Show me everything!"
-        ],
-        [
-          "gohan_teen",
-          "I'm going to make you suffer, Cell."
-        ]
-      ]
+      "music": "custom/DBZ-Perfect-Cell-Theme"
     },
     {
       "id": "new_hope",
@@ -282,17 +184,7 @@
           "cell_imperfect"
         ]
       ],
-      "arena": "outside_gingertown",
-      "intro": [
-        [
-          "cell_imperfect",
-          "Your energy smells delicious. I'll absorb you, then the androids!"
-        ],
-        [
-          "trunks",
-          "Not while I'm here. You won't reach them, Cell!"
-        ]
-      ]
+      "arena": "outside_gingertown"
     },
     {
       "id": "semi_perfect",
@@ -309,21 +201,7 @@
         ]
       ],
       "arena": "tropical_islands",
-      "music": "legacy-of-goku-II/The Legacy Of Goku 2 OST - The Imperfect Cell",
-      "intro": [
-        [
-          "cell_semi_perfect",
-          "Android 18 is close. Once I absorb her, I will be perfect!"
-        ],
-        [
-          "krillin",
-          "Trunks, we can't let him reach 18!"
-        ],
-        [
-          "trunks",
-          "Stay with me, Krillin. We stop him right here!"
-        ]
-      ]
+      "music": "legacy-of-goku-II/The Legacy Of Goku 2 OST - The Imperfect Cell"
     },
     {
       "id": "broly",
@@ -342,16 +220,6 @@
       ],
       "arena": "volcano",
       "music": "buus-fury/majin-buu-returns",
-      "intro": [
-        [
-          "broly",
-          "Kakarot... Kakarooot!"
-        ],
-        [
-          "gohan",
-          "Goten, Trunks, stay together! We'll beat him as a team!"
-        ]
-      ],
       "ally_forms": {
         "goten": "ssj",
         "kid_trunks": "ssj"
@@ -369,17 +237,7 @@
         ]
       ],
       "arena": "kamis_lookout",
-      "music": "buus-fury/super-buu",
-      "intro": [
-        [
-          "super_buu",
-          "I'm bored. Entertain me, or I'll eat you."
-        ],
-        [
-          "gotenks",
-          "The Grim Reaper of Justice has arrived! Super Ghost Kamikaze Attack!"
-        ]
-      ]
+      "music": "buus-fury/super-buu"
     },
     {
       "id": "ultimate_gohan",
@@ -392,17 +250,7 @@
         ]
       ],
       "arena": "king_kais_planet",
-      "music": "buus-fury/gohans-hidden-power",
-      "intro": [
-        [
-          "super_buu_gotenks",
-          "I absorbed Gotenks. Now I'm even stronger!"
-        ],
-        [
-          "gohan_ultimate",
-          "That won't be enough. Your time is up, Buu."
-        ]
-      ]
+      "music": "buus-fury/gohans-hidden-power"
     },
     {
       "id": "vegito",
@@ -416,17 +264,7 @@
         ]
       ],
       "arena": "king_kais_planet",
-      "music": "buus-fury/vegito-is-born",
-      "intro": [
-        [
-          "super_buu_gohan",
-          "With Gohan inside me, nobody can stop me."
-        ],
-        [
-          "vegito",
-          "I'm not Goku, I'm not Vegeta. I'm the one who's going to beat you."
-        ]
-      ]
+      "music": "buus-fury/vegito-is-born"
     },
     {
       "id": "kid_buu",
@@ -444,20 +282,6 @@
       ],
       "arena": "king_kais_planet",
       "music": "buus-fury/kid-buu",
-      "intro": [
-        [
-          "kid_buu",
-          "Hehehe... boom!"
-        ],
-        [
-          "vegeta",
-          "Kakarot, I'll hold him off. Gather everyone's energy!"
-        ],
-        [
-          "goku",
-          "Everyone, lend me your energy! Spirit Bomb!"
-        ]
-      ],
       "quest": {
         "protect": [
           "vegeta"
@@ -485,20 +309,6 @@
       "boss_form": "ssj",
       "arena": "capsule_corp",
       "music": "buus-fury/daburas-theme",
-      "intro": [
-        [
-          "goku_black",
-          "Mortals are a mistake. Behold the beauty of Super Saiyan Rosé."
-        ],
-        [
-          "vegito",
-          "Then you're about to meet Super Saiyan Blue."
-        ],
-        [
-          "trunks_future",
-          "You took everything from my world. I'll never forgive you!"
-        ]
-      ],
       "ally_forms": {
         "vegito": "ssjb"
       }

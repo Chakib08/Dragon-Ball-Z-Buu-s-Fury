@@ -30,3 +30,7 @@ Graphics/assets/arenas/
 # Desktop builds (tools/build_desktop.py)
 build/
 dist/
+
+# Story mode saved game
+story_save.json
+story_save.json.part

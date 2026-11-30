@@ -436,7 +436,10 @@ class TouchControlsTests(unittest.TestCase):
             self.assertEqual(rect.collidelist(rects[index + 1:]), -1)
             self.assertTrue(pygame.Rect(0, 0, 1200, 540).contains(rect))
 
-    def test_story_mode_says_it_is_not_available_yet(self):
+    def test_story_mode_says_when_it_is_not_installed(self):
+        patcher = patch("menu.story.playable", return_value=False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         menu, run = self.main_menu()
         run([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP)] * 2)
         self.assertEqual(Menu.MAIN_ITEMS[menu.selected_item][0], "story")

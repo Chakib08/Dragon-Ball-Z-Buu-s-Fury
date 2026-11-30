@@ -84,6 +84,27 @@
       "dodge": 0.5,
       "block_chance": 0.3,
       "tactics": true
+    },
+    "wild": {
+      "label": "Wild",
+      "color": [
+        200,
+        200,
+        170
+      ],
+      "hp": 1.0,
+      "damage": 0.8,
+      "damage_taken": 1.4,
+      "reaction_ms": 420,
+      "attack_cooldown": 1.8,
+      "guard_after_hits": 99,
+      "speed": 0.9,
+      "power_up_at": 0.0,
+      "technique_every_ms": 999999,
+      "technique_damage": 0.1,
+      "dodge": 0.0,
+      "block_chance": 0.0,
+      "tactics": false
     }
   },
   "enemies": {
@@ -349,6 +370,24 @@
       "dialog": [
         "I've lost an arm, not my will to fight."
       ]
+    },
+    "wild_wolf": {
+      "difficulty": "wild"
+    },
+    "wild_gator": {
+      "difficulty": "wild"
+    },
+    "wild_soldier": {
+      "difficulty": "wild"
+    },
+    "wild_mutant": {
+      "difficulty": "wild"
+    },
+    "wild_bandit": {
+      "difficulty": "wild"
+    },
+    "wild_thug": {
+      "difficulty": "wild"
     }
   }
 }

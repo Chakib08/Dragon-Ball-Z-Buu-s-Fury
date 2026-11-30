@@ -149,6 +149,8 @@ class CombatHud:
         x = self.screen_size[0] - self.PANEL_MARGIN - self.PANEL_ROW_WIDTH
         y = self._right_panel_top()
         for enemy in self.combat.enemies:
+            if getattr(enemy, "no_panel", False):
+                continue  # the story mode's wild enemies: only their bar
             rows.append(self._draw_panel_row(screen, enemy, x, y, ally=False))
             y = rows[-1].bottom + self.PANEL_ROW_GAP + 2 * self.PANEL_PADDING
         return rows

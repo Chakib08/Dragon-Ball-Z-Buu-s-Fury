@@ -2,7 +2,7 @@
 
 Each fight has its heroes (the player's character, the Super Saiyan level
 it starts at, its allies), its enemies coming in waves (the first one's
-leader is the boss), an arena, its music and a few lines before it starts.
+leader is the boss), an arena and its music.
 Alone, the player is the hero and the computer runs everyone else; online,
 the host plays the hero's side and the other player the boss's (the boss
 and the rest of the first wave as its allies).
@@ -86,7 +86,6 @@ class Fight:
     def face(self):
         return self.face_of or self.boss
     music: str = None
-    intro: list = field(default_factory=list)
 
     @property
     def boss(self):
@@ -119,8 +118,7 @@ def _load():
                           boss_form=entry.get("boss_form"), music=entry.get("music"),
                           ally_forms={str(k): str(v) for k, v in entry.get("ally_forms", {}).items()},
                           quest=Quest.from_entry(entry.get("quest")),
-                          face_of=str(entry["face"]) if entry.get("face") else None,
-                          intro=[(str(who), str(line)) for who, line in entry.get("intro", [])])
+                          face_of=str(entry["face"]) if entry.get("face") else None,)
         except (KeyError, TypeError, ValueError):
             continue
         if fight.waves:

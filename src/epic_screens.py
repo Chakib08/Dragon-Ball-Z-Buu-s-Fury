@@ -1,5 +1,5 @@
 """What an Epic Fight shows besides the fight: its versus card before it
-starts (the heroes against the boss, the title, a few lines), and the wave
+starts (the heroes against the boss, the title), and the wave
 banner when more enemies arrive."""
 
 import pygame
@@ -95,18 +95,6 @@ class EpicIntro:
             screen.blit(label, label.get_rect(midtop=(rect.centerx, rect.bottom + 4)))
         top = left_rect.bottom + self.small_font.get_height() + 16
 
-        # What they say
-        for speaker, line in fight.intro:
-            if top > self.panel.bottom - 60:
-                break
-            name = self.text_font.render(f"{display_name(speaker)}:", True, (255, 220, 90))
-            screen.blit(name, (self.panel.left + 24, top))
-            for row in self._wrap(line, self.panel.width - 48 - name.get_width() - 8):
-                text = self.text_font.render(row, True, (240, 240, 245))
-                screen.blit(text, (self.panel.left + 24 + name.get_width() + 8, top))
-                top += text.get_height() + 2
-            top += 6
-
         # The quest
         if fight.quest is not None and self.online_side is None:
             for line in quest_lines(fight):
@@ -122,19 +110,6 @@ class EpicIntro:
             screen.blit(note, note.get_rect(midbottom=(self.panel.centerx, self.panel.bottom - 34)))
         hint = self.small_font.render("Press Enter, A or tap to fight!", True, (200, 200, 210))
         screen.blit(hint, hint.get_rect(midbottom=(self.panel.centerx, self.panel.bottom - 12)))
-
-    def _wrap(self, text, width):
-        rows, row = [], ""
-        for word in text.split():
-            candidate = f"{row} {word}".strip()
-            if self.text_font.size(candidate)[0] > width and row:
-                rows.append(row)
-                row = word
-            else:
-                row = candidate
-        if row:
-            rows.append(row)
-        return rows
 
 
 class WaveBanner:

@@ -50,7 +50,6 @@ class FightListTests(EpicCase):
         self.assertEqual(len(ids), len(set(ids)))
         for fight in epic.fights():
             with self.subTest(fight=fight.id):
-                self.assertTrue(fight.intro)
                 self.assertTrue(all(len(wave) <= epic.MAX_WAVE for wave in fight.waves))
 
     def test_the_asked_for_fights_are_there(self):

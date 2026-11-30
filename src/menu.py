@@ -19,6 +19,7 @@ import settings as user_settings
 import roster
 import arenas
 import epic
+import story
 from epic_screens import VictoryAnimation
 
 GAME_TITLE = "DRAGON BALL Z"
@@ -45,7 +46,7 @@ class Menu:
     # The main menu's entries: id, label, and the line shown under the list
     # while the entry is highlighted
     MAIN_ITEMS = (
-        ("story", "Story Mode", "The story of Trunks' hope (coming soon)"),
+        ("story", "Story Mode", "From Namek to Kid Buu: explore the world, talk, quest and fight"),
         ("epic", "Epic Fights", "The story's great battles: Cell Games, Kid Buu... alone or online"),
         ("arcade", "Arcade Mode", "Pick your team and fight: from 1v1 up to 4v4"),
         ("online", "Online Mode", "1v1 against another player on a lobby server"),
@@ -97,6 +98,8 @@ class Menu:
         self._went_back = False  # this frame (the menu's sounds)
         # The Epic Fight chosen (epic.Fight), and whether to play it online
         self.epic = None
+        # Story Mode was chosen (see scenes.MenuScene)
+        self.story = False
         self.epic_online = False
         self.epic_focus = 0
         self.epic_rows = {}
@@ -283,8 +286,14 @@ class Menu:
     def choose(self, item):
         """Open a main menu entry."""
         if item == "story":
-            # Not there yet: say so instead of doing nothing
-            self.notice_until = pygame.time.get_ticks() + self.NOTICE_MS
+            if story.playable():
+                self.online = False
+                self.epic = None
+                self.story = True
+                self.isPlaying = True
+            else:
+                # Its sheets or maps are not installed: say so
+                self.notice_until = pygame.time.get_ticks() + self.NOTICE_MS
         elif item == "credits":
             self.state = State.CREDITS
         elif item == "epic":
@@ -427,11 +436,11 @@ class Menu:
             self._draw_notice(screen, resolution)
 
     def _draw_notice(self, screen, resolution):
-        """Story mode is not there yet."""
+        """The sprites or the maps a mode needs are not installed."""
         title_font, text_font = self.notice_fonts
         title = title_font.render("Story Mode", True, self.GOLD)
         lines = [text_font.render(line, True, (235, 235, 240)) for line in
-                 ("The game is still under development:", "this mode is not available yet.")]
+                 ("Its maps or sprites are not installed:", "run setup.sh, then start the game again.")]
         width = max(title.get_width(), *(line.get_width() for line in lines)) + 60
         height = title.get_height() + sum(line.get_height() + 6 for line in lines) + 50
         panel = pygame.Rect(0, 0, width, height)

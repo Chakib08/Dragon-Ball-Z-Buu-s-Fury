@@ -233,7 +233,7 @@ class Game:
         # One attack per press: holding the button does not repeat
         if "attack" in intent:
             self.attack_pressed_ms = pygame.time.get_ticks()
-        if "talk" in intent:
+        if "talk" in intent and self.scene == "adventure":  # nobody talks in the fights
             self.map_manager.check_npc_collisions(self.dialogBox)
         super_pressed = "super" in intent
         special_pressed = "special" in intent
@@ -430,7 +430,17 @@ class Game:
         fight = getattr(self.menu, "epic", None) if self.menu is not None else None
         return fight.quest if fight is not None and fight.quest is not None else None
 
+    def start_adventure(self):
+        """Story Mode: its saved game, or a new one."""
+        self.release_input()
+        self.menu.isPlaying = False
+        self.menu.story = False
+        self.scene = "adventure"
+        self.scenes["adventure"].play.open()
+
     def back_to_menu(self):
+        if self.scene == "adventure":
+            self.scenes["adventure"].play.leave()
         self.result = None
         self.menu.epic = None
         self.net.close()
@@ -548,5 +558,6 @@ class Game:
             # Speeds and animations follow the time this frame really took
             timing.advance(clock.tick(Config.FPS))
 
+        self.scenes["adventure"].play.leave()  # saves it
         self.net.close()
         pygame.quit()

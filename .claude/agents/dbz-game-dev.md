@@ -21,6 +21,8 @@ and report plainly.
 | Techniques and their sprites | `src/techniques.py`, `Config/characters/<name>/specials.json` |
 | Fusions and absorptions | `src/evolution.py` |
 | Epic Fights: heroes, forms, waves, quests, strength | `Config/epic_fights.json`, `src/epic.py`, `src/epic_screens.py` |
+| Story mode: script / world / maps / people | `Config/story.json` / `Config/story_world.json` / `Config/story_maps.json` / `Config/npcs.json` (from `tools/build_npcs.py`) |
+| Story mode: engine | `src/story.py` (steps, saving), `src/story_world.py` (maps, links), `src/story_folk.py`, `src/story_scene.py` (quests, fights), `src/story_screens.py` |
 | Strength per character / per difficulty, enemy lines | `Config/stats.json` / `Config/enemies.json` |
 | Character list and portraits | `Config/roster.json`, `Config/portraits.json` |
 | Arenas | `Config/arenas.json`, `src/arenas.py`, `tools/build_arenas.py` |
