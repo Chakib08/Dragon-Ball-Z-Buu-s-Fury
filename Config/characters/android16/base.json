@@ -1732,24 +1732,8 @@
     },
     {
       "AnimationName": "Faint 0",
-      "x": 192,
-      "y": 96,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 71,
-        "G": 255,
-        "B": 187
-      }
-    },
-    {
-      "AnimationName": "Faint 1",
-      "x": 224,
-      "y": 96,
+      "x": 480,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1763,9 +1747,9 @@
       }
     },
     {
-      "AnimationName": "Faint 2",
-      "x": 256,
-      "y": 96,
+      "AnimationName": "Faint 1",
+      "x": 512,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1779,14 +1763,30 @@
       }
     },
     {
-      "AnimationName": "Faint 3",
-      "x": 288,
-      "y": 96,
+      "AnimationName": "Faint 2",
+      "x": 544,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
         "Width": 32,
         "Height": 32
+      },
+      "Background": {
+        "R": 52,
+        "G": 188,
+        "B": 136
+      }
+    },
+    {
+      "AnimationName": "Faint 3",
+      "x": 608,
+      "y": 32,
+      "Area Width": 32,
+      "Area Height": 22,
+      "Size": {
+        "Width": 32,
+        "Height": 22
       },
       "Background": {
         "R": 52,

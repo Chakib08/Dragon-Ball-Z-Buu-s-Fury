@@ -219,6 +219,46 @@ class CombatTests(unittest.TestCase):
         # Frames are padded so the body lies on the ground, not at head height
         self.assertEqual(self.enemy.image.get_height(), self.enemy.rect.height)
 
+    def test_everyone_ends_up_down_when_knocked_out(self):
+        """Not flying (the bug: the flying frames were played): on the
+        ground, lower than standing, whatever the number of frames."""
+        import roster
+        # Broken apart on his feet; blows up; dissolves
+        standing_death = ("android13", "cell_jr", "kid_buu")
+        for name in roster.characters():
+            if not roster.installed(name):
+                continue
+            for facing in ("Right", "Left"):
+                with self.subTest(name=name, facing=facing):
+                    fighter = Saiyan(100, 100, False, name)
+                    fighter.facing = facing
+                    fighter.face_idle()
+                    fighter.update()
+                    standing = fighter.image.get_bounding_rect().height
+                    fighter.hp = 0
+                    for _ in range(2000):
+                        fighter.faint()
+                    self.assertTrue(fighter.faint_finished)
+                    if name in standing_death:
+                        continue
+                    last = fighter.faint_frames[-1]
+                    drawn = last.get_bounding_rect()
+                    self.assertLess(drawn.height, standing * 0.85)
+                    self.assertLessEqual(last.get_height() - drawn.bottom, 2)  # touching the ground
+                    # ...with the legs' half, not only with the hair
+                    half = last.get_width() // 2
+                    legs = last.subsurface((half if facing == "Left" else 0, 0, half, last.get_height()))
+                    if not fighter.frame_count("Faint"):
+                        self.assertLessEqual(last.get_height() - legs.get_bounding_rect().bottom, 1)
+
+    def test_every_knock_out_frame_is_played(self):
+        for name, count in (("trunks_teen", 3), ("android13", 5), ("kid_buu", 11)):
+            with self.subTest(name=name):
+                fighter = Saiyan(100, 100, False, name)
+                fighter.hp = 0
+                fighter.faint()
+                self.assertEqual(len(fighter.faint_frames), count)
+
     def test_player_faints_at_zero_hp_and_the_enemy_stops_fighting(self):
         for name in ("goku", "gohan", "vegeta", "trunks", "broly"):
             with self.subTest(character=name):
@@ -758,13 +798,15 @@ class CombatTests(unittest.TestCase):
         self.assertTrue(enemy.is_super)
         self.assertTrue(enemy.powered_up)
         self.assertIsNone(enemy.action)  # no transformation animation to play
-        # Knocked out without knock-out sprites: lies in the hurt pose
+        # Knocked out without knock-out sprites: tips over from the hurt pose
         enemy.hp = 0
         with patch("combat.pygame.time.get_ticks", return_value=2000):
             for _ in range(50):
                 self.combat.update([enemy], [])
         self.assertTrue(enemy.faint_finished)
-        self.assertEqual(len(enemy.faint_frames), 1)
+        self.assertEqual(len(enemy.faint_frames), 3)
+        standing, lying = enemy.faint_frames[0], enemy.faint_frames[-1]
+        self.assertLess(lying.get_bounding_rect().height, standing.get_bounding_rect().height)
 
     @staticmethod
     def super_saiyan_only():

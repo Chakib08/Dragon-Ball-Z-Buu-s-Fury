@@ -2,7 +2,6 @@ import pygame
 
 import sfx
 from animation import AnimationDirection, AnimationType, Animator
-from constants import C_FAINT_ANIMATION_COUNT
 from movement import resolve_movement_collisions
 from techniques import load_techniques
 from utils import timing
@@ -546,16 +545,13 @@ class Character(pygame.sprite.Sprite):
     # ---- Knock-out --------------------------------------------------------------
     def _load_faint_frames(self):
         flipped = self.facing == AnimationDirection.LEFT.value
-        names = [f"Faint {index}" for index in range(C_FAINT_ANIMATION_COUNT)]
-        if not all(self.has_animation(name) for name in names):
-            # No knock-out sprites (e.g. a Super Saiyan only sheet): hold the
-            # last hurt pose instead
-            hurt = f"Hurt {self.facing}"
-            count = self.frame_count(hurt)
-            names = [f"{hurt} {count - 1}"] if count else []
+        names = [f"Faint {index}" for index in range(self.frame_count("Faint"))]
+        if names:
+            images = [self.frame_image(name, flipped) for name in names]
+        else:
+            images = self._falling_frames()
         frames = []
-        for name in names:
-            frame = self.frame_image(name, flipped)
+        for frame in images:
             # Pad the shorter "lying down" frames to the standing height
             colorkey = frame.get_colorkey()
             padded = pygame.Surface((frame.get_width(), max(self.rect.height, frame.get_height())))
@@ -563,6 +559,37 @@ class Character(pygame.sprite.Sprite):
             padded.blit(frame, (0, padded.get_height() - frame.get_height()))
             padded.set_colorkey(colorkey)
             frames.append(padded)
+        return frames
+
+    def _falling_frames(self):
+        """No knock-out sprites (Frieza's sheet, a Super Saiyan only one...):
+        hit, then its side pose tipping over forward onto the ground."""
+        left = self.facing == AnimationDirection.LEFT.value
+        side = (AnimationDirection.LEFT if left else AnimationDirection.RIGHT).value
+        count = self.frame_count(f"Hurt {side}")
+        if not count:
+            return []
+        frames = [self.frame_image(f"Hurt {side} {count - 1}", left)]
+        standing = self.frame_image(f"IDLE {side}", left)
+        colorkey = standing.get_colorkey()
+        standing = standing.subsurface(standing.get_bounding_rect()).copy()
+        # Without the shadow under its feet
+        width, height = standing.get_size()
+        for y in range(height - 4, height):
+            for x in range(width):
+                if standing.get_at((x, y))[:3] == (0, 0, 0):
+                    standing.set_at((x, y), colorkey)
+        for angle in (45, 90):
+            turned = pygame.transform.rotate(standing, angle if left else -angle)
+            # Only what is drawn: it lies on the ground, not above it
+            frames.append(turned.subsurface(turned.get_bounding_rect()).copy())
+        # Lying, its body is on the ground, not held up by its hair: what
+        # hangs lower than the legs' half is cut
+        lying = frames[-1]
+        half = lying.get_width() // 2
+        legs = pygame.Rect(half if left else 0, 0, half, lying.get_height())
+        ground = lying.subsurface(legs).get_bounding_rect().bottom
+        frames[-1] = lying.subsurface((0, 0, lying.get_width(), ground)).copy()
         return frames
 
     def faint(self):

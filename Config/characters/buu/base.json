@@ -1732,6 +1732,22 @@
     },
     {
       "AnimationName": "Faint 0",
+      "x": 2368,
+      "y": 192,
+      "Area Width": 64,
+      "Area Height": 64,
+      "Size": {
+        "Width": 64,
+        "Height": 64
+      },
+      "Background": {
+        "R": 52,
+        "G": 188,
+        "B": 136
+      }
+    },
+    {
+      "AnimationName": "Faint 1",
       "x": 2432,
       "y": 192,
       "Area Width": 64,
@@ -1747,7 +1763,7 @@
       }
     },
     {
-      "AnimationName": "Faint 1",
+      "AnimationName": "Faint 2",
       "x": 2496,
       "y": 192,
       "Area Width": 64,
@@ -1763,7 +1779,7 @@
       }
     },
     {
-      "AnimationName": "Faint 2",
+      "AnimationName": "Faint 3",
       "x": 2560,
       "y": 192,
       "Area Width": 64,
@@ -1776,22 +1792,6 @@
         "R": 71,
         "G": 255,
         "B": 187
-      }
-    },
-    {
-      "AnimationName": "Faint 3",
-      "x": 1728,
-      "y": 192,
-      "Area Width": 64,
-      "Area Height": 64,
-      "Size": {
-        "Width": 64,
-        "Height": 64
-      },
-      "Background": {
-        "R": 52,
-        "G": 188,
-        "B": 136
       }
     }
   ]

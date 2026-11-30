@@ -201,16 +201,15 @@ PICCOLO = dict(attack=[10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20], hurt=[35
                techniques=techniques(("energy_blast", [28, 29, 31], 2), ("special_beam_cannon", [31, 32, 33, 33], 2),
                                      ("ki_burst", [23, 24, 25, 26], None)))
 ANDROID = dict(run=NO_RUN, attack=LOG2_ATTACK, hurt=[17, 18], block=19, special=[21, 22, 20],
-               faint=[25, 26, 27, 28],
                techniques=techniques(("energy_blast", [21, 22, 20], 2), ("power_blitz", [21, 22, 20], 2),
                                      ("barrier", [21, 22, 23], None)))
-GOTEN = dict(hurt=[29, 30], block=28, special=[25, 26, 27], faint=[37, 38, 39, 40],
+GOTEN = dict(hurt=[29, 30], block=28, special=[25, 26, 27], faint=[45, 46, 47, 48],
              techniques=techniques(("energy_blast", [25, 26, 27], 1), ("kamehameha", [20, 21, 22, 23, 24], 4),
                                    ("ki_burst", [24, 24], None)))
-KID_TRUNKS = dict(hurt=[25, 26], block=27, special=[21, 22, 23], faint=[31, 32, 33, 34],
+KID_TRUNKS = dict(hurt=[25, 26], block=27, special=[21, 22, 23], faint=[39, 40, 41, 42],
                   techniques=techniques(("energy_blast", [21, 22, 23], 1), ("burning_attack", [43, 44, 45], 2),
                                         ("ki_burst", [24, 24], None)))
-GOTENKS = dict(hurt=[22, 23], block=24, special=[19, 20, 21], faint=[30, 31, 32, 33],
+GOTENKS = dict(hurt=[22, 23], block=24, special=[19, 20, 21], faint=[39, 40, 41, 42],
                techniques=techniques(("energy_blast", [19, 20, 21], 1),
                                      ("super_ghost_kamikaze", [36, 37, 38, 35], 3),
                                      ("galactic_donut", [34, 34], 1)))
@@ -227,11 +226,10 @@ VEGITO = dict(hurt=[24, 25], block=23, special=[20, 21, 22], faint=[40, 41, 42, 
 # Androids 16, 19 and 20 (Legacy of Goku 2): no run, the punches and
 # kicks from column 6, a guard, a hand held out for their blasts
 ANDROID_16 = dict(run=NO_RUN, attack=[10, 10, 11, 11, 12, 12, 13, 13, 10, 11, 12, 13], hurt=[15, 16],
-                  block=14, special=[20, 10, 10], faint=[6, 7, 8, 9],
+                  block=14, special=[20, 10, 10], faint=[15, 16, 17, [608, 32, 32, 22]], faint_row="Down",
                   techniques=techniques(("energy_blast", [20, 10, 10], 1), ("hells_flash", [20, 20, 10, 10], 2),
                                         ("ki_burst", [17, 18], None)))
 GERO_ANDROID = dict(run=NO_RUN, attack=LOG2_ATTACK[:-1] + [17], hurt=[21, 22], block=18, special=[19, 20, 20],
-                    faint=[25, 26, 27, 28],
                     techniques=techniques(("eye_laser", [23, 23, 24], 1), ("photon_wave", [19, 20, 20], 2),
                                           ("energy_absorption", [19, 18], None)))
 # Super Android 13 (Buu's Fury prototype): one grid of 64 px cells (cell n:
@@ -279,15 +277,15 @@ TRUNKS_TEEN = dict(run=[6, 7, 8, 9], attack=list(range(10, 22)), hurt=[25, 26], 
 # Small LoG2 sheets: idle, walk 2-5, punches and kicks from 6, then hurt,
 # guard, a pose for blasts, knocked out lying (no run: they walk faster)
 KRILLIN = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12], hurt=[13, 14], block=16,
-               special=[11, 12, 12], faint=[21, 22, 23, 24],
+               special=[11, 12, 12], faint=[25, 26, 27, 28],
                techniques=techniques(("energy_blast", [11, 12, 12], 1), ("kamehameha", [11, 11, 12, 12], 2),
                                      ("destructo_disc", [18, 20, 20], 2)))
 TIEN = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 10, 11, 11, 12, 12, 13], hurt=[17, 18], block=14,
-            special=[15, 16, 16], faint=[25, 26, 27, 28],
+            special=[15, 16, 16], faint=[30, 31, 32, [1056, 96, 32, 29]],
             techniques=techniques(("energy_blast", [15, 16, 16], 1), ("dodon_ray", [15, 15, 16], 2),
                                   ("tri_beam", [16, 16, 16, 16], 2)))
 YAMCHA = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 10, 11, 11, 12, 12, 13], hurt=[18, 19], block=17,
-              special=[15, 16, 16], faint=[25, 26, 27, 28],
+              special=[15, 16, 16], faint=[30, 31, 32, 33],
               techniques=techniques(("energy_blast", [15, 16, 16], 1), ("spirit_ball", [15, 16, 16], 2),
                                     ("wolf_fang_fist", [7, 8, 9, 10, 11, 12], None)))
 # Cell Jr: idle, walk and four strikes only (column 1 is empty in his back
@@ -307,31 +305,31 @@ COOLER = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 10, 11, 12, 14, 15, 16], hur
                                     ("supernova", [19, 19, 19, 20], 3)))
 # Goku at the end of Z (Buu's Fury): an arm raised for the Spirit Bomb (18)
 GOKU_END_OF_Z = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 10, 11, 11, 12, 12, 13], hurt=[15, 16], block=14,
-                     special=[6, 7, 7], faint=[20, 21, 22, 23],
+                     special=[6, 7, 7],
                      techniques=techniques(("energy_blast", [6, 7, 7], 1), ("kamehameha", [6, 6, 7, 7], 2),
                                            ("spirit_bomb", [18, 18, 18, 18], 3)))
 # Big LoG2 sheets: run 6-9, twelve strikes from 10, then their own moves;
 # their transformation is in the front row
 LOG2_STRIKES = list(range(10, 22))
 GOHAN_TEEN = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[35, 36], block=37, special=[28, 29, 30],
-                  faint=[42, 43, 44, 45],
+                  faint=[50, 51, 52, 53],
                   techniques=techniques(("energy_blast", [28, 29, 30], 1), ("kamehameha", [28, 28, 32, 33], 2),
                                         ("masenko", [39, 41, 30], 2)))
 GOHAN_ULTIMATE = dict(run=[6, 7, 8, 9], attack=[10, 11, 11, 12, 12, 13, 14, 15, 15, 16, 16, 17], hurt=[28, 29],
-                      block=30, special=[24, 25, 26], faint=[36, 37, 38, 39],
+                      block=30, special=[24, 25, 26], faint=[44, 45, 46, 47],
                       techniques=techniques(("energy_blast", [24, 25, 26], 1),
                                             ("kamehameha", [18, 18, 19, 20], 2), ("masenko", [31, 31, 26], 2)))
 GOKU_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[39, 40], block=41, special=[35, 36, 37],
-                 faint=[46, 47, 48, 49],
+                 faint=[54, 55, 56, 57],
                  techniques={**techniques(("energy_blast", [35, 36, 37], 1), ("kamehameha", [31, 31, 32, 33], 2),
                                           ("spirit_bomb", [34, 34, 34, 34], 3)),
                              "instant_transmission": {"vanish": [23, 23, 23]}})
 TRUNKS_FUTURE = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[36, 37], block=38, special=[29, 30, 31],
-                     faint=[44, 45, 46, 47],
+                     faint=[52, 53, 54, 55],
                      techniques=techniques(("energy_blast", [29, 30, 31], 1), ("burning_attack", [30, 31, 31], 1),
                                            ("sword_slash", [23, 24, 27, 33, 34, 35], None)))
 VEGETA_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[35, 36], block=37, special=[28, 29, 29],
-                   faint=[43, 44, 45, 46],
+                   faint=[51, 52, 53, 54],
                    techniques=techniques(("energy_blast", [28, 29, 29], 1), ("big_bang", [27, 28, 29], 2),
                                          ("final_flash", [30, 31, 32, 33], 2)))
 # Goku Black: no grid, each frame in a box of its own (detect_cells), rows
@@ -359,7 +357,7 @@ def goku_black(top):
 NEW_SHEETS = [
     {"character": "piccolo", "form": "base", "transform": [56, 57, 57, 58, 59], **PICCOLO},
     {"character": "piccolo", "form": "ssj", **PICCOLO},
-    {"character": "android17", "form": "base", **ANDROID},
+    {"character": "android17", "form": "base", **ANDROID, "faint": [29, 30, 31, 32], "faint_row": "Down"},
     {"character": "android18", "form": "base", **ANDROID},
     {"character": "android13", "form": "base", **ANDROID_13},
     {"character": "krillin", "form": "base", **KRILLIN},
@@ -371,9 +369,11 @@ NEW_SHEETS = [
     {"character": "goku_end_of_z", "form": "base", **GOKU_END_OF_Z},
     {"character": "gohan_teen", "form": "base", "transform": [57, 58, 59, 60], **GOHAN_TEEN},
     {"character": "gohan_teen", "form": "ssj", "transform": [56, 57, 58, 59], **GOHAN_TEEN},
-    {"character": "gohan_teen", "form": "ssj2", **{**GOHAN_TEEN, "faint": [43, 44, 45, 45]}},
+    {"character": "gohan_teen", "form": "ssj2", **{**GOHAN_TEEN, "faint": [42, 43, 44, 45]}},
     {"character": "gohan_ultimate", "form": "base", **GOHAN_ULTIMATE},
-    {"character": "goku_log2", "form": "base", "transform": [60, 61, 62, 63], **GOKU_LOG2},
+    {"character": "goku_log2", "form": "base", "transform": [60, 61, 62, 63], **GOKU_LOG2,
+     # (a stray line runs under these cells)
+     "faint": [[c * 32, 96, 32, 31] for c in (54, 55, 56, 57)]},
     {"character": "goku_log2", "form": "ssj", **GOKU_LOG2},
     {"character": "trunks_future", "form": "base", "transform": [58, 59, 60, 61], **TRUNKS_FUTURE},
     {"character": "trunks_future", "form": "ssj", **TRUNKS_FUTURE},
@@ -387,13 +387,14 @@ NEW_SHEETS = [
     {"character": "android19", "form": "base", **GERO_ANDROID},
     {"character": "android20", "form": "base", **GERO_ANDROID},
     {"character": "goten", "form": "base", "transform": [52, 52, 53, 54, 55, 56], "fuse": [57, 58], **GOTEN},
-    {"character": "goten", "form": "ssj", **GOTEN},
+    {"character": "goten", "form": "ssj", **{**GOTEN, "faint": [41, 42, 43, 44]}},
     {"character": "kid_trunks", "form": "base", "transform": [48, 48, 49, 50, 51], "fuse": [51, 52], **KID_TRUNKS},
-    {"character": "kid_trunks", "form": "ssj", **KID_TRUNKS},
+    {"character": "kid_trunks", "form": "ssj", **{**KID_TRUNKS, "faint": [35, 36, 37, 38]}},
     # Gotenks is always a Super Saiyan; his SSJ sheet turns him into SSJ3.
     # Before he splits (the fusion's time is up) his hair goes back to black
     {"character": "gotenks", "form": "base", "transform": [48, 49, 50, 51, 52],
-     **{**GOTENKS, "techniques": techniques(("energy_blast", [19, 20, 21], 1),
+     **{**GOTENKS, "faint": [43, 44, 45, 46],
+        "techniques": techniques(("energy_blast", [19, 20, 21], 1),
                                             ("super_ghost_kamikaze", [40, 41, 42, 39], 3),
                                             ("galactic_donut", [34, 34], 1))}},
     {"character": "gotenks", "form": "ssj", "transform": [42, 43, 44, 45], "defuse": [48, 49, 50], **GOTENKS},
@@ -411,17 +412,17 @@ NEW_SHEETS = [
     # Gogeta is always a Super Saiyan; his black-haired frames are his
     # fusion running out
     {"character": "gogeta", "form": "ssj", "hurt": [29, 30], "block": 28, "special": [22, 23, 24],
-     "faint": [37, 38, 39, 40], "defuse": [47, 48],
+     "faint": [45, 46, 47, 48], "defuse": [47, 48],
      "techniques": techniques(("energy_blast", [22, 23, 24], 1),
                               ("big_bang_kamehameha", [21, 22, 23, 24], 3),
                               ("soul_punisher", [45, 46, 46], 2, "Down"))},
     # Cell: the transformation frames turn him into his next form (played
     # while he absorbs an android, see the "evolve" techniques)
     {"character": "cell_imperfect", "form": "base", **BIG, "attack": list(range(6, 18)), "run": NO_RUN,
-     "hurt": [27, 28], "block": 29, "special": [20, 21, 22], "faint": [32, 33, 34, 35],
+     "hurt": [27, 28], "block": 29, "special": [20, 21, 22], "faint": [36, 37, 38, 39],
      "transform": [24, 25, 26, 36, 37, 38, 39], "techniques": techniques(*CELL_TECHNIQUES)},
     {"character": "cell_semi_perfect", "form": "base", **BIG, "attack": list(range(6, 18)), "run": NO_RUN,
-     "hurt": [28, 29], "block": 30, "special": [20, 21, 22], "faint": [32, 33, 34, 35],
+     "hurt": [28, 29], "block": 30, "special": [20, 21, 22], "faint": [36, 37, 38, 39],
      "transform": [24, 25, 36, 37, 38, 39, 42, 43], "techniques": techniques(*CELL_TECHNIQUES)},
     {"character": "cell_perfect", "form": "base", **BIG, "attack": list(range(6, 18)), "run": NO_RUN,
      "hurt": [24, 25], "block": 26, "special": [20, 21, 22], "faint": [32, 33, 34, 35],
@@ -430,31 +431,31 @@ NEW_SHEETS = [
                               ("perfect_barrier", [26, 27], None))},
     # Majin Buu: walks on 1-4 (5 is his cape wrapped, not a step), guards
     # with 21, swings (6-9) then his flying tackle (16-17), raises his
-    # arms for a blast (18-20), falls (38-40) and lies down (27)
+    # arms for a blast (18-20), falls (37-40)
     {"character": "buu", "form": "base", **BIG, "walk": [1, 2, 3, 4], "run": [1, 2, 3, 4],
      "attack": [6, 7, 7, 8, 8, 9, 9, 16, 17, 17, 6, 7], "hurt": [22, 23], "block": 21,
-     "special": [18, 19, 20], "faint": [38, 39, 40, 27],
+     "special": [18, 19, 20], "faint": [37, 38, 39, 40],
      "techniques": techniques(("energy_blast", [18, 19, 20], 2), ("candy_beam", [12, 13, 13], 1),
                               ("rage", [32, 33, 34, 35], None))},
     # (his Steam Rage: BUU_STEAM, added below)
     {"character": "kid_buu", "form": "base", "rows": {**ROWS, "Charge": 192}, "run": NO_RUN,
      "attack": list(range(6, 18)), "hurt": [18, 19], "block": 20, "special": [12, 12, 13],
-     "faint": [21, 22, 23, 24],
+     "faint": [[192 + 32 * i, 192, 32, 64] for i in range(11)],
      "techniques": techniques(("energy_blast", [12, 12, 13], 1), ("planet_burst", [1, 2, 3, 4], 3, "Charge"),
                               ("rage", [0, 1], None, "Charge"))},
     {"character": "super_buu", "form": "base", **BIG, "run": NO_RUN,
      "attack": [6, 7, 8, 9, 10, 10, 11, 12, 12, 16, 17, 18], "hurt": [23, 24], "block": 25,
-     "special": [13, 14, 14], "faint": [31, 32, 33, 34],
+     "special": [13, 14, 14], "faint": [35, 36, 37, 38],
      "techniques": techniques(("energy_blast", [13, 14, 14], 1), ("human_extinction", [36, 37, 37], 1),
                               ("rage", [38, 39, 40], None, "Down"))},
     {"character": "super_buu_gotenks", "form": "base", **BIG, "run": NO_RUN,
      "attack": [6, 7, 8, 9, 9, 10, 12, 13, 14, 15, 15, 6], "hurt": [18, 19], "block": 21,
-     "special": [16, 17, 17], "faint": [22, 23, 24, 25],
+     "special": [16, 17, 17], "faint": [26, 27, 28, 29],
      "techniques": techniques(("energy_blast", [16, 17, 17], 1), ("human_extinction", [26, 27, 28], 1),
                               ("rage", [29, 30, 31], None, "Down"))},
     {"character": "super_buu_gohan", "form": "base", **BIG, "run": NO_RUN,
      "attack": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15, 6], "hurt": [27, 28], "block": 29,
-     "special": [23, 24, 25], "faint": [35, 36, 37, 38],
+     "special": [23, 24, 25], "faint": [39, 40, 41, 42],
      "techniques": techniques(("energy_blast", [23, 24, 25], 1), ("human_extinction", [39, 40, 41], 1),
                               ("rage", [42, 43, 44], None, "Down"))},
 ]
@@ -1005,7 +1006,7 @@ def body_frames(spec):
             frames += [(f"{prefix} {direction} {i}", c, source) for i, c in enumerate(facing(columns, source))]
         frames.append((f"Block {direction} 0", facing(spec["block"], acting), acting))
     faint_row = spec.get("faint_row", "Right")
-    frames += [(f"Faint {i}", c, faint_row) for i, c in enumerate(spec.get("faint", []))]
+    frames += [(f"Faint {i}", c, faint_row) for i, c in enumerate(spec.get("faint", [])) if isinstance(c, int)]
     frames += [(f"Transform {i}", c, "Down") for i, c in enumerate(spec.get("transform", []))]
     # A fusion: glowing as it merges (per direction), and the fused
     # character powering down before it splits again (facing front)
@@ -1053,6 +1054,10 @@ def build_form(spec):
 
     animations = [frame(name, box(c, row), sheet.background(c, row),
                         {"Flip": True} if flip_right and row == "Right" else None) for name, c, row in frames]
+    # Knock-out frames outside the grid, given as boxes
+    for i, b in enumerate(spec.get("faint", [])):
+        if not isinstance(b, int):
+            animations.append(frame(f"Faint {i}", b, tuple(sheet.image.get_at(b[:2]))[:3]))
     old = spec.get("transform_old")
     if old:
         animations += [frame(f"Transform {i}", b, old["background"], {"Sheet": old["sheet"]})

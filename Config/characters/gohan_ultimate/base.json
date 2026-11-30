@@ -1732,7 +1732,7 @@
     },
     {
       "AnimationName": "Faint 0",
-      "x": 1152,
+      "x": 1408,
       "y": 96,
       "Area Width": 32,
       "Area Height": 32,
@@ -1748,7 +1748,7 @@
     },
     {
       "AnimationName": "Faint 1",
-      "x": 1184,
+      "x": 1440,
       "y": 96,
       "Area Width": 32,
       "Area Height": 32,
@@ -1764,7 +1764,7 @@
     },
     {
       "AnimationName": "Faint 2",
-      "x": 1216,
+      "x": 1472,
       "y": 96,
       "Area Width": 32,
       "Area Height": 32,
@@ -1780,7 +1780,7 @@
     },
     {
       "AnimationName": "Faint 3",
-      "x": 1248,
+      "x": 1504,
       "y": 96,
       "Area Width": 32,
       "Area Height": 32,
