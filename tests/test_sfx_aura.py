@@ -164,7 +164,7 @@ class AuraTests(unittest.TestCase):
             combat.update([], [])
 
     def test_every_super_saiyan_transformation_has_the_aura(self):
-        for name in ("goku", "vegeta", "vegito", "gohan", "trunks", "goten", "kid_trunks", "piccolo"):
+        for name in ("goku", "vegeta", "vegito", "gohan", "trunks", "goten", "kid_trunks"):
             with self.subTest(character=name):
                 player, combat = self.fight(name)
                 player.ki = player.max_ki
@@ -190,6 +190,49 @@ class AuraTests(unittest.TestCase):
                 # It fades once the transformation is over
                 self.run_frames(player, combat, 400)
                 self.assertNotIn(aura, combat.effects)
+
+    def test_only_saiyans_and_cell_have_the_aura(self):
+        import roster
+        others = {"piccolo", "krillin", "tien", "yamcha", "android13", "android16", "android17", "android18",
+                  "android19", "android20", "cell_jr", "frieza", "cooler", "buu", "super_buu", "super_buu_gotenks",
+                  "super_buu_gohan", "kid_buu"}
+        for name in roster.characters():
+            with self.subTest(character=name):
+                player, combat = self.fight(name)
+                self.run_frames(player, combat, 1)
+                player.power_up()
+                with patch("combat.sfx.keep_looping") as loop:
+                    self.run_frames(player, combat, 1)
+                auras = [e for e in combat.effects if isinstance(e, Aura)]
+                self.assertEqual(bool(auras), name not in others)
+                self.assertEqual(loop.called, name not in others)
+
+    def test_piccolo_takes_off_his_cape_without_aura_nor_ki_drain(self):
+        player, combat = self.fight("piccolo")
+        player.ki = player.max_ki
+        self.run_frames(player, combat, 1)
+        self.assertTrue(player.transform())
+        with patch("combat.sfx.keep_looping") as loop, patch("combat.sfx.play") as play:
+            for _ in range(400):
+                self.run_frames(player, combat, 1)
+                self.assertFalse([e for e in combat.effects if isinstance(e, Aura)])
+        loop.assert_not_called()
+        self.assertNotIn("aura", [call.args[0] for call in play.call_args_list])
+        self.assertEqual(player.form, "ssj")
+        self.assertTrue(player.powered_up)  # he keeps the strength
+        player.ki = 30
+        combat._update_ki([], 2)
+        self.assertGreater(player.ki, 30)  # it even comes back
+        player.ki = 0
+        combat._update_ki([], 0)
+        self.assertEqual(player.form, "ssj")  # and he never reverts by itself
+
+    def test_super_saiyans_still_burn_ki(self):
+        player, combat = self.fight("vegeta")
+        player.set_form("ssj")
+        player.ki = 30
+        combat._update_ki([], 2)
+        self.assertLess(player.ki, 30)
 
     def test_goku_has_one_aura_for_every_level(self):
         for start, level in (("base", 1), ("ssj", 1), ("ssj3", 0)):

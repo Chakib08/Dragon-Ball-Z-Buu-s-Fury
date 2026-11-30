@@ -1,6 +1,8 @@
 """The playable characters (Config/roster.json): their order on the
 character screens, the name shown for each, and the name of a power-up form
-when it is not a Super Saiyan one (Piccolo without his weights).
+when it is not a Super Saiyan one (Piccolo without his weights). Also who
+has the Super Saiyan aura when powering up ("aura": the Saiyans and Cell),
+and whose power-up costs no ki over time ("ki_drain": false).
 
 Only the characters whose sprite sheets are installed are offered (setup.sh
 downloads them), so a missing sheet never breaks a screen.
@@ -50,6 +52,19 @@ def display_name(name):
         if entry["id"] == name:
             return entry.get("name") or name
     return str(name).replace("_", " ").title()
+
+
+def _entry(name):
+    return next((entry for entry in _load() if entry["id"] == name), {})
+
+
+def has_aura(name):
+    return bool(_entry(name).get("aura", False))
+
+
+def drains_ki(name):
+    """Whether its power-up forms burn its ki (Super Saiyans do)."""
+    return bool(_entry(name).get("ki_drain", True))
 
 
 def level_name(name, form, default):

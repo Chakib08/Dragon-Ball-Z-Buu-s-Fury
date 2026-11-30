@@ -10,6 +10,7 @@ import math
 
 import pygame
 
+import roster
 import sfx
 from character import DIRECTION_VECTORS
 from contact import character_touches
@@ -147,13 +148,14 @@ class CombatSystem:
             powering = fighter.powered_up and not was_powered and not transforming and not was_transforming
             if fighter.hp <= 0 or not (starting or powering):
                 continue
+            has_aura = roster.has_aura(fighter.character_name)
             painted = starting and (fighter.character_name, fighter.form) in Aura.PAINTED
-            if aura is None and not painted:
+            if aura is None and has_aura and not painted:
                 aura = Aura(fighter, "transform" if starting else None, 50 if starting else 70)
                 if not aura.done:
                     auras[key] = aura
                     self.add_effect(aura)
-            if fighter is not self.player:  # the player's goes on, see _aura_sound
+            if has_aura and fighter is not self.player:  # the player's goes on, see _aura_sound
                 sfx.play("aura")
             sfx.play("powerup", 0.8)
             sfx.shout(fighter.character_name)
@@ -164,13 +166,13 @@ class CombatSystem:
         (asked for every frame: it stops by itself when the fight does)."""
         player = self.player
         transforming = player.action is not None and player.action["name"] == "transform"
-        if player.hp > 0 and (transforming or player.powered_up):
+        if player.hp > 0 and roster.has_aura(player.character_name) and (transforming or player.powered_up):
             sfx.keep_looping("aura", 1.0 if transforming else 0.5)
 
     def _update_ki(self, npcs, elapsed_seconds):
         """Ki comes back over time; a Super Saiyan burns it instead."""
         player = self.player
-        if player.can_revert:
+        if player.can_revert and roster.drains_ki(player.character_name):
             drain = self.SUPER_KI_DRAIN_PER_SECOND.get(player.form, 1)
             player.ki = max(0, player.ki - drain * elapsed_seconds)
             if player.ki <= 0:
