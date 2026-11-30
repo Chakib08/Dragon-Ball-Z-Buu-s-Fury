@@ -1,5 +1,5 @@
 # Dragon Ball Z Trunks Hope
-Dragon Ball Z Trunks Hope, a Dragon Ball Z fan game in Python (started as a Buu's Fury remake), developed by Chakib08 and powered by pygame
+Dragon Ball Z Trunks Hope, a Dragon Ball Z fan game in Python, developed by Chakib08 and powered by pygame
 
 ## Disclaimer
 This game is a fan-made project only for entertainement
