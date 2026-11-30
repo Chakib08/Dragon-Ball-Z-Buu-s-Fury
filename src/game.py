@@ -231,6 +231,10 @@ class Game:
         if "form_next" in intent:
             self.character.cycle_level(1)
         # One attack per press: holding the button does not repeat
+        if "attack" in intent and self.talks:
+            # Next to someone to talk to, the attack button talks
+            self.map_manager.check_npc_collisions(self.dialogBox)
+            return
         if "attack" in intent:
             self.attack_pressed_ms = pygame.time.get_ticks()
         if "talk" in intent and self.scene == "adventure":  # nobody talks in the fights
@@ -308,6 +312,13 @@ class Game:
             and pygame.time.get_ticks() - self.attack_pressed_ms <= ATTACK_BUFFER_MS
         )
 
+    @property
+    def talks(self):
+        """Whether the attack button talks now (the story mode, next to
+        someone)."""
+        adventure = self.scenes["adventure"].play.adventure if self.scene == "adventure" else None
+        return adventure is not None and adventure.can_talk() is not None
+
     # ---- Frame ------------------------------------------------------------------
     def update(self):
         self.map_manager.update(self.attack_requested and not self.character.blocking)
@@ -325,6 +336,7 @@ class Game:
         if len(levels) > 1:
             level = level_name(character.character_name, character.target_level,
                                character.LEVEL_NAMES.get(character.target_level))
+        self.touch_controls.talking = self.talks
         self.touch_controls.draw(self.screen, technique.name if technique else None, level)
 
     def play_frame(self, events, paused):

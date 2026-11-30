@@ -53,6 +53,14 @@ class CombatTests(unittest.TestCase):
         """Damage one auto attack really does to the enemy."""
         return self.combat.PLAYER_ATTACK_DAMAGE * self.enemy.damage_taken
 
+    def land(self, *fighters):
+        """Let the punches being thrown reach out (they land then)."""
+        for fighter in fighters or (self.enemy,):
+            for _ in range(60):
+                if fighter.action is None or fighter.action["name"] != "attack":
+                    break
+                fighter.update_action()
+
     def test_player_attack_damages_nearby_enemy_once_per_cooldown_and_costs_no_ki(self):
         with patch("combat.pygame.time.get_ticks", return_value=1000):
             self.combat.update([self.enemy], [], player_attacking=True)
@@ -136,6 +144,7 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(self.player.hp, self.player.max_hp)
         with patch("combat.pygame.time.get_ticks", return_value=reached + self.enemy.reaction_ms):
             self.combat.update([self.enemy], [])
+        self.land()
         self.assertEqual(self.player.hp, self.player.max_hp - self.enemy.attack_damage)
 
     def test_enemy_can_move_out_of_collision_overlapping_its_spawn(self):
@@ -447,8 +456,7 @@ class CombatTests(unittest.TestCase):
                 self.assertEqual(self.combat._is_in_attack_range(enemy), lands)
                 enemy.facing = "Left"
                 # The NPC also waits until its own punch frames really reach
-                # (Gohan's are shorter than Goku's: at 22 px it steps closer)
-                self.assertEqual(self.combat.ai.in_attack_range(enemy), lands and gap < 22)
+                self.assertEqual(self.combat.ai.in_attack_range(enemy), lands)
 
     def test_no_damage_without_contact(self):
         """A swing that does not reach the body hurts nobody (the bug where
@@ -456,7 +464,7 @@ class CombatTests(unittest.TestCase):
         from contact import character_touches
         self.player.facing = "Right"
         enemy = NPC(0, 0, False, "gohan", 0, [])
-        enemy.position = [self.player.feet.centerx + 22 - enemy.rect.width / 2,
+        enemy.position = [self.player.feet.centerx + 34 - enemy.rect.width / 2,
                           self.player.feet.bottom - enemy.rect.height]
         enemy.update()
         enemy.facing = "Left"
@@ -471,27 +479,108 @@ class CombatTests(unittest.TestCase):
             self.combat.update([enemy], [])
         self.assertEqual(self.player.hp, hp)  # it stepped closer instead
         # Pressed against the player, its punch lands
-        enemy.position[0] -= 10
+        enemy.position[0] -= 20
         enemy.update()
         enemy.action = None
         enemy.last_attack_ms = -10 ** 6
         enemy.in_reach_since = -10 ** 6
         with patch("combat.pygame.time.get_ticks", return_value=7000):
             self.combat.update([enemy], [])
+        self.land(enemy)
         self.assertLess(self.player.hp, hp)
 
-    def test_npc_pressed_against_the_player_hurts_only_if_its_punch_touches(self):
-        """Bodies pressed together are in reach (it stops and swings), but
-        the player only loses HP if the drawn punch really lands."""
+    def test_an_npcs_punches_land_from_every_side(self):
+        """Whichever way the player faces (the bug: standing side on, some
+        enemies never hurt him)."""
+        import roster
+        vectors = {"Right": (1, 0), "Left": (-1, 0), "Up": (0, -1), "Down": (0, 1)}
+        for name in (*roster.characters(), "wild_soldier", "wild_mutant", "wild_wolf", "wild_gator"):
+            for facing in vectors:
+                for side, (dx, dy) in vectors.items():
+                    with self.subTest(enemy=name, facing=facing, side=side):
+                        player = Saiyan(300, 300, False, "goku_log2")
+                        player.facing = facing
+                        player.face_idle()
+                        player.update()
+                        player.max_hp = player.hp = 10 ** 6
+                        enemy = NPC(0, 0, False, name, 0, [])
+                        enemy.block_chance = 0
+                        enemy.next_technique_ms = float("inf")
+                        with patch("combat.pygame.time.get_ticks", return_value=0):
+                            combat = CombatSystem(player, (1200, 1000))
+                        # Walks up to him until it can strike, then strikes
+                        combat._place_feet(enemy, (player.feet.centerx + dx * 60, player.feet.centery + dy * 60))
+                        enemy.save_location()
+                        thrown = landed = 0
+                        for now in range(1000, 5000, 17):
+                            enemy.next_technique_ms = float("inf")
+                            if player.action is None:
+                                player.facing = facing
+                                player.face_idle()
+                            player.update_action()
+                            before, swings = player.hp, enemy.attack_move_index
+                            with patch("pygame.time.get_ticks", return_value=now):
+                                combat.update([enemy], [])
+                            thrown += enemy.attack_move_index > swings
+                            landed += player.hp < before
+                        self.assertGreater(thrown, 2)
+                        self.assertGreaterEqual(landed, (thrown - 1) * 0.75)
+
+    def thrown_punch(self):
+        """An enemy starts a punch whose fist is still back."""
         self.enemy_in_reach()
-        self.assertTrue(self.enemy.body.inflate(4, 4).colliderect(self.player.body))
-        hp = self.player.hp
         self.enemy.last_attack_ms = -10 ** 6
         self.enemy.in_reach_since = -10 ** 6
-        with patch("contact.touches", return_value=False):
+        frames = [pygame.Surface((32, 32), pygame.SRCALPHA) for _ in range(3)]
+        pygame.draw.rect(frames[0], (255, 0, 0), (12, 4, 8, 28))
+        pygame.draw.rect(frames[1], (255, 0, 0), (12, 4, 8, 28))
+        pygame.draw.rect(frames[2], (255, 0, 0), (0, 4, 20, 28))  # the fist is out
+        with patch.object(self.enemy, "attack_moves", return_value=[frames]):
             self.tick(5000, [self.enemy])
-        self.assertEqual(self.enemy.action["name"], "attack")  # it swung
-        self.assertEqual(self.player.hp, hp)  # but missed
+        self.assertEqual(self.enemy.action["name"], "attack")
+
+    def test_a_punch_lands_when_it_is_out_not_before(self):
+        self.thrown_punch()
+        self.assertEqual(self.player.hp, self.player.max_hp)
+        self.land()
+        self.assertLess(self.player.hp, self.player.max_hp)
+
+    def test_a_punch_cut_short_by_a_hit_hurts_nobody(self):
+        """(HP used to go down although the enemy had not hit.)"""
+        self.thrown_punch()
+        self.enemy.take_damage(1, self.player.feet.center)
+        self.assertEqual(self.enemy.action["name"], "hurt")
+        for _ in range(60):
+            self.enemy.update_action()
+        self.assertEqual(self.player.hp, self.player.max_hp)
+
+    def test_stepping_back_dodges_a_punch(self):
+        self.thrown_punch()
+        self.player.position[0] -= 40
+        self.player.update()
+        self.land()
+        self.assertEqual(self.player.hp, self.player.max_hp)
+
+    def test_the_frame_that_reaches_out_is_told_by_what_is_drawn(self):
+        from contact import most_reaching
+        back, out = (pygame.Surface((32, 32), pygame.SRCALPHA) for _ in range(2))
+        pygame.draw.rect(back, (255, 0, 0), (8, 8, 8, 24))
+        pygame.draw.rect(out, (255, 0, 0), (8, 4, 22, 24))
+        for facing in ("Right", "Up"):
+            self.assertIs(most_reaching([back, out], facing), out)
+
+    def test_goku_log2_guards_with_his_arms_up(self):
+        goku = Saiyan(100, 100, False, "goku_log2")
+        for form in ("base", "ssj"):
+            if not goku.has_form(form):
+                continue
+            goku.set_form(form)
+            for direction in ("Down", "Right"):
+                frame = goku.animator.sprites.frames_by_name[f"Block {direction} 0"]
+                self.assertEqual(frame["x"], 40 * 32)
+                image = goku.frame_image(f"Block {direction} 0")
+                # No hit sparks left around him: one piece
+                self.assertEqual(len(pygame.mask.from_surface(image).connected_components()), 1)
 
     def burst(self, frames, caster=None):
         from effects import Burst
@@ -682,6 +771,7 @@ class CombatTests(unittest.TestCase):
             self.enemy.knockback = None
             self.tick(now, [self.enemy])
         self.assertFalse(self.enemy.blocking)
+        self.land()
         self.assertLess(self.player.hp, hp)
         self.assertLess(now - self.enemy.last_attack_ms, self.enemy.attack_cooldown_ms)
 
@@ -700,6 +790,7 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(self.enemy.in_reach_since, reach_start)
         hp = self.player.hp
         self.tick(now + self.enemy.reaction_ms + 1, [self.enemy])
+        self.land()
         self.assertLess(self.player.hp, hp)
 
     def test_npc_turns_to_face_a_player_beside_or_behind_it(self):
@@ -763,6 +854,7 @@ class CombatTests(unittest.TestCase):
         with patch("combat.pygame.time.get_ticks", return_value=5000):
             self.combat.update([enemy], [])
             self.combat.update([enemy], [])
+            self.land(enemy)
         self.assertEqual(hp - self.player.hp, enemy.attack_damage * self.combat.NPC_SUPER_DAMAGE_MULTIPLIER)
 
         # A Super Saiyan NPC is also harder to hurt, and faints in base form
@@ -790,6 +882,7 @@ class CombatTests(unittest.TestCase):
             self.combat.update([enemy], [])
         with patch("combat.pygame.time.get_ticks", return_value=1000 + enemy.attack_cooldown_ms):
             self.combat.update([enemy], [])
+        self.land(enemy)
         self.assertEqual(hp - self.player.hp, enemy.attack_damage)
         enemy.hp = enemy.max_hp * enemy.transform_at_hp
         with patch("combat.pygame.time.get_ticks", return_value=1000):

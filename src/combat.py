@@ -229,7 +229,7 @@ class CombatSystem:
         # Only one the punch or kick really reaches (contact.py)
         reach = player.strike_frame()
         targets = [npc for npc in npcs if npc.hp > 0 and self._is_in_attack_range(npc)
-                   and character_touches(player, npc, reach)]
+                   and character_touches(player, npc, reach, lunge=self.ai.LUNGE)]
         if not targets:
             return
         target = min(targets, key=lambda npc: math.dist(player.rect.center, npc.rect.center))

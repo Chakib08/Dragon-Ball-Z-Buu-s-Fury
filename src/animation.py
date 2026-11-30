@@ -145,6 +145,8 @@ class SpriteForm:
             (0, 0),
             (frame["x"], frame["y"], frame["Area Width"], frame["Area Height"]),
         )
+        for spot in frame.get("Erase", ()):
+            image.set_at(spot, colour)  # a hit's sparks around a pose
         if self.clear:
             pixels = pygame.PixelArray(image)
             for other in self.clear:

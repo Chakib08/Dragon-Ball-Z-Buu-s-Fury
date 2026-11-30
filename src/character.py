@@ -2,6 +2,7 @@ import pygame
 
 import sfx
 from animation import AnimationDirection, AnimationType, Animator
+from contact import most_reaching
 from movement import resolve_movement_collisions
 from techniques import load_techniques
 from utils import timing
@@ -311,13 +312,12 @@ class Character(pygame.sprite.Sprite):
 
     def strike_frame(self):
         """The frame of the current punch or kick that reaches out (the
-        widest towards where it faces), for contact (see contact.py); the
+        farthest towards where it faces), for contact (see contact.py); the
         current frame when not striking."""
         action = self.action
         if action is None or action["name"] != "attack":
             return self.image
-        horizontal = self.facing in (AnimationDirection.LEFT.value, AnimationDirection.RIGHT.value)
-        return max(action["frames"], key=lambda frame: frame.get_width() if horizontal else frame.get_height())
+        return most_reaching(action["frames"], self.facing)
 
     # ---- Forms ------------------------------------------------------------------
     @property

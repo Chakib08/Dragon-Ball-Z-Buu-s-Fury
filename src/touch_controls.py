@@ -153,6 +153,33 @@ class TouchControls:
         self.stick_position = self.stick_center
 
     # ---- Drawing helpers ------------------------------------------------------------
+    # The attack button is the talk button (set by the game, next to someone)
+    talking = False
+
+    def _talk_surface(self, pressed):
+        """The attack button while it talks: a speech bubble."""
+        radius = int(self.radius("attack"))
+        key = ("talk", radius, pressed)
+        if key not in self._label_cache:
+            side = radius * 2
+            surface = pygame.Surface((side, side), pygame.SRCALPHA)
+            pygame.draw.circle(surface, (170, 120, 20, 255) if pressed else (40, 110, 70, 235), (radius, radius), radius)
+            pygame.draw.circle(surface, (255, 215, 90), (radius, radius), radius, max(2, radius // 14))
+            bubble = pygame.Rect(0, 0, round(radius * 1.15), round(radius * 0.72))
+            bubble.center = (radius, round(radius * 0.78))
+            pygame.draw.polygon(surface, (250, 250, 250),
+                                [(bubble.left + bubble.width * 0.22, bubble.bottom - 2),
+                                 (bubble.left + bubble.width * 0.5, bubble.bottom - 2),
+                                 (bubble.left + bubble.width * 0.2, bubble.bottom + radius * 0.26)])
+            pygame.draw.rect(surface, (250, 250, 250), bubble, border_radius=round(radius * 0.25))
+            for index in (-1, 0, 1):
+                pygame.draw.circle(surface, (40, 60, 60), (bubble.centerx + index * round(radius * 0.3), bubble.centery),
+                                   max(2, round(radius * 0.09)))
+            text = self.label_font.render("TALK", True, (255, 255, 255))
+            surface.blit(text, text.get_rect(center=(radius, round(radius * 1.58))))
+            self._label_cache[key] = surface
+        return self._label_cache[key]
+
     def _make_button_surface(self, control, pressed):
         image = self._load_button_image(control, pressed)
         if image is not None:
@@ -385,7 +412,10 @@ class TouchControls:
                            self.stick_position[1] - knob.get_height() / 2))
         for control, center in self.buttons.items():
             is_pressed = control in self.pointers.values()
-            surface = self.button_surfaces[control][int(is_pressed)]
+            if control == "attack" and self.talking:
+                surface = self._talk_surface(is_pressed)
+            else:
+                surface = self.button_surfaces[control][int(is_pressed)]
             screen.blit(surface, (center[0] - surface.get_width() / 2, center[1] - surface.get_height() / 2))
         hidden = []
         placed = []  # label rectangles already drawn

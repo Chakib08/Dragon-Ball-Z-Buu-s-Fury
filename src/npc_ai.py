@@ -184,10 +184,7 @@ class NpcBrain:
             # after a short reaction time
             if self.strike_due(npc, now):
                 npc.last_attack_ms = now
-                npc.strike()
-                # It hurts only if the punch or kick really reaches (contact.py)
-                if character_touches(npc, target, npc.strike_frame(), bodies=False):
-                    target.take_damage(npc.attack_damage * combat.damage_multiplier(npc), npc.feet.center)
+                self.throw_punch(npc, target)
             elif not self.block(npc, target, now):
                 npc.face_idle()
         else:
@@ -211,13 +208,41 @@ class NpcBrain:
         self.move_toward(npc, player.feet.center, collisions)
         npc.target = None
 
+    # A punch thrown in reach still lands if its target drifted this far
+    LUNGE = 6
+
     # ---- Striking -------------------------------------------------------------
+    def throw_punch(self, npc, target):
+        """A punch or a kick: it lands when it is fully out (the player sees
+        it coming), so one cut short by a hit, or thrown at someone who has
+        moved away meanwhile, hurts nobody."""
+        npc.strike()
+        action = npc.action
+        if action is None or action["name"] != "attack":
+            self.land_punch(npc, target)  # no sprites of it
+            return
+        reaching = npc.strike_frame()
+        action["on_frame"] = (action["frames"].index(reaching), lambda: self.land_punch(npc, target))
+        npc._fire_frame_callback(action)
+
+    def land_punch(self, npc, target):
+        if npc.hp <= 0 or target.hp <= 0:
+            return
+        forward, lateral = forward_lateral(npc.facing, npc.feet.center, target.feet.center)
+        in_front = forward >= 0 and abs(lateral) <= self._lateral_tolerance(npc, target)
+        # On contact only: the fist on the target, or both pressed together
+        if in_front and character_touches(npc, target, npc.strike_frame(), lunge=self.LUNGE):
+            target.take_damage(npc.attack_damage * self.combat.damage_multiplier(npc), npc.feet.center)
+
+    def _lateral_tolerance(self, npc, foe):
+        return (foe.feet.width + npc.feet.width) / 2 + self.combat.ATTACK_LATERAL_TOLERANCE
+
     def in_attack_range(self, npc):
         """Whether npc's punch reaches its target (the player if none)."""
         combat = self.combat
         foe = npc.target or combat.player
         forward, lateral = forward_lateral(npc.facing, npc.feet.center, foe.feet.center)
-        tolerance = (foe.feet.width + npc.feet.width) / 2 + combat.ATTACK_LATERAL_TOLERANCE
+        tolerance = self._lateral_tolerance(npc, foe)
         if not (0 <= forward <= combat.reach(npc, foe) and abs(lateral) <= tolerance):
             return False
         # Close enough for its punch to really land (else it steps closer)

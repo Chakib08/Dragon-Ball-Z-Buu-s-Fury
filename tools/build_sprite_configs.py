@@ -319,7 +319,8 @@ GOHAN_ULTIMATE = dict(run=[6, 7, 8, 9], attack=[10, 11, 11, 12, 12, 13, 14, 15, 
                       block=30, special=[24, 25, 26], faint=[44, 45, 46, 47],
                       techniques=techniques(("energy_blast", [24, 25, 26], 1),
                                             ("kamehameha", [18, 18, 19, 20], 2), ("masenko", [31, 31, 26], 2)))
-GOKU_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[39, 40], block=41, special=[35, 36, 37],
+# (41 is an arm held out, not a guard: 40, forearms up in front of the face)
+GOKU_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[38, 39], block=40, erase_sparks="Block", special=[35, 36, 37],
                  faint=[54, 55, 56, 57],
                  techniques={**techniques(("energy_blast", [35, 36, 37], 1), ("kamehameha", [31, 31, 32, 33], 2),
                                           ("spirit_bomb", [34, 34, 34, 34], 3)),
@@ -1001,6 +1002,37 @@ def facing(value, row):
     return value[row] if isinstance(value, dict) else value
 
 
+def spark_pixels(image, animation):
+    """[x, y] (in the frame) of the white pixels touching nothing of the
+    body: the sparks of a hit."""
+    x0, y0, width, height = (animation[key] for key in ("x", "y", "Area Width", "Area Height"))
+    background = tuple(animation["Background"][key] for key in "RGB")
+    drawn = {(x, y): tuple(image.get_at((x0 + x, y0 + y)))[:3] for x in range(width) for y in range(height)
+             if tuple(image.get_at((x0 + x, y0 + y)))[:3] != background}
+    sparks, seen = [], set()
+    for start in drawn:
+        if start in seen:
+            continue
+        group, todo = {start}, [start]
+        while todo:
+            x, y = todo.pop()
+            for spot in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                if spot in drawn and spot not in group:
+                    group.add(spot)
+                    todo.append(spot)
+        seen |= group
+        if all(min(drawn[spot]) > 230 for spot in group):
+            sparks += [list(spot) for spot in sorted(group)]
+    # A spark stuck to the hair: pure white, up there and against the
+    # background (the whites of the eyes are lower, highlights inside)
+    top = min(y for _, y in drawn)
+    for (x, y), colour in sorted(drawn.items()):
+        outside = any((x + dx, y + dy) not in drawn for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if min(colour) > 230 and y < top + 6 and outside and [x, y] not in sparks:
+            sparks.append([x, y])
+    return sparks
+
+
 def body_frames(spec):
     """(name, column, row) of every frame of the form."""
     frames = [(f"IDLE {direction}", facing(spec.get("idle", 0), SOURCE_ROW[direction]), SOURCE_ROW[direction])
@@ -1066,6 +1098,13 @@ def build_form(spec):
 
     animations = [frame(name, box(c, row), sheet.background(c, row),
                         {"Flip": True} if flip_right and row == "Right" else None) for name, c, row in frames]
+    # A pose drawn with the sparks of a hit around it, used without
+    erase = spec.get("erase_sparks")
+    for animation in animations:
+        if erase and animation["AnimationName"].startswith(erase):
+            spots = spark_pixels(sheet.image, animation)
+            if spots:
+                animation["Erase"] = spots
     # Knock-out frames outside the grid, given as boxes
     for i, b in enumerate(spec.get("faint", [])):
         if not isinstance(b, int):

@@ -530,6 +530,113 @@ class PlayTests(StoryCase):
         self.settle()
         self.assertEqual(adventure.hero.hp, adventure.hero.max_hp)
 
+    def test_the_attack_button_talks_next_to_someone(self):
+        adventure = self.at(2, 0, "house")
+        adventure.world._place(adventure.world.get_map().start)
+        adventure.world.get_map().folk[0].position[0] += 500  # nobody near
+        adventure.world.get_map().folk[0].update()
+        self.frame(2)
+        self.assertFalse(self.game.touch_controls.talking)
+        self.frame(1, [key(pygame.K_a)])
+        self.assertEqual(adventure.hero.action["name"], "attack")
+        self.frame(60)
+        adventure.world.populate(adventure.world.get_map())
+        self.step_to(adventure, "chichi")
+        self.frame(2)
+        self.assertTrue(self.game.touch_controls.talking)
+        # The keyboard's, then the touch screen's
+        self.frame(1, [key(pygame.K_a)])
+        self.assertTrue(adventure.dialogs)
+        self.assertIsNone(adventure.hero.action)
+        adventure.dialogs.clear()
+        spot = self.game.touch_controls.buttons["attack"]
+        self.frame(1, [pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=spot)])
+        self.assertTrue(adventure.dialogs)
+        adventure.dialogs.clear()
+        self.game.release_input()
+        # T still does too
+        self.frame(1, [key(pygame.K_t)])
+        self.assertTrue(adventure.dialogs)
+
+    def test_the_attack_button_attacks_while_an_enemy_fights(self):
+        adventure = self.at(2, 0, "east_district_439")
+        person = adventure.world.get_map().folk[0]
+        wolf = adventure.world.get_map().npcs[0]
+        spot = adventure.world.get_map().spot(person.feet.midbottom, [person.body], 4)
+        adventure.world._place(spot)
+        wolf.position = [spot[0] + 30, spot[1] - 32]
+        wolf.update()
+        self.frame(3)
+        self.assertTrue(wolf.combat_engaged)
+        self.assertFalse(self.game.touch_controls.talking)
+        self.frame(1, [key(pygame.K_a)])
+        self.assertFalse(adventure.dialogs)
+
+    def test_the_attack_button_never_talks_in_the_other_modes(self):
+        self.at(2, 0, "house")
+        self.game.back_to_menu()
+        self.game.start_story()
+        self.frame(3)
+        self.assertFalse(self.game.talks)
+        self.assertFalse(self.game.touch_controls.talking)
+
+    def test_what_is_picked_up_goes_in_the_pocket(self):
+        adventure = self.at(2, 0, "e439_cave")
+        self.frame(2)
+        bean = next(p for p in adventure.world.get_map().pickups if p.item == "senzu")
+        adventure.world._place(bean.rect.midbottom)
+        self.frame(3)
+        self.assertEqual(adventure.progress.has("senzu"), 1)
+        self.assertEqual([flight[0] for flight in adventure.pocket.flying], ["senzu"])  # it flies in
+        self.assertTrue(any("pocket" in message[0] for message in adventure.toasts.messages))
+        self.frame(60)
+        self.assertEqual(adventure.pocket.flying, [])
+        # B opens it, and it is listed there
+        self.frame(1, [key(pygame.K_b)])
+        menu = adventure.menu
+        self.assertEqual(menu.tabs[menu.tab], "Pocket")
+        self.assertIn("Senzu Bean x1", [row[0] for row in menu.list_rows()])
+
+    def test_the_pocket_is_used_with_keys_and_taps_even_in_a_fight(self):
+        adventure = self.at(0, 6, "namek_temple3")
+        self.frame(2)
+        self.settle()
+        self.assertIsNotNone(adventure.fight)
+        hero, progress = adventure.hero, adventure.progress
+        progress.bag = {"herb": 2, "energy": 1, "senzu": 1}
+        hero.max_hp, hero.hp, hero.ki = 1000, 100, 0
+        self.frame(1, [key(pygame.K_1)])
+        self.assertGreater(hero.hp, 500)
+        self.frame(1, [key(pygame.K_2)])
+        self.assertGreater(hero.ki, 90)
+        hero.hp = 100
+        tap = lambda rect: pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center)
+        self.frame(1, [tap(adventure.pocket.slot_rects["senzu"])])
+        self.assertGreater(hero.hp, 900)
+        self.assertEqual(progress.bag, {"herb": 1})
+        self.frame(1, [key(pygame.K_3)])  # none left: nothing happens
+        self.assertEqual(progress.bag, {"herb": 1})
+        self.frame(1, [tap(adventure.pocket.bag_rect)])
+        self.assertEqual(adventure.menu.tabs[adventure.menu.tab], "Pocket")
+
+    def test_the_pocket_covers_nothing_on_any_screen(self):
+        adventure = self.at(0, 6, "namek_temple3")
+        self.frame(2)
+        self.settle()
+        for size in ((800, 480), (1200, 540), (1920, 1080), (2400, 1080)):
+            with self.subTest(size=size):
+                self.game.set_screen(pygame.display.set_mode(size))
+                self.frame(2)
+                pocket, touch = adventure.pocket, self.game.touch_controls
+                stick = pygame.Rect(0, 0, round(2 * touch.stick_radius), round(2 * touch.stick_radius))
+                stick.center = touch.stick_center
+                for rect in (pocket.bag_rect, *pocket.slot_rects.values()):
+                    self.assertTrue(pygame.Rect(0, 0, *size).contains(rect))
+                    self.assertFalse(rect.colliderect(stick))
+                    self.assertFalse(rect.colliderect(adventure.tracker.rect))
+                    for center in touch.buttons.values():
+                        self.assertGreater(math.dist(rect.center, center), touch.radius("attack"))
+
     def test_levels_make_the_hero_stronger(self):
         progress = story.Progress()
         weak = StoryHero("goku_log2", progress, [])

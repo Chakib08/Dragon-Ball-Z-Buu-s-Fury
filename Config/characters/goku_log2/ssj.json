@@ -388,6 +388,22 @@
     },
     {
       "AnimationName": "Hurt Down 0",
+      "x": 1216,
+      "y": 32,
+      "Area Width": 32,
+      "Area Height": 32,
+      "Size": {
+        "Width": 32,
+        "Height": 32
+      },
+      "Background": {
+        "R": 71,
+        "G": 255,
+        "B": 187
+      }
+    },
+    {
+      "AnimationName": "Hurt Down 1",
       "x": 1248,
       "y": 32,
       "Area Width": 32,
@@ -400,22 +416,6 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
-    },
-    {
-      "AnimationName": "Hurt Down 1",
-      "x": 1280,
-      "y": 32,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 71,
-        "G": 255,
-        "B": 187
       }
     },
     {
@@ -468,7 +468,7 @@
     },
     {
       "AnimationName": "Block Down 0",
-      "x": 1312,
+      "x": 1280,
       "y": 32,
       "Area Width": 32,
       "Area Height": 32,
@@ -477,9 +477,9 @@
         "Height": 32
       },
       "Background": {
-        "R": 52,
-        "G": 188,
-        "B": 136
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
@@ -804,6 +804,22 @@
     },
     {
       "AnimationName": "Hurt Right 0",
+      "x": 1216,
+      "y": 96,
+      "Area Width": 32,
+      "Area Height": 32,
+      "Size": {
+        "Width": 32,
+        "Height": 32
+      },
+      "Background": {
+        "R": 71,
+        "G": 255,
+        "B": 187
+      }
+    },
+    {
+      "AnimationName": "Hurt Right 1",
       "x": 1248,
       "y": 96,
       "Area Width": 32,
@@ -816,22 +832,6 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
-    },
-    {
-      "AnimationName": "Hurt Right 1",
-      "x": 1280,
-      "y": 96,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 71,
-        "G": 255,
-        "B": 187
       }
     },
     {
@@ -884,7 +884,7 @@
     },
     {
       "AnimationName": "Block Right 0",
-      "x": 1312,
+      "x": 1280,
       "y": 96,
       "Area Width": 32,
       "Area Height": 32,
@@ -893,10 +893,24 @@
         "Height": 32
       },
       "Background": {
-        "R": 52,
-        "G": 188,
-        "B": 136
-      }
+        "R": 71,
+        "G": 255,
+        "B": 187
+      },
+      "Erase": [
+        [
+          18,
+          1
+        ],
+        [
+          22,
+          2
+        ],
+        [
+          23,
+          6
+        ]
+      ]
     },
     {
       "AnimationName": "Walk Left 0",
@@ -1220,6 +1234,22 @@
     },
     {
       "AnimationName": "Hurt Left 0",
+      "x": 1216,
+      "y": 96,
+      "Area Width": 32,
+      "Area Height": 32,
+      "Size": {
+        "Width": 32,
+        "Height": 32
+      },
+      "Background": {
+        "R": 71,
+        "G": 255,
+        "B": 187
+      }
+    },
+    {
+      "AnimationName": "Hurt Left 1",
       "x": 1248,
       "y": 96,
       "Area Width": 32,
@@ -1232,22 +1262,6 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
-    },
-    {
-      "AnimationName": "Hurt Left 1",
-      "x": 1280,
-      "y": 96,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 71,
-        "G": 255,
-        "B": 187
       }
     },
     {
@@ -1300,7 +1314,7 @@
     },
     {
       "AnimationName": "Block Left 0",
-      "x": 1312,
+      "x": 1280,
       "y": 96,
       "Area Width": 32,
       "Area Height": 32,
@@ -1309,10 +1323,24 @@
         "Height": 32
       },
       "Background": {
-        "R": 52,
-        "G": 188,
-        "B": 136
-      }
+        "R": 71,
+        "G": 255,
+        "B": 187
+      },
+      "Erase": [
+        [
+          18,
+          1
+        ],
+        [
+          22,
+          2
+        ],
+        [
+          23,
+          6
+        ]
+      ]
     },
     {
       "AnimationName": "Walk Up 0",
@@ -1636,6 +1664,22 @@
     },
     {
       "AnimationName": "Hurt Up 0",
+      "x": 1216,
+      "y": 128,
+      "Area Width": 32,
+      "Area Height": 32,
+      "Size": {
+        "Width": 32,
+        "Height": 32
+      },
+      "Background": {
+        "R": 52,
+        "G": 188,
+        "B": 136
+      }
+    },
+    {
+      "AnimationName": "Hurt Up 1",
       "x": 1248,
       "y": 128,
       "Area Width": 32,
@@ -1648,22 +1692,6 @@
         "R": 71,
         "G": 255,
         "B": 187
-      }
-    },
-    {
-      "AnimationName": "Hurt Up 1",
-      "x": 1280,
-      "y": 128,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 52,
-        "G": 188,
-        "B": 136
       }
     },
     {
@@ -1716,7 +1744,7 @@
     },
     {
       "AnimationName": "Block Up 0",
-      "x": 1312,
+      "x": 1280,
       "y": 128,
       "Area Width": 32,
       "Area Height": 32,
@@ -1725,9 +1753,9 @@
         "Height": 32
       },
       "Background": {
-        "R": 71,
-        "G": 255,
-        "B": 187
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {

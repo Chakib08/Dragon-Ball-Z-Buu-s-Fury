@@ -1,6 +1,6 @@
 """What the story mode shows over the world: the dialogs with the portrait
-of whoever speaks, the arc's title card, the objective, short messages, and
-the menu (quests, map, bag, status), which is also the shops' counter."""
+of whoever speaks, the arc's title card, the objective, short messages, the
+pocket, and the menu (quests, map, pocket, status), which is also the shops' counter."""
 
 import pygame
 
@@ -286,18 +286,100 @@ class Tracker:
         self.rect = plate
 
 
+class Pocket:
+    """The hero's pocket, always on the screen under his bars: a bag (a tap
+    or B opens it, for everything in it), then what heals, with how many
+    there are: a tap, or its number, uses it, even in a fight. What is
+    picked up flies into it."""
+
+    SLOTS = ("herb", "energy", "senzu")
+    SIZE = 40
+    FLY_MS = 550
+    KEYS = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2, pygame.K_KP1: 0, pygame.K_KP2: 1, pygame.K_KP3: 2}
+
+    def __init__(self):
+        self.bag_rect = pygame.Rect(0, 0, 0, 0)
+        self.slot_rects = {}
+        # What flies in: (item, where from on the screen, since when)
+        self.flying = []
+        self.font = self.small = None
+
+    def catch(self, item, spot):
+        self.flying.append((item, spot, pygame.time.get_ticks()))
+
+    def draw(self, screen, progress, top):
+        if self.font is None:
+            self.font, self.small = pygame.font.Font(None, 22), pygame.font.Font(None, 17)
+        size, gap = self.SIZE, 6
+        now = pygame.time.get_ticks()
+        self.flying = [flight for flight in self.flying if now - flight[2] < self.FLY_MS]
+        # It swells as something lands in it
+        landing = any(now - since > self.FLY_MS * 0.8 for _, _, since in self.flying)
+        self.bag_rect = pygame.Rect(16, top, size, size)
+        bag = self.bag_rect.inflate(6, 6) if landing else self.bag_rect
+        panel(screen, bag, GOLD, 215, 9)
+        self._draw_bag(screen, bag)
+        total = sum(progress.bag.values())
+        self._badge(screen, bag, str(total), (255, 220, 120))
+        self._key(screen, bag, "B")
+        self.slot_rects = {}
+        left = self.bag_rect.right + gap
+        for index, item in enumerate(self.SLOTS):
+            rect = pygame.Rect(left, top, size, size)
+            count = progress.has(item)
+            panel(screen, rect, (150, 130, 60) if count else (70, 72, 90), 190, 9)
+            image = icon(item, size - 14)
+            if not count:
+                image = image.copy()
+                image.set_alpha(70)
+            screen.blit(image, image.get_rect(center=rect.center))
+            if count:
+                self._badge(screen, rect, str(count), (255, 255, 255))
+            self._key(screen, rect, str(index + 1))
+            self.slot_rects[item] = rect
+            left = rect.right + gap
+        for item, spot, since in self.flying:
+            share = (now - since) / self.FLY_MS
+            goal = self.slot_rects[item].center if item in self.slot_rects else self.bag_rect.center
+            x = spot[0] + (goal[0] - spot[0]) * share
+            y = spot[1] + (goal[1] - spot[1]) * share - 60 * share * (1 - share) * 2
+            image = icon(item, 30)
+            screen.blit(image, image.get_rect(center=(round(x), round(y))))
+
+    @staticmethod
+    def _draw_bag(screen, rect):
+        cx, cy, unit = rect.centerx, rect.centery + 2, rect.width / 40
+        body = pygame.Rect(0, 0, round(24 * unit), round(20 * unit))
+        body.center = (cx, cy + round(3 * unit))
+        pygame.draw.arc(screen, (205, 150, 80), (cx - 7 * unit, cy - 14 * unit, 14 * unit, 16 * unit), 0, 3.15, 3)
+        pygame.draw.rect(screen, (165, 105, 50), body, border_radius=5)
+        pygame.draw.rect(screen, (205, 150, 80), (body.x, body.y, body.width, round(8 * unit)), border_radius=5)
+        pygame.draw.circle(screen, GOLD, (cx, body.y + round(8 * unit)), max(2, round(2.5 * unit)))
+
+    def _badge(self, screen, rect, text, colour):
+        label = self.font.render(text, True, colour)
+        back = self.font.render(text, True, (10, 10, 20))
+        place = label.get_rect(bottomright=(rect.right - 3, rect.bottom - 1))
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            screen.blit(back, place.move(dx, dy))
+        screen.blit(label, place)
+
+    def _key(self, screen, rect, text):
+        screen.blit(self.small.render(text, True, (175, 180, 205)), (rect.left + 4, rect.top + 2))
+
+
 class StoryMenu:
-    """Quests, Map (flying to a place), Bag, Status; or a shop.
+    """Quests, Map (flying to a place), Pocket, Status; or a shop.
 
     Left / Right: the tabs; Up / Down and Enter: the list; Tab or Escape
     closes it. Everything can be tapped."""
 
-    TABS = ("Quests", "Map", "Bag", "Status")
+    TABS = ("Quests", "Map", "Pocket", "Status")
 
-    def __init__(self, screen_size, adventure, shop=None):
+    def __init__(self, screen_size, adventure, shop=None, tab="Quests"):
         self.adventure = adventure
         self.shop = shop
-        self.tab = 0
+        self.tab = 0 if shop else self.TABS.index(tab)
         self.focus = 0
         self.closed = False
         self.message = ""
@@ -323,7 +405,7 @@ class StoryMenu:
     # ---- What each tab lists: (title, details, icon, action or None) --------------------
     def list_rows(self):
         name = self.tabs[self.tab]
-        return {"Quests": self._quests, "Map": self._map, "Bag": self._bag, "Status": self._status,
+        return {"Quests": self._quests, "Map": self._map, "Pocket": self._pocket, "Status": self._status,
                 "Shop": self._shop}[name]()
 
     def _quests(self):
@@ -353,7 +435,7 @@ class StoryMenu:
         self.closed = True
         self.adventure.fly(region)
 
-    def _bag(self):
+    def _pocket(self):
         progress = self.adventure.progress
         rows = []
         for item, (name, effect, _, _) in story.ITEMS.items():
@@ -500,7 +582,8 @@ class StoryMenu:
             self.row_rects.append((index, rect))
             top += row_height
         if not rows:
-            empty = self.font.render("Nothing here yet.", True, (160, 165, 185))
+            text = "Your pocket is empty." if self.tabs[self.tab] == "Pocket" else "Nothing here yet."
+            empty = self.font.render(text, True, (160, 165, 185))
             screen.blit(empty, (self.rect.left + 30, top + 10))
         hint = self.message or ("Enter: choose   Left/Right: pages   Tab: close" if not self.shop
                                 else "Enter: buy   Tab: close")

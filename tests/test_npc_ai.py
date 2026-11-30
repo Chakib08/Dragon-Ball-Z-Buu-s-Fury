@@ -102,6 +102,8 @@ class SmartNpcTests(unittest.TestCase):
         self.clock.now += enemy.guard_ms + 1
         self.combat.update([enemy], [])
         self.combat.update([enemy], [])
+        for _ in range(40):
+            enemy.update_action()  # the punch reaches out
         self.assertLess(self.player.hp, hp)
 
     def test_it_does_not_block_a_foe_turning_its_back(self):

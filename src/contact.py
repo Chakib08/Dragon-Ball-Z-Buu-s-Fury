@@ -46,16 +46,45 @@ def touches(image_a, rect_a, image_b, rect_b, slack=SLACK):
     return False
 
 
-def character_touches(attacker, target, image=None, bodies=True):
+def character_touches(attacker, target, image=None, bodies=True, lunge=0):
     """Whether attacker, showing image (its current frame by default),
     touches target as drawn. With bodies, bodies pressed against each other
-    count too (the player's punches: fighters cannot overlap, and a short
-    punch frame must still land). Without, only the drawn pixels count: an
-    NPC's hit needs its fist (or foot) on the target."""
+    count too (fighters cannot overlap, and a short punch must still land).
+    Without, only the drawn pixels count. lunge: pixels the attacker may be
+    short of (the target drifted a little while the fist was on its way)."""
     if bodies and attacker.body.inflate(4, 4).colliderect(target.body):
         return True
     image = image or attacker.image
-    return touches(image, drawn_rect(attacker, image), target.image, drawn_rect(target))
+    start, theirs = drawn_rect(attacker, image), drawn_rect(target)
+    dx, dy = {"Right": (1, 0), "Left": (-1, 0), "Up": (0, -1), "Down": (0, 1)}.get(attacker.facing, (0, 0))
+    return any(touches(image, start.move(dx * step, dy * step), target.image, theirs)
+               for step in range(0, lunge + 1, 2))
+
+
+_reaches = {}
+
+
+def reach_of(image, facing):
+    """How far what is drawn on image sticks out towards facing, from the
+    image's middle (its feet, seen from above or below)."""
+    key = id(image)
+    cached = _reaches.get(key)
+    if cached is None or cached[0] is not image:
+        if len(_reaches) > 4096:
+            _reaches.clear()
+        cached = _reaches[key] = (image, image.get_bounding_rect())
+    drawn = cached[1]
+    if facing == "Right":
+        return drawn.right - image.get_width() / 2
+    if facing == "Left":
+        return image.get_width() / 2 - drawn.left
+    return image.get_height() - drawn.top if facing == "Up" else drawn.bottom
+
+
+def most_reaching(frames, facing):
+    """The frame of a move that reaches out the most towards facing. By what
+    is drawn: most sheets' frames are all the same size."""
+    return max(frames, key=lambda frame: reach_of(frame, facing))
 
 
 def reaching_frame(character):
@@ -64,9 +93,7 @@ def reaching_frame(character):
     moves = character.attack_moves(character.facing)
     if not moves:
         return character.image
-    horizontal = character.facing in ("Left", "Right")
-    return max(moves[character.attack_move_index % len(moves)],
-               key=lambda frame: frame.get_width() if horizontal else frame.get_height())
+    return most_reaching(moves[character.attack_move_index % len(moves)], character.facing)
 
 
 def effect_touches(effect, target):

@@ -15,7 +15,7 @@ from pathmanager import PathManager
 from result_screen import ResultScreen
 from saiyan import Saiyan
 from story_folk import Pickup
-from story_screens import GOLD, MENU_KEYS, ArcCard, StartChoice, StoryDialog, StoryMenu, Toasts, Tracker
+from story_screens import GOLD, MENU_KEYS, ArcCard, Pocket, StartChoice, StoryDialog, StoryMenu, Toasts, Tracker
 from story_world import StoryWorld
 from taps import tap_position
 from utils import timing
@@ -91,6 +91,7 @@ class Adventure:
         self.result = None
         self.toasts = Toasts()
         self.tracker = Tracker()
+        self.pocket = Pocket()
         self.talk_rect = None
         self.since_save = 0.0
         # The step whose beginning was played, so that it is played once
@@ -293,7 +294,8 @@ class Adventure:
                 self.toasts.add(f"+{amount} zeni", (250, 210, 60), "zeni")
             else:
                 self.progress.add(item, amount)
-                self.toasts.add(f"{story.item_name(item)} x{amount}", item=item)
+                self.toasts.add(f"{story.item_name(item)} x{amount}: in your pocket (B)", item=item)
+                self.pocket.catch(item, (self.size[0] // 2, self.size[1] // 2))
 
     def gain_xp(self, amount):
         gained = self.progress.gain_xp(amount)
@@ -321,6 +323,15 @@ class Adventure:
             if step["do"] == "talk" and step["who"] == person.who and step["map"] == self.world.current_map:
                 return quest, step
         return None
+
+    def can_talk(self):
+        """Who the attack button talks to now, or None: nobody near, or an
+        enemy fighting the hero (then it attacks)."""
+        if self.busy or self.fight or self.world.transitioning or self.hero.hp <= 0:
+            return None
+        if any(npc.combat_engaged and npc.hp > 0 and npc.team != HEROES for npc in self.world.get_map().npcs):
+            return None
+        return self.world.person_near()
 
     def talk(self):
         if self.busy or self.fight or self.world.transitioning or self.hero.hp <= 0:
@@ -381,7 +392,9 @@ class Adventure:
             self.toasts.add(f"+{pickup.count} zeni", (250, 210, 60), "zeni")
         else:
             self.progress.add(pickup.item, pickup.count)
-            self.toasts.add(f"{story.item_name(pickup.item)} found", item=pickup.item)
+            self.toasts.add(f"{story.item_name(pickup.item)}: in your pocket (B)", item=pickup.item)
+            to_screen = self.world.get_group()._map_layer.translate_rect
+            self.pocket.catch(pickup.item, pygame.Rect(to_screen(pickup.rect)).center)
         sfx.play("confirm")
         self.count("collect", pickup.item, self.world.current_map)
 
@@ -404,11 +417,17 @@ class Adventure:
         sfx.play("powerup", 0.5)
         return f"{story.ITEMS[item][0]} used."
 
+    def use_now(self, item):
+        """From the pocket on the screen, in the middle of the action."""
+        if not self.progress.has(item):
+            self.toasts.add(f"No {story.item_name(item)} in your pocket", (200, 170, 170), item)
+            return
+        told = self.use(item)
+        if told:
+            self.toasts.add(told, item=item)
+
     def quick_heal(self):
-        for item in ("herb", "senzu"):
-            if self.progress.has(item):
-                self.toasts.add(self.use(item), item=item)
-                return
+        self.use_now("herb" if self.progress.has("herb") or not self.progress.has("senzu") else "senzu")
 
     # ---- Places --------------------------------------------------------------------------
     def entered(self, game_map):
@@ -653,12 +672,15 @@ class Adventure:
                 far = story_world.route(self.world.current_map, goal) is None
                 hint = f"Fly to {self.region_name(goal)} (Tab: map)" if far else f"Go to: {place}"
         self.tracker.draw(screen, lines[:3], hint)
+        hud = self.world.combat.hud
+        self.pocket.draw(screen, self.progress, hud.ally_panel_top() + 24 * len(self.world.combat.allies) + 4)
         self.toasts.draw(screen, self.tracker.rect.bottom + 8)
         self.talk_rect = None
-        person = None if self.busy or self.fight or self.world.transitioning else self.world.person_near()
+        person = self.can_talk()
         if person is not None:
             font = pygame.font.Font(None, max(24, round(screen.get_height() * 0.042)))
-            label = font.render(f"[T]  Talk to {person.name}", True, (255, 255, 255))
+            button = "A" if self.game.gamepad.active else "/".join(self.game.controls.key_names("attack")) or "T"
+            label = font.render(f"[{button}]  Talk to {person.name}", True, (255, 255, 255))
             rect = label.get_rect(midbottom=(screen.get_width() // 2, screen.get_height() - 26)).inflate(34, 18)
             plate = pygame.Surface(rect.size, pygame.SRCALPHA)
             pygame.draw.rect(plate, (16, 20, 38, 215), plate.get_rect(), border_radius=10)
@@ -789,7 +811,21 @@ class StoryPlay:
             if event.type == pygame.KEYDOWN and event.key == pygame.K_r:
                 adventure.quick_heal()
                 continue
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_b:
+                adventure.menu = StoryMenu(game.resolution, adventure, tab="Pocket")
+                continue
+            if event.type == pygame.KEYDOWN and event.key in adventure.pocket.KEYS:
+                adventure.use_now(adventure.pocket.SLOTS[adventure.pocket.KEYS[event.key]])
+                continue
             position = tap_position(event, game.resolution)
+            if position is not None and adventure.pocket.bag_rect.collidepoint(position):
+                adventure.menu = StoryMenu(game.resolution, adventure, tab="Pocket")
+                continue
+            slot = next((item for item, rect in adventure.pocket.slot_rects.items()
+                         if position is not None and rect.collidepoint(position)), None)
+            if slot is not None:
+                adventure.use_now(slot)
+                continue
             if position is not None and adventure.tracker.rect.collidepoint(position):
                 adventure.menu = StoryMenu(game.resolution, adventure)
                 continue
