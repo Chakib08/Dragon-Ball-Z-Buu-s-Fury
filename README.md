@@ -2,7 +2,7 @@
 Dragon Ball Z Trunks Hope, a Dragon Ball Z fan game in Python (started as a Buu's Fury remake), developed by Chakib08 and powered by pygame
 
 ## Disclaimer
-This game is a fan-made project and is not affiliated with or endorsed by Akira Toriyama, Toei Animation, Funimation, Shueisha, Webfoot Technologies, or Atari. Dragon Ball Z and all related characters and elements are trademarks of their respective owners. This project is intended for non-commercial use only and is a tribute to the original "Dragon Ball Z: Buu's Fury" game. Please support the official releases.
+This game is a fan-made project only for entertainement
 
 
 ## Credits
@@ -12,8 +12,7 @@ Thanks as well to the other rippers whose sheets are used: Bonzai (Vegito, Goten
 
 
 ## Description
-The purpose of this repository is to reproduce Dragon Ball Z Buu's Fury from Game Boy Advance, i started the latter to improve my python coding skills firstly, and to remake one of my favorite childhood games from GBA
-
+Dragon Ball Z Trunks Hope, a Dragon Ball Z fan game in Python (started as a Buu's Fury remake), developed by Chakib08 and powered by pygame, this game is only for fun
 
 ## Prerequisites
 Install pip if it's not already installed and install the requirements using pip
