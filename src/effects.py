@@ -285,6 +285,38 @@ class ChargeGlow(Effect):
             self.rect = self.image.get_rect(center=chest_origin(self.caster, self.caster.facing))
 
 
+class DamageNumber(Effect):
+    """The damage a hit took, in decimal and red, floating up off the
+    fighter it hit and fading."""
+
+    LIFE_TICKS = 70
+    RISE = 0.35  # map pixels a tick
+    COLOUR = (255, 40, 40)
+    _font = None
+
+    @classmethod
+    def font(cls):
+        if cls._font is None:
+            cls._font = pygame.font.Font(None, 18)
+        return cls._font
+
+    def __init__(self, amount, target):
+        super().__init__()
+        self.image = self.font().render(f"{amount:.1f}", True, self.COLOUR)
+        self.center = [target.rect.centerx, target.rect.top + 4]
+        self.rect = self.image.get_rect(center=self.center)
+        self.update_effect(())
+
+    def update_effect(self, targets):
+        self.tick()
+        if self.ticks >= self.LIFE_TICKS:
+            self.done = True
+            return
+        self.center[1] -= self.RISE * timing.ticks()
+        self.image.set_alpha(round(255 * (1 - self.ticks / self.LIFE_TICKS)))
+        self.rect = self.image.get_rect(center=(round(self.center[0]), round(self.center[1])))
+
+
 class Projectile(Effect):
     """An energy blast or ki ball flying straight until it hits."""
 

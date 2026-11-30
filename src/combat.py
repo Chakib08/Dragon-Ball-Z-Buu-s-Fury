@@ -13,7 +13,7 @@ import pygame
 import sfx
 from character import DIRECTION_VECTORS
 from contact import character_touches
-from effects import Aura, ChargeGlow, Explosion, build_effect, effect_origin
+from effects import Aura, ChargeGlow, DamageNumber, Explosion, build_effect, effect_origin
 from evolution import Defusion, Evolution
 from hud import CombatHud
 from movement import solid_bodies
@@ -208,9 +208,8 @@ class CombatSystem:
         if not targets:
             return
         target = min(targets, key=lambda npc: math.dist(player.rect.center, npc.rect.center))
-        target.take_damage(
-            self.PLAYER_ATTACK_DAMAGE * self.damage_multiplier(player), player.feet.center
-        )
+        self._hit_target(target, self.PLAYER_ATTACK_DAMAGE * self.damage_multiplier(player),
+                         player.feet.center, attacker=player)
 
     def damage_multiplier(self, attacker):
         """The attacker's power (Config/stats.json), times its Super Saiyan bonus."""
@@ -370,7 +369,8 @@ class CombatSystem:
 
     # ---- Charging (beams and ki balls) ------------------------------------------
     CHARGEABLE = ("beam", "ball")
-    # Time to charge fully; the technique is released by itself then
+    # Time to charge fully (a technique's own "charge_ms" overrides it); the
+    # technique is released by itself then
     CHARGE_MS = 1500
 
     @property
@@ -382,8 +382,7 @@ class CombatSystem:
         """0 when the charge starts, 1 when full."""
         if self.charge is None:
             return 0.0
-        elapsed = pygame.time.get_ticks() - self.charge["start_ms"]
-        return max(0.0, min(1.0, elapsed / self.CHARGE_MS))
+        return self.charge_level_of(self.charge)
 
     def _start_charge(self, technique, sprites, facing, frames, now):
         """The charging pose (frames before the firing one) is held while the
@@ -420,7 +419,7 @@ class CombatSystem:
     @staticmethod
     def charge_level_of(charge):
         elapsed = pygame.time.get_ticks() - charge["start_ms"]
-        return max(0.0, min(1.0, elapsed / CombatSystem.CHARGE_MS))
+        return max(0.0, min(1.0, elapsed / charge["technique"].charge_ms))
 
     def _update_charge(self):
         charge = self.charge
@@ -443,13 +442,16 @@ class CombatSystem:
     def draw_charge(self, screen, to_screen_rect):
         self.hud.draw_charge(screen, to_screen_rect)
 
-    def _hit_target(self, target, damage, source, push, technique_id=None):
+    def _hit_target(self, target, damage, source, push=1.0, technique_id=None, attacker=None):
         # The technique that hit (an Epic Fight's boss may need a finisher)
         target.hit_by = technique_id
         try:
-            target.take_damage(damage, source, push)
+            dealt = target.take_damage(damage, source, push)
         finally:
             target.hit_by = None
+        # The player's hits show how much they took off, in red (an NPC's don't)
+        if attacker is self.player and dealt and target is not self.player:
+            self.add_effect(DamageNumber(dealt, target))
 
     def _release(self, technique, direction, power=None):
         """The player's pose reached its firing frame (see _release_by)."""
@@ -469,7 +471,7 @@ class CombatSystem:
             damage *= 0.5 + 0.5 * power
         effect = build_effect(technique, technique.form_for(user), user, direction,
                               damage, lambda target, amount, source, push, technique_id=technique.id:
-                              self._hit_target(target, amount, source, push, technique_id),
+                              self._hit_target(target, amount, source, push, technique_id, attacker=user),
                               self.add_effect, power=power)
         if effect is not None:
             effect.team = user.team
@@ -587,10 +589,13 @@ class CombatSystem:
 
         def strike():
             player.strike()
+            # Only if its body really touches the target (no bodies
+            # shortcut: a teleport strike needs the drawn hit to land)
             if target is not None and target.hp > 0 and \
                     math.dist(player.feet.center, target.feet.center) <= \
-                    self.reach(player, target) + 12:
-                target.take_damage(damage, player.feet.center, 2.0)
+                    self.reach(player, target) + 12 and \
+                    character_touches(player, target, player.image, bodies=False):
+                self._hit_target(target, damage, player.feet.center, 2.0, technique.id, attacker=player)
 
         player._play("teleport", frames, player.SPECIAL_CLOCK_SPEED, on_done=strike)
 

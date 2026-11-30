@@ -188,9 +188,26 @@ def start_in_form(character, form):
 
 
 # In an Epic Fight the enemies are stronger (more HP, harder hits) and the
-# player's allies a little weaker: they cannot win it alone
-ENEMY_STRENGTH = 1.5
-ALLY_STRENGTH = 0.8
+# player's allies a little weaker: they cannot win it alone. The amounts
+# are in Config/epic_fights.json ("strength")
+def _load_strength():
+    """(ENEMY_STRENGTH, ALLY_STRENGTH, STRONGER_THAN) from the file: STRONGER_THAN
+    maps an enemy to (times as strong, the fighters it is compared with)."""
+    try:
+        with open(os.path.join(Config.ROOT_DIR, "Config", "epic_fights.json"), encoding="utf-8") as file:
+            data = json.load(file).get("strength", {})
+    except (OSError, ValueError, AttributeError):
+        data = {}
+    stronger = {}
+    for name, rule in (data.get("stronger_than") or {}).items():
+        try:
+            stronger[str(name)] = (float(rule["times"]), tuple(str(other) for other in rule["than"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return float(data.get("enemies", 1.5)), float(data.get("allies", 0.8)), stronger
+
+
+ENEMY_STRENGTH, ALLY_STRENGTH, STRONGER_THAN = _load_strength()
 
 
 def strengthen(fighter, factor, health=True):
@@ -201,13 +218,6 @@ def strengthen(fighter, factor, health=True):
     if health:
         fighter.max_hp = round(fighter.max_hp * factor)
         fighter.hp = fighter.max_hp
-
-
-# Enemies whose strength an Epic Fight sets against other fighters instead:
-# a Cell Jr. is twice as strong as the Z Warriors, Broly four times, as they fight beside the
-# player in an Epic Fight (their hits, techniques, health, defense)
-Z_WARRIORS = ("krillin", "tien", "yamcha")
-STRONGER_THAN = {"cell_jr": (2.0, Z_WARRIORS), "broly": (8.0, Z_WARRIORS)}
 
 
 def strengthen_enemy(enemy):

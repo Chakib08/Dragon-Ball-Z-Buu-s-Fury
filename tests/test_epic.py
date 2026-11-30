@@ -550,7 +550,7 @@ class LegendaryTests(EpicCase):
         self.assertEqual(broly.character_name, "broly")
         # Four times as strong as the Z Warriors beside the player
         z = []
-        for name in epic.Z_WARRIORS:
+        for name in epic.STRONGER_THAN["broly"][1]:
             ally = SaiyanNPC(0, 0, False, name, 0, [], team=HEROES)
             epic.strengthen(ally, epic.ALLY_STRENGTH, health=False)
             z.append(ally)

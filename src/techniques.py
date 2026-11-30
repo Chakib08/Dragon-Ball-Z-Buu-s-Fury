@@ -38,6 +38,8 @@ from animation import AnimationDirection, SpriteForm, load_sheet
 from pathmanager import PathManager
 
 DIRECTIONS = ("Down", "Right", "Left", "Up")
+# Time a chargeable technique takes to charge fully (see combat.CHARGE_MS)
+DEFAULT_CHARGE_MS = 1500
 
 # Balance of each kind of technique (damage before the defender's own rules)
 STATS = {
@@ -211,6 +213,11 @@ class Technique:
         for stat in ("range", "speed", "reach", "radius"):
             if stat in self.stats:
                 self.stats[stat] = self.stats[stat] * range_scale
+        # A chargeable one's charge time in ms ("charge_ms"), and how much
+        # slower it flies ("speed_scale", a Spirit Bomb gathering energy)
+        self.charge_ms = float(data.get("charge_ms", DEFAULT_CHARGE_MS))
+        if "speed" in self.stats:
+            self.stats["speed"] *= float(data.get("speed_scale", 1.0))
         self.cost = self.stats["cost"]
         self.damage = self.stats["damage"]
         self.forms = {

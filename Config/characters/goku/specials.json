@@ -1297,7 +1297,9 @@
           },
           "fire_at": 3
         }
-      }
+      },
+      "charge_ms": 4000,
+      "speed_scale": 0.5
     },
     {
       "id": "potara",

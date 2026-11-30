@@ -185,7 +185,7 @@ class NpcBrain:
                 npc.last_attack_ms = now
                 npc.strike()
                 # It hurts only if the punch or kick really reaches (contact.py)
-                if character_touches(npc, target, npc.strike_frame()):
+                if character_touches(npc, target, npc.strike_frame(), bodies=False):
                     target.take_damage(npc.attack_damage * combat.damage_multiplier(npc), npc.feet.center)
             elif not self.block(npc, target, now):
                 npc.face_idle()

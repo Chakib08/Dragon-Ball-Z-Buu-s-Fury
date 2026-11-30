@@ -441,5 +441,28 @@
         "vegito": "ssjb"
       }
     }
-  ]
+  ],
+  "strength": {
+    "comment": "Epic Fights (src/epic.py): how strong the enemies and the allies are against the player's side. enemies: every enemy's hits, techniques and health times this; allies: the player's allies (the hero's side) times this. stronger_than: enemies that are times as strong as the listed fighters are as allies in an Epic Fight (their hits, techniques, health, defense).",
+    "enemies": 1.5,
+    "allies": 0.8,
+    "stronger_than": {
+      "cell_jr": {
+        "times": 2,
+        "than": [
+          "krillin",
+          "tien",
+          "yamcha"
+        ]
+      },
+      "broly": {
+        "times": 4,
+        "than": [
+          "krillin",
+          "tien",
+          "yamcha"
+        ]
+      }
+    }
+  }
 }

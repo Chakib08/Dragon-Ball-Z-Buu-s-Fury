@@ -46,11 +46,13 @@ def touches(image_a, rect_a, image_b, rect_b, slack=SLACK):
     return False
 
 
-def character_touches(attacker, target, image=None):
+def character_touches(attacker, target, image=None, bodies=True):
     """Whether attacker, showing image (its current frame by default),
-    touches target as drawn. Bodies pressed against each other count too:
-    fighters cannot overlap, and a short punch frame must still land."""
-    if attacker.body.inflate(4, 4).colliderect(target.body):
+    touches target as drawn. With bodies, bodies pressed against each other
+    count too (the player's punches: fighters cannot overlap, and a short
+    punch frame must still land). Without, only the drawn pixels count: an
+    NPC's hit needs its fist (or foot) on the target."""
+    if bodies and attacker.body.inflate(4, 4).colliderect(target.body):
         return True
     image = image or attacker.image
     return touches(image, drawn_rect(attacker, image), target.image, drawn_rect(target))
