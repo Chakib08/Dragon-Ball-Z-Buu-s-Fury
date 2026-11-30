@@ -13,7 +13,7 @@ import pygame
 import sfx
 from character import DIRECTION_VECTORS
 from contact import character_touches
-from effects import Aura, ChargeGlow, DamageNumber, Explosion, build_effect, effect_origin
+from effects import Aura, ChargeGlow, Explosion, build_effect, effect_origin
 from evolution import Defusion, Evolution
 from hud import CombatHud
 from movement import solid_bodies
@@ -69,6 +69,8 @@ class CombatSystem:
         self.on_technique = None
         # A technique being charged (button held), see start_special
         self.charge = None
+        # The balls raised over their heads by NPCs (see _start_npc_charge)
+        self.npc_charges = []
         # As of the last update: who the player's side can hit (targets),
         # the player's side (heroes), everyone on the field and the walls
         self.targets = []
@@ -96,6 +98,7 @@ class CombatSystem:
         # Everyone on the field: their bodies block each other
         self.fighters = [self.player, *npcs, *opponents]
         self._update_charge()
+        self._update_npc_charges(now)
         self._update_auras()
         self._update_effects()
         self._end_fusions([self.player, *npcs], now)
@@ -209,7 +212,7 @@ class CombatSystem:
             return
         target = min(targets, key=lambda npc: math.dist(player.rect.center, npc.rect.center))
         self._hit_target(target, self.PLAYER_ATTACK_DAMAGE * self.damage_multiplier(player),
-                         player.feet.center, attacker=player)
+                         player.feet.center)
 
     def damage_multiplier(self, attacker):
         """The attacker's power (Config/stats.json), times its Super Saiyan bonus."""
@@ -229,7 +232,8 @@ class CombatSystem:
     def use_technique(self, user, technique, target=None):
         """An NPC (or any character but the player, who uses start_special)
         uses a technique towards target: its pose, then the effect. Charged
-        techniques go off at three quarters of their power."""
+        techniques go off at three quarters of their power; a Spirit Bomb
+        gathers energy first."""
         if user.hp <= 0 or user.action is not None:
             return False
         if technique.kind == "evolve":
@@ -243,6 +247,8 @@ class CombatSystem:
         if technique.kind == "teleport":
             user._play("teleport", frames, user.SPECIAL_CLOCK_SPEED,
                        on_done=lambda: self._teleport(technique, user, target))
+        elif technique.above:
+            self._start_npc_charge(user, technique, sprites, frames, target)
         else:
             power = 0.75 if technique.kind in self.CHARGEABLE else None
             user._play(
@@ -253,6 +259,46 @@ class CombatSystem:
             )
         user.ki -= technique.cost
         return True
+
+    NPC_POWER = 0.75
+
+    def _start_npc_charge(self, user, technique, sprites, frames, target):
+        """An NPC raises its arms and the ball grows over its head, until it
+        is three quarters charged (a hit it flinches from loses it)."""
+        fire_at = max(0, min(sprites.fire_frame(user.facing), len(frames) - 1))
+        user._play("charging", frames[:fire_at] or frames[:1], user.SPECIAL_CLOCK_SPEED, hold_ticks=10 ** 9)
+        sfx.play("charge")
+        glow_frames = sprites.cuts("charge") or sprites.cuts("grow")
+        glow = ChargeGlow(glow_frames, user, technique.effect_scale, above=True) if glow_frames else None
+        if glow is not None:
+            self.add_effect(glow)
+        self.npc_charges.append({"user": user, "action": user.action, "technique": technique, "target": target,
+                                 "start_ms": pygame.time.get_ticks(), "glow": glow})
+
+    def _update_npc_charges(self, now):
+        for charge in tuple(self.npc_charges):
+            user, technique, glow = charge["user"], charge["technique"], charge["glow"]
+            lost = user.hp <= 0 or user.action is not charge["action"]
+            level = self.charge_level_of(charge)
+            if glow is not None:
+                glow.level = level
+            if not lost and level < self.NPC_POWER:
+                continue
+            self.npc_charges.remove(charge)
+            if glow is not None:
+                glow.done = True
+            if not lost:
+                self._release_npc_charge(user, technique, charge["target"])
+
+    def _release_npc_charge(self, user, technique, target):
+        # Its target moved meanwhile: thrown towards where it is now
+        if target is not None and target.hp > 0:
+            user.facing = direction_to(user.feet.center, target.feet.center)
+        direction = user.facing
+        frames = user.frames(technique.pose_macro(direction))
+        fire_at = max(0, min(technique.form_for(user).fire_frame(direction), len(frames) - 1))
+        user._play("special", frames[fire_at:], user.SPECIAL_CLOCK_SPEED, hold_ticks=8,
+                   on_frame=(0, lambda: self._release_by(user, technique, direction, self.NPC_POWER)))
 
     # ---- Special techniques (ki) ---------------------------------------------
     @property
@@ -401,10 +447,16 @@ class CombatSystem:
                        "fire_frames": fire_frames, "glow": glow}
 
     def release_charge(self):
-        """Let the charged technique go, as strong as it got."""
-        charge, self.charge = self.charge, None
+        """Let the charged technique go, as strong as it got. One that must
+        gather energy first ("min_charge_ms": a Spirit Bomb) keeps charging
+        and goes off by itself once it has."""
+        charge = self.charge
         if charge is None:
             return
+        if pygame.time.get_ticks() - charge["start_ms"] < charge["technique"].min_charge_ms:
+            charge["release"] = True
+            return
+        self.charge = None
         power = self.charge_level_of(charge)
         if charge["glow"] is not None:
             charge["glow"].done = True
@@ -435,23 +487,20 @@ class CombatSystem:
         level = self.charge_level_of(charge)
         if charge["glow"] is not None:
             charge["glow"].level = level
-        if level >= 1:
-            self.release_charge()  # fully charged: it goes by itself
+        if level >= 1 or charge.get("release"):
+            self.release_charge()  # fully charged (or let go): it goes by itself
 
 
     def draw_charge(self, screen, to_screen_rect):
         self.hud.draw_charge(screen, to_screen_rect)
 
-    def _hit_target(self, target, damage, source, push=1.0, technique_id=None, attacker=None):
+    def _hit_target(self, target, damage, source, push=1.0, technique_id=None):
         # The technique that hit (an Epic Fight's boss may need a finisher)
         target.hit_by = technique_id
         try:
-            dealt = target.take_damage(damage, source, push)
+            target.take_damage(damage, source, push)
         finally:
             target.hit_by = None
-        # The player's hits show how much they took off, in red (an NPC's don't)
-        if attacker is self.player and dealt and target is not self.player:
-            self.add_effect(DamageNumber(dealt, target))
 
     def _release(self, technique, direction, power=None):
         """The player's pose reached its firing frame (see _release_by)."""
@@ -471,7 +520,7 @@ class CombatSystem:
             damage *= 0.5 + 0.5 * power
         effect = build_effect(technique, technique.form_for(user), user, direction,
                               damage, lambda target, amount, source, push, technique_id=technique.id:
-                              self._hit_target(target, amount, source, push, technique_id, attacker=user),
+                              self._hit_target(target, amount, source, push, technique_id),
                               self.add_effect, power=power)
         if effect is not None:
             effect.team = user.team
@@ -520,6 +569,10 @@ class CombatSystem:
             if hasattr(effect, "finish") and not effect.done:
                 effect.finish()  # a fusion is not left half done
             effect.done = True
+        for charge in self.npc_charges:
+            if charge["user"].action is charge["action"]:
+                charge["user"].action = None  # not left with its arms up
+        self.npc_charges.clear()
         self.effects.clear()
         self.new_effects.clear()
 
@@ -589,13 +642,13 @@ class CombatSystem:
 
         def strike():
             player.strike()
-            # Only if its body really touches the target (no bodies
-            # shortcut: a teleport strike needs the drawn hit to land)
+            # Only if the punch really touches the target (its reaching
+            # frame, no bodies shortcut: the drawn hit must land)
             if target is not None and target.hp > 0 and \
                     math.dist(player.feet.center, target.feet.center) <= \
                     self.reach(player, target) + 12 and \
-                    character_touches(player, target, player.image, bodies=False):
-                self._hit_target(target, damage, player.feet.center, 2.0, technique.id, attacker=player)
+                    character_touches(player, target, player.strike_frame(), bodies=False):
+                self._hit_target(target, damage, player.feet.center, 2.0, technique.id)
 
         player._play("teleport", frames, player.SPECIAL_CLOCK_SPEED, on_done=strike)
 

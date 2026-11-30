@@ -440,6 +440,114 @@ class CombatTests(unittest.TestCase):
             self.combat.update([enemy], [])
         self.assertLess(self.player.hp, hp)
 
+    def test_npc_pressed_against_the_player_hurts_only_if_its_punch_touches(self):
+        """Bodies pressed together are in reach (it stops and swings), but
+        the player only loses HP if the drawn punch really lands."""
+        self.enemy_in_reach()
+        self.assertTrue(self.enemy.body.inflate(4, 4).colliderect(self.player.body))
+        hp = self.player.hp
+        self.enemy.last_attack_ms = -10 ** 6
+        self.enemy.in_reach_since = -10 ** 6
+        with patch("contact.touches", return_value=False):
+            self.tick(5000, [self.enemy])
+        self.assertEqual(self.enemy.action["name"], "attack")  # it swung
+        self.assertEqual(self.player.hp, hp)  # but missed
+
+    def burst(self, frames, caster=None):
+        from effects import Burst
+        hits = []
+        effect = Burst(frames, self.player.rect.center, 46, 10, lambda target, *_: hits.append(target),
+                       caster or self.player)
+        while not effect.done:
+            effect.update_effect([self.enemy])
+        return hits
+
+    def test_a_shockwave_hits_once_and_only_what_it_touches(self):
+        def ring(side):
+            image = pygame.Surface((side, side), pygame.SRCALPHA)
+            pygame.draw.circle(image, (255, 255, 0), (side // 2, side // 2), side // 2)
+            return image
+        self.place(self.enemy, 30)
+        # In range (46), but a thin flat wave passing over its head misses
+        low = pygame.Surface((32, 32), pygame.SRCALPHA)
+        low.fill((255, 255, 0), (0, 0, 32, 1))
+        self.assertEqual(self.burst([low]), [])
+        self.assertEqual(self.burst([ring(8), ring(16), ring(26), ring(32)]), [self.enemy])
+
+    def test_a_shockwave_drawn_in_the_pose_hits_with_the_pose(self):
+        empty = [pygame.Surface((8, 8), pygame.SRCALPHA)] * 4
+        sword = pygame.Surface((90, 32), pygame.SRCALPHA)
+        sword.fill((255, 255, 255))
+        self.place(self.enemy, 30)
+        self.player._play("special", [self.player.image], 0.1, hold_ticks=100)
+        self.assertEqual(self.burst(empty), [])
+        self.player._play("special", [sword], 0.1, hold_ticks=100)
+        self.assertEqual(self.burst(empty), [self.enemy])
+
+    def npc_spirit_bomb(self, name):
+        goku = SaiyanNPC(0, 0, False, name, 0, [])
+        self.place(goku, 100)
+        goku.facing = "Left"
+        bomb = next(t for t in goku.techniques if t.id == "spirit_bomb")
+        self.combat.targets, self.combat.heroes = [goku], [self.player]
+        with patch("combat.pygame.time.get_ticks", return_value=0):
+            self.assertTrue(self.combat.use_technique(goku, bomb, self.player))
+        return goku, bomb
+
+    def advance(self, now):
+        with patch("combat.pygame.time.get_ticks", return_value=now):
+            self.combat._update_npc_charges(now)
+
+    def test_an_npc_gathers_energy_for_its_spirit_bomb(self):
+        from effects import ChargeGlow, Projectile
+        for name in ("goku", "goku_log2", "goku_end_of_z"):
+            with self.subTest(name=name):
+                goku, bomb = self.npc_spirit_bomb(name)
+                self.advance(bomb.charge_ms * 0.7)
+                self.assertEqual([type(e) for e in self.combat.effects], [ChargeGlow])
+                self.assertGreater(self.combat.effects[0].level, 0.6)
+                self.advance(bomb.charge_ms * 0.75)
+                self.assertTrue(self.combat.effects[0].done)
+                self.assertIsInstance(self.combat.effects[-1], Projectile)
+                self.assertEqual(self.combat.npc_charges, [])
+
+    def test_an_npc_hit_while_gathering_loses_its_spirit_bomb(self):
+        goku, bomb = self.npc_spirit_bomb("goku_log2")
+        goku.take_damage(1, self.player.feet.center)
+        self.advance(10 ** 5)
+        self.assertEqual(len(self.combat.effects), 1)
+        self.assertTrue(self.combat.effects[0].done)
+
+    def test_changing_map_ends_an_npcs_spirit_bomb(self):
+        goku, bomb = self.npc_spirit_bomb("goku_log2")
+        self.combat.clear_effects()
+        self.assertIsNone(goku.action)
+        self.assertEqual(self.combat.npc_charges, [])
+
+    def test_spirit_bomb_gathers_energy_before_it_goes(self):
+        player = Saiyan(100, 100, False, "goku_log2")
+        player.update()
+        with patch("combat.pygame.time.get_ticks", return_value=0):
+            combat = CombatSystem(player, (1200, 1000))
+        ids = [t.id for t in combat.techniques]
+        if "spirit_bomb" not in ids:
+            self.skipTest("goku_log2 sheets not installed")
+        combat.selected_technique = ids.index("spirit_bomb")
+        bomb = combat.technique
+        self.assertGreater(bomb.charge_ms, CombatSystem.CHARGE_MS)
+        self.assertGreater(bomb.min_charge_ms, 0)
+        player.ki = player.max_ki
+        with patch("combat.pygame.time.get_ticks", return_value=10000):
+            self.assertTrue(combat.start_special())
+        # Let go at once: it keeps gathering energy
+        with patch("combat.pygame.time.get_ticks", return_value=10100):
+            combat.release_charge()
+            self.assertTrue(combat.charging)
+        with patch("combat.pygame.time.get_ticks", return_value=10000 + bomb.min_charge_ms):
+            player.update_action()
+            combat._update_charge()
+            self.assertFalse(combat.charging)
+
     def test_a_blast_only_hits_what_it_touches(self):
         from effects import Projectile
         from contact import effect_touches

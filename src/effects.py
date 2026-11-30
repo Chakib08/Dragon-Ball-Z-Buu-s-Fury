@@ -12,7 +12,7 @@ import math
 import pygame
 
 from character import DIRECTION_VECTORS
-from contact import drawn_rect, effect_touches
+from contact import drawn_rect, effect_touches, touches
 from utils import timing
 
 EFFECT_LAYER = 2
@@ -285,38 +285,6 @@ class ChargeGlow(Effect):
             self.rect = self.image.get_rect(center=chest_origin(self.caster, self.caster.facing))
 
 
-class DamageNumber(Effect):
-    """The damage a hit took, in decimal and red, floating up off the
-    fighter it hit and fading."""
-
-    LIFE_TICKS = 70
-    RISE = 0.35  # map pixels a tick
-    COLOUR = (255, 40, 40)
-    _font = None
-
-    @classmethod
-    def font(cls):
-        if cls._font is None:
-            cls._font = pygame.font.Font(None, 18)
-        return cls._font
-
-    def __init__(self, amount, target):
-        super().__init__()
-        self.image = self.font().render(f"{amount:.1f}", True, self.COLOUR)
-        self.center = [target.rect.centerx, target.rect.top + 4]
-        self.rect = self.image.get_rect(center=self.center)
-        self.update_effect(())
-
-    def update_effect(self, targets):
-        self.tick()
-        if self.ticks >= self.LIFE_TICKS:
-            self.done = True
-            return
-        self.center[1] -= self.RISE * timing.ticks()
-        self.image.set_alpha(round(255 * (1 - self.ticks / self.LIFE_TICKS)))
-        self.rect = self.image.get_rect(center=(round(self.center[0]), round(self.center[1])))
-
-
 class Projectile(Effect):
     """An energy blast or ki ball flying straight until it hits."""
 
@@ -460,18 +428,23 @@ class Beam(Effect):
 
 
 class Burst(Effect):
-    """A shockwave growing around the caster, hitting everyone close."""
+    """A shockwave growing around the caster, hitting (once each) everyone
+    close whom its drawn pixels touch as it grows. Vegito's sword has empty
+    rings (it is drawn in his pose): there the pose must touch."""
 
-    HIT_FRAME = 3
-
-    def __init__(self, frames, center, radius, damage, on_hit):
+    def __init__(self, frames, center, radius, damage, on_hit, caster):
         super().__init__()
         self.frames = frames
         self.center = center
         self.radius = radius
         self.damage = damage
         self.on_hit = on_hit
-        self.struck = False
+        self.caster = caster
+        # Drawn as wide as it reaches: what it touches is what it hits
+        widest = max(frame.get_bounding_rect().width for frame in frames)
+        self.scale = 2 * radius / widest if widest else 1
+        self.drawn_in_pose = not any(frame.get_bounding_rect().width for frame in frames)
+        self.struck = []
         self.image = frames[0]
         self.rect = self.image.get_rect(center=center)
 
@@ -481,16 +454,23 @@ class Burst(Effect):
         if index >= len(self.frames):
             self.done = True
             return
-        # The rings are drawn twice their size on the sheet
         frame = self.frames[index]
-        self.image = pygame.transform.scale(frame, (frame.get_width() * 2, frame.get_height() * 2))
+        self.image = pygame.transform.scale(
+            frame, (max(1, round(frame.get_width() * self.scale)), max(1, round(frame.get_height() * self.scale))))
         self.rect = self.image.get_rect(center=self.center)
-        if index >= self.HIT_FRAME and not self.struck:
-            self.struck = True
-            for target in self._alive(targets):
-                if math.dist(self.center, target.feet.center) <= self.radius:
-                    if self.on_hit is not None:
-                        self.on_hit(target, self.damage, self.center, 4.0)
+        for target in self._alive(targets):
+            if target not in self.struck and self._reaches(target):
+                self.struck.append(target)
+                if self.on_hit is not None:
+                    self.on_hit(target, self.damage, self.center, 4.0)
+
+    def _reaches(self, target):
+        if not self.drawn_in_pose:
+            return effect_touches(self, target)
+        action = self.caster.action
+        return action is not None and action["name"] == "special" and \
+            touches(self.caster.image, drawn_rect(self.caster), target.image, drawn_rect(target))
+
 
 
 def _rotate(image, direction):
@@ -592,7 +572,7 @@ def build_effect(technique, sprites, caster, direction, damage, on_hit, spawn, o
         frames = sprites.cuts("rings")
         if not frames:
             return None
-        effect = Burst(frames, origin, stats["radius"], damage, on_hit)
+        effect = Burst(frames, origin, stats["radius"], damage, on_hit, caster)
     else:
         return None
     effect.origin_point = origin

@@ -320,10 +320,10 @@ GOHAN_TEEN = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[35, 36], block=37
 GOHAN_ULTIMATE = dict(run=[6, 7, 8, 9], attack=[10, 11, 11, 12, 12, 13, 14, 15, 15, 16, 16, 17], hurt=[28, 29],
                       block=30, special=[24, 25, 26], faint=[36, 37, 38, 39],
                       techniques=techniques(("energy_blast", [24, 25, 26], 1),
-                                            ("kamehameha", [24, 24, 25, 26], 2), ("masenko", [31, 31, 26], 2)))
+                                            ("kamehameha", [18, 18, 19, 20], 2), ("masenko", [31, 31, 26], 2)))
 GOKU_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[39, 40], block=41, special=[35, 36, 37],
                  faint=[46, 47, 48, 49],
-                 techniques={**techniques(("energy_blast", [35, 36, 37], 1), ("kamehameha", [28, 28, 29, 30], 2),
+                 techniques={**techniques(("energy_blast", [35, 36, 37], 1), ("kamehameha", [31, 31, 32, 33], 2),
                                           ("spirit_bomb", [34, 34, 34, 34], 3)),
                              "instant_transmission": {"vanish": [23, 23, 23]}})
 TRUNKS_FUTURE = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[36, 37], block=38, special=[29, 30, 31],
@@ -605,6 +605,8 @@ FUSION_DANCE = {
 
 # Bigger and farther than their kind's usual (see techniques.py)
 SIGNATURE = {"effect_scale": 2, "range_scale": 4}
+# A Spirit Bomb gathers energy for a while, then flies slowly
+GATHERING = {"charge_ms": 4000, "speed_scale": 0.5, "min_charge_ms": 2000}
 # Bigger still (Cell's Super Kamehameha)
 SUPER_SIGNATURE = {"effect_scale": 3, "range_scale": 5}
 
@@ -738,7 +740,8 @@ NEW_CHARACTER_SPECIALS.update({
                        "masenko": ("Masenko", "beam", ("borrow", "final_flash"))},
     "goku_log2": {"energy_blast": ENERGY_BLAST,
                   "kamehameha": ("Kamehameha", "beam", ("borrow", "gohan_beam"), SIGNATURE),
-                  "spirit_bomb": ("Spirit Bomb", "ball", ("borrow", "big_bang"), {**SIGNATURE, "above": True}),
+                  "spirit_bomb": ("Spirit Bomb", "ball", ("borrow", "big_bang"),
+                                  {**SIGNATURE, "above": True, **GATHERING}),
                   "instant_transmission": ("Instant Transmission", "teleport", {})},
     "trunks_future": {"energy_blast": ENERGY_BLAST,
                       "burning_attack": ("Burning Attack", "ball", {"grow": YELLOW_BALL,
@@ -1148,7 +1151,7 @@ def add_spirit_bomb(form_poses):
     if "spirit_bomb" in form_poses.get("ssj3", {}):
         forms["ssj3"] = {**effects, **form_poses["ssj3"]["spirit_bomb"]}
     technique = {"id": "spirit_bomb", "name": "Spirit Bomb", "kind": "ball", "effect_scale": 3, "range_scale": 4,
-                 "above": True,
+                 "above": True, **GATHERING,
                  "forms": forms}
     techniques = [t for t in specials["techniques"] if t["id"] != "spirit_bomb"]
     # After his Instant Transmission, before his fusions

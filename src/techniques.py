@@ -216,6 +216,8 @@ class Technique:
         # A chargeable one's charge time in ms ("charge_ms"), and how much
         # slower it flies ("speed_scale", a Spirit Bomb gathering energy)
         self.charge_ms = float(data.get("charge_ms", DEFAULT_CHARGE_MS))
+        # The least it charges, even if the button is let go sooner
+        self.min_charge_ms = float(data.get("min_charge_ms", 0))
         if "speed" in self.stats:
             self.stats["speed"] *= float(data.get("speed_scale", 1.0))
         self.cost = self.stats["cost"]

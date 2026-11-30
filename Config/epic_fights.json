@@ -107,6 +107,30 @@
       ]
     },
     {
+      "id": "vegeta_18",
+      "title": "A Prince's Pride",
+      "subtitle": "Vegeta vs Android 18",
+      "hero": "vegeta_log2",
+      "form": "ssj",
+      "waves": [
+        [
+          "android18"
+        ]
+      ],
+      "arena": "southwest_forest",
+      "music": "buus-fury/vegetas-theme",
+      "intro": [
+        [
+          "android18",
+          "So you're the prince of the Saiyans? Try not to bore me."
+        ],
+        [
+          "vegeta_log2",
+          "I am the Super Saiyan Vegeta! I'll turn you into scrap metal!"
+        ]
+      ]
+    },
+    {
       "id": "android13",
       "title": "Super Android 13!",
       "subtitle": "Goku, Vegeta and Trunks vs Androids 19, 20 and 13",
@@ -271,6 +295,37 @@
       ]
     },
     {
+      "id": "semi_perfect",
+      "title": "One Step from Perfection",
+      "subtitle": "Trunks and Krillin vs Semi-Perfect Cell",
+      "hero": "trunks",
+      "form": "ssj",
+      "allies": [
+        "krillin"
+      ],
+      "waves": [
+        [
+          "cell_semi_perfect"
+        ]
+      ],
+      "arena": "roshis_island",
+      "music": "legacy-of-goku-II/The Legacy Of Goku 2 OST - The Imperfect Cell",
+      "intro": [
+        [
+          "cell_semi_perfect",
+          "Android 18 is close. Once I absorb her, I will be perfect!"
+        ],
+        [
+          "krillin",
+          "Trunks, we can't let him reach 18!"
+        ],
+        [
+          "trunks",
+          "Stay with me, Krillin. We stop him right here!"
+        ]
+      ]
+    },
+    {
       "id": "broly",
       "title": "Broly: Second Coming",
       "subtitle": "Gohan, Goten and Trunks vs Broly",
@@ -296,7 +351,11 @@
           "gohan",
           "Goten, Trunks, stay together! We'll beat him as a team!"
         ]
-      ]
+      ],
+      "ally_forms": {
+        "goten": "ssj",
+        "kid_trunks": "ssj"
+      }
     },
     {
       "id": "super_buu",
@@ -404,6 +463,9 @@
           "vegeta"
         ],
         "finisher": "spirit_bomb"
+      },
+      "ally_forms": {
+        "vegeta": "ssj"
       }
     },
     {

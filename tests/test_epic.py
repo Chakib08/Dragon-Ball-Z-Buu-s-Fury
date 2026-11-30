@@ -533,6 +533,27 @@ class EpicFormTests(EpicCase):
 
 
 class LegendaryTests(EpicCase):
+    def test_the_heroes_start_in_the_forms_the_fights_give_them(self):
+        from game import Game
+        from menu import Menu
+        for fight_id, team, enemies in (
+            ("broly", {"gohan": "ssj", "goten": "ssj", "kid_trunks": "ssj"}, ["broly"]),
+            ("kid_buu", {"goku": "ssj3", "vegeta": "ssj"}, ["kid_buu"]),
+            ("vegeta_18", {"vegeta_log2": "ssj"}, ["android18"]),
+            ("semi_perfect", {"trunks": "ssj", "krillin": "base"}, ["cell_semi_perfect"]),
+        ):
+            with self.subTest(fight=fight_id):
+                game = Game((1200, 540), "test", fullscreen=False)
+                game.menu = Menu(game.resolution)
+                game.menu.epic = epic.by_id(fight_id)
+                game.start_story()
+                npcs = game.map_manager.get_map().npcs
+                heroes = [game.character, *(npc for npc in npcs if npc.team == HEROES)]
+                self.assertEqual({hero.character_name: hero.form for hero in heroes}, team)
+                self.assertEqual([npc.character_name for npc in npcs if npc.team != HEROES], enemies)
+                for _ in range(30):
+                    game.loop_once([])
+
     def test_the_legendary_super_saiyan(self):
         from game import Game
         from npc import SaiyanNPC

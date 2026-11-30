@@ -195,16 +195,26 @@ def _load_strength():
     maps an enemy to (times as strong, the fighters it is compared with)."""
     try:
         with open(os.path.join(Config.ROOT_DIR, "Config", "epic_fights.json"), encoding="utf-8") as file:
-            data = json.load(file).get("strength", {})
+            data = json.load(file).get("strength")
     except (OSError, ValueError, AttributeError):
+        data = None
+    if not isinstance(data, dict):
         data = {}
+
+    def number(key, default):
+        try:
+            return float(data.get(key, default))
+        except (TypeError, ValueError):
+            return default
+
     stronger = {}
-    for name, rule in (data.get("stronger_than") or {}).items():
+    rules = data.get("stronger_than")
+    for name, rule in (rules.items() if isinstance(rules, dict) else ()):
         try:
             stronger[str(name)] = (float(rule["times"]), tuple(str(other) for other in rule["than"]))
         except (KeyError, TypeError, ValueError):
             continue
-    return float(data.get("enemies", 1.5)), float(data.get("allies", 0.8)), stronger
+    return number("enemies", 1.5), number("allies", 0.8), stronger
 
 
 ENEMY_STRENGTH, ALLY_STRENGTH, STRONGER_THAN = _load_strength()

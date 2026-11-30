@@ -1299,7 +1299,8 @@
         }
       },
       "charge_ms": 4000,
-      "speed_scale": 0.5
+      "speed_scale": 0.5,
+      "min_charge_ms": 2000
     },
     {
       "id": "potara",
