@@ -13,3 +13,10 @@
 * Standing character and sides [DONE]
 * Add start menu that shows item and character power
 * Add playable Vegeta and Gohan [DONE]
+
+To fix:
+Android 16 has no guard, attack or hurt art facing up.
+The android13 fight's ally_forms says trunks, but the ally is trunks_future.
+The "Black's Rosé" subtitle mentions Vegeta, who isn't in that fight.
+Epic Fights titles overlap at 1200×540.
+Online play ignores ally forms.
