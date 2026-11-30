@@ -69,7 +69,7 @@ class CombatSystem:
         self.on_technique = None
         # A technique being charged (button held), see start_special
         self.charge = None
-        # The balls raised over their heads by NPCs (see _start_npc_charge)
+        # The energy NPCs are gathering (see _start_npc_charge)
         self.npc_charges = []
         # As of the last update: who the player's side can hit (targets),
         # the player's side (heroes), everyone on the field and the walls
@@ -248,8 +248,8 @@ class CombatSystem:
     def use_technique(self, user, technique, target=None):
         """An NPC (or any character but the player, who uses start_special)
         uses a technique towards target: its pose, then the effect. Charged
-        techniques go off at three quarters of their power; a Spirit Bomb
-        gathers energy first."""
+        techniques go off at three quarters of their power; a Spirit Bomb and
+        a Makankosappo gather energy first."""
         if user.hp <= 0 or user.action is not None:
             return False
         if technique.kind == "evolve":
@@ -263,7 +263,7 @@ class CombatSystem:
         if technique.kind == "teleport":
             user._play("teleport", frames, user.SPECIAL_CLOCK_SPEED,
                        on_done=lambda: self._teleport(technique, user, target))
-        elif technique.above:
+        elif technique.above or technique.glow_at:
             self._start_npc_charge(user, technique, sprites, frames, target)
         else:
             power = 0.75 if technique.kind in self.CHARGEABLE else None
@@ -279,13 +279,15 @@ class CombatSystem:
     NPC_POWER = 0.75
 
     def _start_npc_charge(self, user, technique, sprites, frames, target):
-        """An NPC raises its arms and the ball grows over its head, until it
-        is three quarters charged (a hit it flinches from loses it)."""
+        """An NPC gathers energy (the ball growing over its head, the sparks
+        at its forehead) until it is three quarters charged (a hit it
+        flinches from loses it)."""
         fire_at = max(0, min(sprites.fire_frame(user.facing), len(frames) - 1))
         user._play("charging", frames[:fire_at] or frames[:1], user.SPECIAL_CLOCK_SPEED, hold_ticks=10 ** 9)
-        sfx.play("charge")
+        sfx.play("beam-charge" if technique.kind == "beam" else "charge")
         glow_frames = sprites.cuts("charge") or sprites.cuts("grow")
-        glow = ChargeGlow(glow_frames, user, technique.effect_scale, above=True) if glow_frames else None
+        glow = ChargeGlow(glow_frames, user, technique.effect_scale, above=technique.above,
+                          at_head=technique.glow_at == "head") if glow_frames else None
         if glow is not None:
             self.add_effect(glow)
         self.npc_charges.append({"user": user, "action": user.action, "technique": technique, "target": target,
@@ -313,7 +315,8 @@ class CombatSystem:
         direction = user.facing
         frames = user.frames(technique.pose_macro(direction))
         fire_at = max(0, min(technique.form_for(user).fire_frame(direction), len(frames) - 1))
-        user._play("special", frames[fire_at:], user.SPECIAL_CLOCK_SPEED, hold_ticks=8,
+        user._play("special", frames[fire_at:], user.SPECIAL_CLOCK_SPEED,
+                   hold_ticks=40 if technique.kind == "beam" else 8,
                    on_frame=(0, lambda: self._release_by(user, technique, direction, self.NPC_POWER)))
 
     # ---- Special techniques (ki) ---------------------------------------------

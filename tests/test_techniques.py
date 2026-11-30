@@ -491,6 +491,49 @@ class MakankosappoTests(unittest.TestCase):
                         # Each step is the same spiral, 4 px further on
                         self.assertEqual(body.get_at((x, y)), first.get_at(((x - 4 * step) % 16, y)))
 
+    def npc_charging(self):
+        from combat import CombatSystem
+        from npc import SaiyanNPC
+        player = Saiyan(100, 300, False, "goku")
+        player.update()
+        piccolo = SaiyanNPC(220, 300, False, "piccolo", 0, [])
+        piccolo.update()
+        combat = CombatSystem(player, (800, 600))
+        combat.heroes, combat.targets = [player], [piccolo]
+        technique = next(t for t in piccolo.techniques if t.id == "special_beam_cannon")
+        with patch("combat.pygame.time.get_ticks", return_value=0):
+            self.assertTrue(combat.use_technique(piccolo, technique, player))
+        return player, piccolo, combat, technique
+
+    def advance(self, combat, now):
+        with patch("combat.pygame.time.get_ticks", return_value=now):
+            combat._update_npc_charges(now)
+
+    def test_an_npc_charges_it_with_the_sparks_too(self):
+        player, piccolo, combat, technique = self.npc_charging()
+        self.assertEqual(piccolo.action["name"], "charging")
+        self.advance(combat, technique.charge_ms * 0.7)
+        self.assertEqual([type(e) for e in combat.effects], [ChargeGlow])
+        self.assertLess(combat.effects[0].rect.centery, piccolo.rect.centery)
+        # The player moved to its other side meanwhile: it fires that way
+        player.position[0] = piccolo.position[0] + 120
+        player.update()
+        self.advance(combat, technique.charge_ms * 0.75)
+        self.assertTrue(combat.effects[0].done)
+        beam = combat.effects[-1]
+        self.assertIsInstance(beam, Beam)
+        hp = player.hp
+        for _ in range(60):
+            beam.update_effect([player])
+        self.assertLess(player.hp, hp)
+
+    def test_hitting_the_npc_stops_its_charge(self):
+        player, piccolo, combat, technique = self.npc_charging()
+        piccolo.take_damage(1, player.feet.center)
+        self.advance(combat, 10 ** 5)
+        self.assertFalse([e for e in combat.effects if isinstance(e, Beam)])
+        self.assertTrue(all(e.done for e in combat.effects))
+
     def test_it_hits_at_the_end_of_the_beam(self):
         from npc import NPC
         piccolo, combat = self.fight()

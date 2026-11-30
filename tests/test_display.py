@@ -33,13 +33,13 @@ class DisplayTests(unittest.TestCase):
 
     def test_fullscreen_asks_for_the_native_display_size(self):
         native = pygame.Surface((2400, 1080))
-        with patch("game.pygame.display.set_mode", return_value=native) as set_mode:
+        with patch("game.set_display_mode", return_value=native) as set_mode:
             screen = game.create_display((1200, 1000), fullscreen=True)
         set_mode.assert_called_once_with((0, 0), pygame.FULLSCREEN)
         self.assertEqual(screen.get_size(), (2400, 1080))
 
     def test_windowed_mode_uses_the_configured_size(self):
-        with patch("game.pygame.display.set_mode", return_value=pygame.Surface((1200, 1000))) as set_mode:
+        with patch("game.set_display_mode", return_value=pygame.Surface((1200, 1000))) as set_mode:
             with patch("game.is_android", return_value=False):
                 game.create_display((1200, 1000), fullscreen=False)
         set_mode.assert_called_once_with((1200, 1000))
@@ -47,7 +47,7 @@ class DisplayTests(unittest.TestCase):
     def test_android_falls_back_to_native_full_screen_without_scaling(self):
         native = pygame.Surface((2400, 1080))
         with patch("game.is_android", return_value=True), \
-                patch("game.pygame.display.set_mode",
+                patch("game.set_display_mode",
                       side_effect=[pygame.error("no SCALED"), native]) as set_mode:
             screen = game.create_display((1200, 1000), fullscreen=False)
         self.assertIs(screen, native)
@@ -55,7 +55,7 @@ class DisplayTests(unittest.TestCase):
 
     def test_falls_back_to_a_window_when_fullscreen_is_unavailable(self):
         window = pygame.Surface((1200, 1000))
-        with patch("game.pygame.display.set_mode", side_effect=[pygame.error("no fullscreen"), window]) as set_mode:
+        with patch("game.set_display_mode", side_effect=[pygame.error("no fullscreen"), window]) as set_mode:
             screen = game.create_display((1200, 1000), fullscreen=True)
         self.assertIs(screen, window)
         self.assertEqual(set_mode.call_args_list[-1].args, ((1200, 1000),))
@@ -153,6 +153,24 @@ class DisplayTests(unittest.TestCase):
             game_.loop_once([resized])
         create.assert_not_called()
 
+    def test_the_displays_own_surface_is_used_not_the_one_set_mode_returns(self):
+        """Full screen under X11: pygame returns a surface already freed."""
+        live = pygame.display.set_mode((1280, 720))
+        dead = pygame.Surface((1280, 720))
+        with patch("game.pygame.display.set_mode", return_value=dead):
+            for fullscreen in (True, False):
+                self.assertIs(game.create_display((1200, 1000), fullscreen), live)
+            self.assertIs(game.Game((1280, 720), "test", fullscreen=True).screen, live)
+
+    def test_a_screen_replaced_by_one_of_the_same_size_is_noticed(self):
+        game_ = game.Game((1200, 1000), "test")
+        game_.menu = game.Menu(game_.resolution)
+        new = pygame.Surface((1200, 1000))
+        with patch("game.pygame.display.get_surface", return_value=new):
+            game_.loop_once([])
+        self.assertIs(game_.screen, new)
+        self.assertIs(game_.map_manager.screen, new)
+
     def test_toggling_full_screen_asks_for_the_other_mode(self):
         game_ = game.Game((1200, 1000), "test")
         with patch("game.create_display", return_value=pygame.display.set_mode((1280, 720))) as create:
@@ -166,7 +184,7 @@ class DisplayTests(unittest.TestCase):
         info = type("Info", (), {"current_w": 2400, "current_h": 1080})()
         with patch("game.is_android", return_value=True), \
                 patch("game.pygame.display.Info", return_value=info), \
-                patch("game.pygame.display.set_mode", return_value=pygame.Surface((1200, 540))) as set_mode:
+                patch("game.set_display_mode", return_value=pygame.Surface((1200, 540))) as set_mode:
             screen = game.create_display((1200, 1000), fullscreen=False)
         set_mode.assert_called_once_with((1200, 540), pygame.FULLSCREEN | pygame.SCALED)
         self.assertEqual(screen.get_size(), (1200, 540))

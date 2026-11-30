@@ -67,6 +67,16 @@ def android_render_size(screen_size):
     return round(width * ANDROID_RENDER_HEIGHT / height), ANDROID_RENDER_HEIGHT
 
 
+def set_display_mode(*args):
+    """pygame.display.set_mode, returning the surface the display really
+    has. The one set_mode returns can be dead already: when the window
+    manager resizes the window while it opens (full screen under X11),
+    pygame replaces the surface meanwhile and returns the old one, whose
+    memory is freed. Drawing into it, or even asking its size, crashes."""
+    screen = pygame.display.set_mode(*args)
+    return pygame.display.get_surface() or screen
+
+
 def create_display(window_size, fullscreen):
     """Open the game display.
 
@@ -78,17 +88,17 @@ def create_display(window_size, fullscreen):
         try:
             info = pygame.display.Info()
             size = android_render_size((info.current_w, info.current_h))
-            return pygame.display.set_mode(size, pygame.FULLSCREEN | pygame.SCALED)
+            return set_display_mode(size, pygame.FULLSCREEN | pygame.SCALED)
         except pygame.error:
             pass  # fall back to the native size below
     if fullscreen or is_mobile():
         try:
-            screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+            screen = set_display_mode((0, 0), pygame.FULLSCREEN)
             if screen.get_width() > 0 and screen.get_height() > 0:
                 return screen
         except pygame.error:
             pass
-    return pygame.display.set_mode(window_size)
+    return set_display_mode(window_size)
 
 
 class Game:
@@ -468,6 +478,10 @@ class Game:
         its pixels, so the screen surface the game holds must be replaced
         before anything is drawn (drawing into the old one crashes pygame).
         Returns True if it was."""
+        current = pygame.display.get_surface()
+        if current is not None and current is not self.screen:
+            # Replaced behind our back, maybe by one of the same size
+            self.set_screen(current)
         if not any(event.type in (pygame.WINDOWSIZECHANGED, pygame.VIDEORESIZE) for event in events):
             return False
         # Compare with the window size we last laid out for. Never with the
