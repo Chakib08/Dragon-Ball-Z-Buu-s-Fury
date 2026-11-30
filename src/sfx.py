@@ -40,6 +40,10 @@ _random = random.Random()
 _groups = None
 _sounds = {}
 _last_played = {}
+# The sounds looping (name -> channel), and those asked for this frame
+_loops = {}
+_wanted = set()
+LOOP_FADE_MS = 150
 
 
 def _folder():
@@ -98,6 +102,41 @@ def play(name, volume=1.0):
     return chosen
 
 
+def keep_looping(name, volume=1.0):
+    """Play a sound over and over: to be called every frame it should go on
+    (end_frame() stops it otherwise)."""
+    if not pygame.mixer.get_init() or not available(name):
+        return
+    _wanted.add(name)
+    try:
+        channel = _loops.get(name)
+        if channel is None:
+            # A copy of its own: play() changes the volume of the shared one
+            sound = pygame.mixer.Sound(os.path.join(_folder(), f"{_scan()[name][0]}.wav"))
+            channel = sound.play(-1)
+            if channel is None:
+                return  # every channel is busy: next frame
+            _loops[name] = channel
+        channel.set_volume(max(0.0, min(1.0, VOLUME * LEVELS.get(name, 1.0) * volume)))
+    except pygame.error:
+        _loops.pop(name, None)
+
+
+def end_frame():
+    """Stop the loops nobody asked for this frame (the fight is paused or
+    over, the character is back to normal)."""
+    for name in [name for name in _loops if name not in _wanted]:
+        channel = _loops.pop(name)
+        if pygame.mixer.get_init():
+            channel.fadeout(LOOP_FADE_MS)
+    _wanted.clear()
+
+
+def looping():
+    """The names of the sounds looping now."""
+    return set(_loops)
+
+
 def voice_of(character_name):
     """The voice group of a character ("voice-vegeta"), or None."""
     voice = VOICES.get(character_name)
@@ -118,5 +157,7 @@ def reset():
     """Forget the files found (tests, after installing sounds)."""
     global _groups
     _groups = None
+    end_frame()
+    end_frame()  # (the first one only forgets what this frame asked for)
     _sounds.clear()
     _last_played.clear()

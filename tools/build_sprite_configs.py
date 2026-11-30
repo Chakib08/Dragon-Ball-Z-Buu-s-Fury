@@ -198,7 +198,7 @@ def techniques(*entries):
 
 PICCOLO = dict(attack=[10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20], hurt=[35, 36], block=34,
                special=[28, 29, 31], faint=[50, 51, 52, 53],
-               techniques=techniques(("energy_blast", [28, 29, 31], 2), ("special_beam_cannon", [31, 32, 33, 33], 2),
+               techniques=techniques(("energy_blast", [28, 29, 31], 2), ("special_beam_cannon", [31, 31, 32, 33, 32, 33], 2),
                                      ("ki_burst", [23, 24, 25, 26], None)))
 ANDROID = dict(run=NO_RUN, attack=LOG2_ATTACK, hurt=[17, 18], block=19, special=[21, 22, 20],
                techniques=techniques(("energy_blast", [21, 22, 20], 2), ("power_blitz", [21, 22, 20], 2),
@@ -446,17 +446,17 @@ NEW_SHEETS = [
     {"character": "super_buu", "form": "base", **BIG, "run": NO_RUN,
      "attack": [6, 7, 8, 9, 10, 10, 11, 12, 12, 16, 17, 18], "hurt": [23, 24], "block": 25,
      "special": [13, 14, 14], "faint": [35, 36, 37, 38],
-     "techniques": techniques(("energy_blast", [13, 14, 14], 1), ("human_extinction", [36, 37, 37], 1),
+     "techniques": techniques(("energy_blast", [13, 14, 14], 1), ("human_extinction", [19, 20, 21], 1),
                               ("rage", [38, 39, 40], None, "Down"))},
     {"character": "super_buu_gotenks", "form": "base", **BIG, "run": NO_RUN,
      "attack": [6, 7, 8, 9, 9, 10, 12, 13, 14, 15, 15, 6], "hurt": [18, 19], "block": 21,
      "special": [16, 17, 17], "faint": [26, 27, 28, 29],
-     "techniques": techniques(("energy_blast", [16, 17, 17], 1), ("human_extinction", [26, 27, 28], 1),
+     "techniques": techniques(("energy_blast", [16, 17, 17], 1), ("human_extinction", [15, 16, 17], 1),
                               ("rage", [29, 30, 31], None, "Down"))},
     {"character": "super_buu_gohan", "form": "base", **BIG, "run": NO_RUN,
      "attack": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15, 6], "hurt": [27, 28], "block": 29,
      "special": [23, 24, 25], "faint": [39, 40, 41, 42],
-     "techniques": techniques(("energy_blast", [23, 24, 25], 1), ("human_extinction", [39, 40, 41], 1),
+     "techniques": techniques(("energy_blast", [23, 24, 25], 1), ("human_extinction", [14, 24, 25], 1),
                               ("rage", [42, 43, 44], None, "Down"))},
 ]
 # Gotenks' ghost poses (crouching, then spitting the ghost out) face left
@@ -611,13 +611,25 @@ GATHERING = {"charge_ms": 4000, "speed_scale": 0.5, "min_charge_ms": 2000}
 # Bigger still (Cell's Super Kamehameha)
 SUPER_SIGNATURE = {"effect_scale": 3, "range_scale": 5}
 
+# Piccolo's Makankosappo (Legacy of Goku 2): sparks, the beam leaving them,
+# its spiral (repeating every 16 px: four steps of it, so it drills forward)
+# and its torn purple tip
+MAKANKOSAPPO = {
+    "charge": [[8, 168, 16, 16], [24, 168, 16, 16]] * 4,
+    "beam": {"starts": [[40, 168, 16, 16], [56, 168, 16, 16]],
+             "bodies": [[176 + shift, 168, 16, 8] for shift in (12, 8, 4, 0)],
+             "head": [[72, 168, 16, 16], [88, 168, 16, 16]], "tile": True},
+}
+
 # Name, kind and effects of the new characters' techniques: effects frames
 # on EFFECTS_SHEET, or ("borrow", key of BORROWED)
 YELLOW_PROJECTILE = {"projectile": YELLOW_BALL[-1:], "hit": YELLOW_BLAST}
 ENERGY_BLAST = ("Energy Blast", "projectile", {"projectile": FIREBALL, "hit": PURPLE_SPARK})
 NEW_CHARACTER_SPECIALS = {
     "piccolo": {"energy_blast": ("Energy Blast", "projectile", YELLOW_PROJECTILE),
-                "special_beam_cannon": ("Special Beam Cannon", "beam", ("borrow", "final_flash")),
+                # Sparks at his forehead, then the beam and the spiral around it
+                "special_beam_cannon": ("Makankosappo", "beam", MAKANKOSAPPO,
+                                        {"effect_scale": 2, "glow_at": "head"}),
                 "ki_burst": ("Ki Burst", "burst", {"rings": WHITE_RINGS})},
     "android17": {"energy_blast": ENERGY_BLAST,
                   "power_blitz": ("Power Blitz", "ball", {"grow": YELLOW_BALL, "projectile": YELLOW_BALL[-1:],

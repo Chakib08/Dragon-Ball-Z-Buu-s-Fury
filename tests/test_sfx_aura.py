@@ -3,6 +3,7 @@
 import os
 import random
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -62,6 +63,87 @@ class SoundTests(unittest.TestCase):
         self.assertEqual([random.random() for _ in range(3)], expected)
 
 
+@unittest.skipUnless(HAS_SOUNDS, "Sounds/sfx not installed (setup.sh)")
+class AuraSoundTests(unittest.TestCase):
+    """The aura's sound goes on as long as the player is transformed, in the
+    real main loop."""
+
+    def setUp(self):
+        from game import Game
+        from menu import Menu
+        Config.init()
+        self.game = Game((1200, 540), "test", fullscreen=False)
+        if not pygame.mixer.get_init():
+            self.skipTest("no audio device")
+        sfx.reset()
+        self.addCleanup(sfx.reset)
+        self.game.menu = Menu(self.game.resolution)
+        self.game.menu.selected_character = "goku"
+        self.game.menu.selected_allies = []
+        self.game.start_story()
+        self.player = self.game.character
+        self.player.max_ki = self.player.ki = 10 ** 6
+
+    def frames(self, count=3):
+        for _ in range(count):
+            self.game.loop_once([])
+
+    def go_super(self):
+        self.player.hp = self.player.max_hp = 10 ** 6
+        self.player.set_form("ssj")
+        self.frames()
+
+    def test_it_lasts_from_the_transformation_to_the_return_to_normal(self):
+        self.frames()
+        self.assertEqual(sfx.looping(), set())
+        self.go_super()
+        channel = sfx._loops["aura"]
+        self.frames(200)
+        self.assertIs(sfx._loops["aura"], channel)  # the same one, not restarted
+        self.assertTrue(channel.get_busy())
+        self.player.revert()
+        self.frames()
+        self.assertEqual(sfx.looping(), set())
+
+    def test_it_starts_with_the_transformation(self):
+        self.assertTrue(self.player.transform())
+        self.frames(1)
+        self.assertEqual(sfx.looping(), {"aura"})
+
+    def test_it_stops_when_the_ki_runs_out(self):
+        self.go_super()
+        self.player.ki = 0
+        self.frames()
+        self.assertEqual(sfx.looping(), set())
+
+    def test_it_stops_when_knocked_out(self):
+        self.go_super()
+        self.player.hp = 0
+        self.frames()
+        self.assertEqual(sfx.looping(), set())
+
+    def test_it_stops_while_paused_and_comes_back(self):
+        self.go_super()
+        self.game.quit_prompt.is_open = True
+        self.frames()
+        self.assertEqual(sfx.looping(), set())
+        self.game.quit_prompt.is_open = False
+        self.frames()
+        self.assertEqual(sfx.looping(), {"aura"})
+
+    def test_it_stops_in_the_menu(self):
+        self.go_super()
+        self.game.back_to_menu()
+        self.frames()
+        self.assertEqual(sfx.looping(), set())
+
+    def test_an_npcs_transformation_does_not_loop(self):
+        npc = self.game.map_manager.get_map().npcs[0]
+        npc.power_up()
+        self.frames()
+        self.assertEqual(sfx.looping(), set())
+
+
 class AuraTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -89,6 +171,15 @@ class AuraTests(unittest.TestCase):
                 self.assertTrue(player.transform())
                 self.run_frames(player, combat, 1)
                 auras = [e for e in combat.effects if isinstance(e, Aura)]
+                if name == "goku":
+                    # Painted in his transformation sprites: not twice, not
+                    # after either
+                    self.assertEqual(auras, [])
+                    for _ in range(400):
+                        self.run_frames(player, combat, 1)
+                        self.assertFalse([e for e in combat.effects if isinstance(e, Aura)])
+                    self.assertTrue(player.is_super)
+                    continue
                 self.assertEqual(len(auras), 1)
                 aura = auras[0]
                 # Around the fighter, behind it (the lower sprite is drawn in front)
@@ -99,6 +190,27 @@ class AuraTests(unittest.TestCase):
                 # It fades once the transformation is over
                 self.run_frames(player, combat, 400)
                 self.assertNotIn(aura, combat.effects)
+
+    def test_goku_has_one_aura_for_every_level(self):
+        for start, level in (("base", 1), ("ssj", 1), ("ssj3", 0)):
+            with self.subTest(start=start, level=level):
+                player, combat = self.fight("goku")
+                player.set_form(start)
+                player.selected_level = level
+                player.ki = player.max_ki
+                self.run_frames(player, combat, 1)
+                self.assertTrue(player.transform())
+                for _ in range(400):
+                    self.run_frames(player, combat, 1)
+                    self.assertFalse([e for e in combat.effects if isinstance(e, Aura)])
+
+    def test_the_transformation_sounds_once(self):
+        player, combat = self.fight("gohan")
+        player.ki = player.max_ki
+        with patch("combat.sfx.play") as play:
+            player.transform()
+            self.run_frames(player, combat, 400)
+        self.assertEqual([call.args[0] for call in play.call_args_list].count("powerup"), 1)
 
     def test_an_aura_follows_a_big_fighter_at_its_size(self):
         small, combat = self.fight("goku")

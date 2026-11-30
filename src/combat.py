@@ -140,16 +140,32 @@ class CombatSystem:
                 aura = None
             action = fighter.action
             transforming = action is not None and action["name"] == "transform"
-            powering = fighter.powered_up and not powered.get(key, fighter.powered_up)
-            powered[key] = fighter.powered_up
-            if aura is None and fighter.hp > 0 and (transforming or powering):
-                aura = Aura(fighter, "transform" if transforming else None, 50 if transforming else 70)
+            was_powered, was_transforming = powered.get(key, (fighter.powered_up, False))
+            powered[key] = (fighter.powered_up, transforming)
+            starting = transforming and not was_transforming
+            # Not at the end of a transformation, which had its aura already
+            powering = fighter.powered_up and not was_powered and not transforming and not was_transforming
+            if fighter.hp <= 0 or not (starting or powering):
+                continue
+            painted = starting and (fighter.character_name, fighter.form) in Aura.PAINTED
+            if aura is None and not painted:
+                aura = Aura(fighter, "transform" if starting else None, 50 if starting else 70)
                 if not aura.done:
                     auras[key] = aura
                     self.add_effect(aura)
+            if fighter is not self.player:  # the player's goes on, see _aura_sound
                 sfx.play("aura")
-                sfx.play("powerup", 0.8)
-                sfx.shout(fighter.character_name)
+            sfx.play("powerup", 0.8)
+            sfx.shout(fighter.character_name)
+        self._aura_sound()
+
+    def _aura_sound(self):
+        """The aura's sound goes on as long as the player is transformed
+        (asked for every frame: it stops by itself when the fight does)."""
+        player = self.player
+        transforming = player.action is not None and player.action["name"] == "transform"
+        if player.hp > 0 and (transforming or player.powered_up):
+            sfx.keep_looping("aura", 1.0 if transforming else 0.5)
 
     def _update_ki(self, npcs, elapsed_seconds):
         """Ki comes back over time; a Super Saiyan burns it instead."""
@@ -440,7 +456,8 @@ class CombatSystem:
         player._play("charging", charge_frames, player.SPECIAL_CLOCK_SPEED, hold_ticks=10 ** 9)
         sfx.play("beam-charge" if technique.kind == "beam" else "charge")
         glow_frames = sprites.cuts("charge") or sprites.cuts("grow")
-        glow = ChargeGlow(glow_frames, player, technique.effect_scale, above=technique.above) if glow_frames else None
+        glow = ChargeGlow(glow_frames, player, technique.effect_scale, above=technique.above,
+                          at_head=technique.glow_at == "head") if glow_frames else None
         if glow is not None:
             self.add_effect(glow)
         self.charge = {"technique": technique, "direction": facing, "start_ms": now,

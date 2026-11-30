@@ -29,7 +29,7 @@ EXPECTED = {
                "Fusion Dance (Gogeta)"],
     "trunks": ["Energy Blast", "Burning Attack", "Sword Slash"],
     "broly": ["Energy Blast", "Eraser Cannon", "Blaster Shell"],
-    "piccolo": ["Energy Blast", "Special Beam Cannon", "Ki Burst"],
+    "piccolo": ["Energy Blast", "Makankosappo", "Ki Burst"],
     "android17": ["Energy Blast", "Power Blitz", "Barrier"],
     "android18": ["Energy Blast", "Destructo Disc", "Barrier"],
     "android13": ["Energy Blast", "S.O.S. Bomb", "Ki Burst"],
@@ -443,6 +443,67 @@ class TechniqueControlsTests(unittest.TestCase):
         self.assertEqual(controls._control_at(controls.arrows["form_next"]), "form_next")
         controls.draw(screen, "Kamehameha", None)
         self.assertNotEqual(controls._control_at(controls.arrows["form_next"]), "form_next")
+
+class MakankosappoTests(unittest.TestCase):
+    """Piccolo's: sparks at the forehead, then his own drilling beam."""
+
+    def setUp(self):
+        pygame.init()
+        pygame.display.set_mode((8, 8))
+        Config.init()
+        if not os.path.exists("Graphics/assets/piccolo/base.png"):
+            self.skipTest("Piccolo's sheets not installed (setup.sh)")
+
+    def fight(self, form="base", facing="Right"):
+        from combat import CombatSystem
+        from saiyan import Saiyan
+        piccolo = Saiyan(300, 300, False, "piccolo")
+        piccolo.set_form(form)
+        piccolo.facing = facing
+        piccolo.face_idle()
+        piccolo.update()
+        combat = CombatSystem(piccolo, (800, 600))
+        combat.selected_technique = [t.id for t in piccolo.techniques].index("special_beam_cannon")
+        return piccolo, combat
+
+    def test_the_sparks_gather_at_his_forehead(self):
+        for facing in ("Right", "Left", "Down", "Up"):
+            piccolo, combat = self.fight(facing=facing)
+            self.assertTrue(combat.start_special())
+            glow = next(e for e in combat.effects if isinstance(e, ChargeGlow))
+            self.assertLess(glow.rect.centery, piccolo.rect.centery)
+            self.assertTrue(piccolo.rect.collidepoint(glow.rect.center))
+
+    def test_the_beam_spirals_without_a_seam(self):
+        from effects import beam_pieces
+        for form in ("base", "ssj"):
+            piccolo, combat = self.fight(form)
+            sprites = combat.technique.form_for(piccolo)
+            pieces = beam_pieces(sprites)
+            self.assertTrue(pieces["tile"])
+            self.assertEqual(len(pieces["starts"]), 2)
+            bodies = pieces["bodies"]
+            self.assertEqual(len(bodies), 4)
+            first = bodies[0]
+            for step, body in enumerate(bodies):
+                for x in range(body.get_width()):
+                    for y in range(body.get_height()):
+                        # Each step is the same spiral, 4 px further on
+                        self.assertEqual(body.get_at((x, y)), first.get_at(((x - 4 * step) % 16, y)))
+
+    def test_it_hits_at_the_end_of_the_beam(self):
+        from npc import NPC
+        piccolo, combat = self.fight()
+        enemy = NPC(0, 0, False, "gohan", 0, [])
+        enemy.position = [piccolo.position[0] + 120, piccolo.position[1]]
+        enemy.update()
+        beam = combat._release_by(piccolo, combat.technique, "Right", 1.0)
+        for _ in range(60):
+            beam.update_effect([enemy])
+        self.assertIsInstance(beam, Beam)
+        self.assertLess(enemy.hp, enemy.max_hp)
+        self.assertTrue(beam.done)
+
 
 if __name__ == "__main__":
     unittest.main()

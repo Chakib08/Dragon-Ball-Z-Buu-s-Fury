@@ -467,6 +467,9 @@
       "effect_scale": 2,
       "range_scale": 4,
       "above": true,
+      "charge_ms": 4000,
+      "speed_scale": 0.5,
+      "min_charge_ms": 2000,
       "forms": {
         "base": {
           "grow": [
@@ -742,10 +745,7 @@
           },
           "fire_at": 3
         }
-      },
-      "charge_ms": 4000,
-      "speed_scale": 0.5,
-      "min_charge_ms": 2000
+      }
     },
     {
       "id": "instant_transmission",

@@ -18,7 +18,8 @@ sheet, the effects on "sheet" when given (with its "background" colour, or
     hit         spark played where it lands
     beam        either "full" frames (a whole beam: tail, body, head, cut by
                 the "tail" and "head" widths) or separate "start", "body",
-                "head" and "impact" pieces; "points_left" when the sheet
+                "head" and "impact" pieces ("starts" and "bodies": animated;
+                "tile": the body repeats); "points_left" when the sheet
                 draws the beam pointing left
     rings       a shockwave growing around the character
     grow        a ball growing in the hands before it flies
@@ -237,6 +238,9 @@ class Technique:
         self.cooldown_s = data.get("cooldown_s")
         # A ball raised over the head (a Spirit Bomb): it grows and leaves there
         self.above = bool(data.get("above", False))
+        # Where the energy gathers while it charges: in the hands, or at the
+        # forehead ("head": the Makankosappo)
+        self.glow_at = data.get("glow_at")
         # A fusion's dance, frames of the two together (see evolution.py)
         self.dance = data.get("dance")
 

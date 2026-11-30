@@ -511,6 +511,7 @@ class Game:
         paused = was_asking or self.quit_prompt.is_open
 
         self.frame(events, paused)
+        sfx.end_frame()
         self.quit_prompt.draw(self.screen)
 
         for event in events:

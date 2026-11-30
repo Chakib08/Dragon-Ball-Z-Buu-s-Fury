@@ -170,6 +170,9 @@ class Aura(Effect):
     }
     CHARACTER_STYLES = {"goku_black": "rose"}
     FORM_STYLES = {"ssjb": "blue"}
+    # Whose transformation sprites already have the aura painted in (the
+    # form they are in meanwhile): no second one around them
+    PAINTED = {("goku", "base"), ("goku", "ssj3")}
     FRAME_TICKS = 5
     FADE_TICKS = 24
     layer = CHARACTER_LAYER
@@ -260,16 +263,25 @@ def above_head(caster, size=0):
     return caster.rect.centerx, caster.rect.top - size / 2 + 4
 
 
+def forehead(caster):
+    """Where the fingers touch the forehead (the Makankosappo)."""
+    dx, _ = DIRECTION_VECTORS[caster.facing]
+    return caster.rect.centerx + dx * 6, caster.rect.top + 9
+
+
 class ChargeGlow(Effect):
     """The ki ball growing in the hands while a technique charges (above the
     head for one raised high: a Spirit Bomb)."""
 
-    def __init__(self, frames, caster, scale=1.0, above=False):
+    def __init__(self, frames, caster, scale=1.0, above=False, at_head=False):
         super().__init__()
         self.frames = frames
         self.caster = caster
         self.scale = scale
         self.above = above
+        self.at_head = at_head
+        if at_head:
+            self.scale = 1.0  # sparks on the forehead, not over all of him
         self.level = 0.0
         self.update_effect(())
 
@@ -281,6 +293,8 @@ class ChargeGlow(Effect):
         self.image = scale_frame(self.frames[index], (0.8 + 0.4 * self.level) * pulse * self.scale)
         if self.above:
             self.rect = self.image.get_rect(center=above_head(self.caster, self.image.get_height()))
+        elif self.at_head:
+            self.rect = self.image.get_rect(center=forehead(self.caster))
         else:
             self.rect = self.image.get_rect(center=chest_origin(self.caster, self.caster.facing))
 
@@ -366,7 +380,8 @@ class Beam(Effect):
         if state == self._composed:
             return
         self._composed = state
-        start = self.pieces.get("start")
+        starts = self.pieces.get("starts")
+        start = starts[frame % len(starts)] if starts else self.pieces.get("start")
         heads = self.pieces["impacts"] if self.hit and self.pieces.get("impacts") else self.pieces["heads"]
         head = heads[frame % len(heads)]
         bodies = self.pieces["bodies"]
@@ -513,7 +528,8 @@ def beam_pieces(sprites):
         flip = data.get("points_left", False)
         pieces = {
             "start": sprites.cut(data["start"], flip) if "start" in data else None,
-            # One body, or several (animated)
+            # One start or body, or several (animated)
+            "starts": [sprites.cut(box, flip) for box in data.get("starts", [])] or None,
             "bodies": [sprites.cut(box, flip) for box in data.get("bodies", [data.get("body")])],
             "heads": [sprites.cut(box, flip) for box in data["head"]],
             "impacts": [sprites.cut(box, flip) for box in data.get("impact", [])] or None,
@@ -560,6 +576,7 @@ def build_effect(technique, sprites, caster, direction, damage, on_hit, spawn, o
         if scale != 1.0:
             pieces = {
                 "start": scale_frame(pieces["start"], scale) if pieces["start"] is not None else None,
+                "starts": [scale_frame(piece, scale) for piece in pieces["starts"]] if pieces.get("starts") else None,
                 "bodies": [scale_frame(piece, scale) for piece in pieces["bodies"]],
                 "heads": [scale_frame(piece, scale) for piece in pieces["heads"]],
                 "impacts": [scale_frame(piece, scale) for piece in pieces["impacts"]] if pieces["impacts"] else None,
