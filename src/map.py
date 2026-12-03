@@ -447,6 +447,7 @@ class MapManager:
         to_screen_rect = group._map_layer.translate_rect
         self.combat.draw_npc_bars(self.screen, [*self.get_map().npcs, *self.opponents], to_screen_rect)
         self.combat.draw_charge(self.screen, to_screen_rect)
+        self.combat.draw_damage_numbers(self.screen, to_screen_rect)
         group.center(self.character.rect.center)
         if self.transitioning:
             self.black_screen.set_alpha(int(self.transition_alpha))

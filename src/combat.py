@@ -14,6 +14,7 @@ import roster
 import sfx
 from character import DIRECTION_VECTORS
 from contact import character_touches
+from damage_numbers import DamageNumbers
 from effects import Aura, ChargeGlow, Explosion, build_effect, effect_origin
 from evolution import Defusion, Evolution
 from hud import CombatHud
@@ -80,6 +81,7 @@ class CombatSystem:
         self.collisions = []
         self.ai = NpcBrain(self)
         self.hud = CombatHud(self)
+        self.damage_numbers = DamageNumbers()
 
     def update(self, npcs, collisions, player_attacking=False, opponents=()):
         """One frame of combat. npcs are fought by their brains (npc_ai.py):
@@ -118,6 +120,8 @@ class CombatSystem:
         for fighter in (self.player, *npcs):
             if fighter.hp > 0:
                 free_from_walls(fighter, collisions, solid_bodies(self.fighters, fighter))
+        # Last, so every hit of this frame is counted
+        self.damage_numbers.watch(self.targets)
 
     # Fighters that blow up when knocked out instead of falling (and vanish)
     EXPLODING = ("cell_jr",)
@@ -601,6 +605,7 @@ class CombatSystem:
         self.npc_charges.clear()
         self.effects.clear()
         self.new_effects.clear()
+        self.damage_numbers.clear()
 
     def _update_effects(self):
         for effect in tuple(self.effects):
@@ -681,6 +686,9 @@ class CombatSystem:
     # ---- Drawing (see hud.py) -------------------------------------------------------
     def draw(self, screen):
         self.hud.draw(screen)
+
+    def draw_damage_numbers(self, screen, to_screen_rect):
+        self.damage_numbers.draw(screen, to_screen_rect)
 
     def draw_team_panels(self, screen):
         return self.hud.draw_team_panels(screen)
