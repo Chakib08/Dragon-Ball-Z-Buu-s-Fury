@@ -39,7 +39,7 @@
     "moon": {"name": "The Moon", "hub": "moon", "planet": "space", "arc": 0, "text": "So quiet"}
   },
   "maps": {
-    "new_namek": {"region": "namek", "folk": [{"who": "namekian", "at": [560, 1420], "lines": ["Frieza's soldiers took our Dragon Balls... and so many of us."], "strolls": true}, {"who": "dende", "at": [440, 1420], "lines": ["Please, be careful. I can feel an evil power, over by the temple."], "to": 0}, {"who": "krillin_namek", "at": [330, 1700], "lines": ["Goku! You made it! Frieza is a monster, but I know you can do it."], "to": 0}], "overrun": {"arc": 0, "from": 4, "wild": [["wild_soldier", 3]]}},
+    "new_namek": {"region": "namek", "folk": [{"who": "namekian", "at": [560, 1420], "lines": ["Frieza's soldiers took our Dragon Balls... and so many of us."], "strolls": true}, {"who": "dende", "at": [440, 1420], "lines": ["Please, be careful. I can feel an evil power, over by the temple."], "to": 0}, {"who": "krillin_namek", "at": [330, 1700], "lines": ["Gohan! Frieza is a monster, but I know we can do it."], "to": 0}], "overrun": {"arc": 0, "from": 4, "wild": [["wild_soldier", 3]]}},
     "namek_ship": {"region": "namek", "inside": true, "items": [["senzu", [230, 400]]]},
     "namek_temple1": {"region": "namek", "inside": true, "wild": [["wild_soldier", 3]]},
     "namek_temple2": {"region": "namek", "inside": true, "wild": [["wild_soldier", 3]], "items": [["herb", [470, 400]]]},
