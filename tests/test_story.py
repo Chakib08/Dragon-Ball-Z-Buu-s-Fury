@@ -20,7 +20,7 @@ import story
 import story_world
 from game import Game
 from menu import Menu
-from npc import HEROES
+from npc import HEROES, SaiyanNPC
 from pathmanager import PathManager
 from story_folk import Folk, Pickup
 from story_scene import Adventure, StoryHero
@@ -122,11 +122,14 @@ class StoryCase(unittest.TestCase):
 
 
 class ScriptTests(StoryCase):
-    def test_it_starts_with_goku_against_frieza_and_has_many_arcs(self):
+    def test_it_starts_on_namek_against_frieza_and_has_many_arcs(self):
         first = story.arcs()[0]
-        self.assertEqual(first["hero"], "goku_log2")
+        self.assertEqual(first["hero"], "gohan_teen")
         foes = [foe for step in first["steps"] if step["do"] == "fight" for foe, _ in step["foes"]]
-        self.assertEqual(set(foes), {"frieza"})
+        # Each of his forms, as in the anime, the last one at 100%
+        self.assertEqual(foes, ["frieza_first", "frieza_second", "frieza_final", "frieza_final"])
+        heroes = [step["become"]["hero"] for step in first["steps"] if step.get("become")]
+        self.assertEqual(heroes, ["piccolo", "goku_log2", "goku_log2"])
         self.assertGreaterEqual(len(story.arcs()), 12)
         # The hero changes with the arcs
         self.assertGreaterEqual(len({arc["hero"] for arc in story.arcs()}), 8)
@@ -270,66 +273,110 @@ class PlayTests(StoryCase):
     def test_the_player_does_not_choose_the_character(self):
         adventure = self.open()
         self.assertEqual(self.game.scene, "adventure")
-        self.assertEqual(self.game.character.character_name, "goku_log2")
+        self.assertEqual(self.game.character.character_name, "gohan_teen")
         self.assertIsNotNone(adventure.card)  # "Arc 1 - Showdown on Namek"
+
+    def run_until(self, done, limit=4000):
+        """Play (reading what is said) until done() is true."""
+        adventure = self.play.adventure
+        for turn in range(limit):
+            if done():
+                return
+            self.frame(1, [key(pygame.K_RETURN)] if adventure.busy and turn % 3 == 0 else [])
+        self.fail("it never happened")
 
     def test_the_first_arc_from_beginning_to_end(self):
         adventure = self.open()
         self.settle()
-        self.step_to(adventure, "gohan_teen")
-        adventure.talk()
-        self.assertEqual(adventure.dialogs[0].lines[0][0], "gohan_teen")
-        self.settle()
-        self.assertEqual(adventure.progress.step, 1)
-        # Out of the ship, through its door
-        rect, target, _ = next(way for way in adventure.world.get_map().exits if way[1] == "new_namek")
-        adventure.world._place(rect.midbottom)
-        self.frame(3)
-        self.settle()
         self.assertEqual(adventure.world.current_map, "new_namek")
-        self.step_to(adventure, "krillin")
+        self.step_to(adventure, "krillin_namek")
         adventure.talk()
+        self.settle()
+        self.step_to(adventure, "dende")
+        adventure.talk()
+        self.settle()
+        self.assertEqual(adventure.progress.step, 2)
+        adventure.world.arrive("namek_temple1")
+        self.frame(2)
         self.settle()
         for _ in range(8):
             if adventure.progress.step != 2:
                 break
-            soldier = next(npc for npc in adventure.world.get_map().npcs if npc.hp > 0)
-            soldier.hp = 0
-            self.frame(2)
-            self.settle()
-        self.assertEqual(adventure.progress.step, 3)
-        self.assertGreater(adventure.progress.level, 1)
-        self.step_to(adventure, "dende")
-        adventure.talk()
-        self.settle()
-        for place in ("namek_temple1", "namek_temple2"):
-            adventure.world.arrive(place)
-            self.frame(2)
-            self.settle()
-        for _ in range(8):
-            if adventure.progress.step != 5:
-                break
             next(npc for npc in adventure.world.get_map().npcs if npc.hp > 0).hp = 0
             self.frame(2)
             self.settle()
-        # Frieza: first as Goku, who cannot transform yet...
+        self.assertGreater(adventure.progress.level, 1)
+        # The Dragon Balls are gone: Frieza is outside, in the village
         adventure.world.arrive("namek_temple3")
         self.frame(2)
         self.settle()
-        self.assertIsNotNone(adventure.fight)
-        self.assertEqual(self.game.character.super_levels, [])
+        self.assertEqual(adventure.progress.step, 4)
+        self.assertEqual(story_world.zone("new_namek", adventure.progress), story_world.HOSTILE)
+        adventure.world.arrive("new_namek")
+        # Gohan and Vegeta against his first form, twice as strong as Gohan
+        self.run_until(lambda: adventure.fight is not None)
+        self.assertEqual(adventure.world.get_map().folk, [])  # the Namekians are gone
         frieza = adventure.fight.foes[0]
-        frieza.hp = frieza.max_hp * 0.3
-        self.frame(2)
-        self.settle()
-        # ...then as a Super Saiyan
-        self.frame(2)
-        self.settle()
-        self.assertEqual((self.game.character.character_name, self.game.character.form), ("goku_log2", "ssj"))
+        self.assertEqual(frieza.character_name, "frieza_first")
+        self.assertEqual(frieza.max_hp, round(2 * adventure.hero.max_hp))
+        vegeta, = adventure.fight.allies
+        self.assertEqual(vegeta.character_name, "vegeta_log2")
+        self.assertTrue(vegeta.form_locked)
+        self.assertLess(vegeta.attack_damage, SaiyanNPC(0, 0, False, "vegeta_log2", 0, [], team=HEROES).attack_damage)
+        frieza.hp = 0
+        # He transforms before our eyes: the player only watches
+        self.run_until(lambda: adventure.cutscene is not None)
+        self.assertTrue(self.game.input_locked)
+        actors = adventure.cutscene.actors
+        self.run_until(lambda: "frieza_second" in actors)
+        self.assertNotIn("frieza_first", actors)
+        # Piccolo against the second form, without his weights (his SSJ)
+        self.run_until(lambda: adventure.fight is not None)
+        self.assertEqual(self.game.character.character_name, "piccolo")
+        self.assertEqual(self.game.character.super_levels, ["ssj"])
+        self.assertEqual(adventure.fight.foes[0].character_name, "frieza_second")
         adventure.fight.foes[0].hp = 0
-        self.frame(200)
-        self.settle()
-        self.assertEqual(adventure.progress.arc, 1)
+        # Third form, final form: Goku arrives, and cannot transform yet
+        self.run_until(lambda: adventure.fight is not None and self.game.character.character_name == "goku_log2")
+        self.assertEqual(adventure.fight.foes[0].character_name, "frieza_final")
+        self.assertEqual(self.game.character.super_levels, [])
+        adventure.fight.foes[0].hp = 0
+        # Krillin is lifted, blows up, and Goku becomes a Super Saiyan
+        self.run_until(lambda: adventure.cutscene is not None and "krillin_namek" in adventure.cutscene.actors)
+        krillin = adventure.cutscene.actors["krillin_namek"]
+        ground = krillin.feet.bottom
+        self.run_until(lambda: "krillin_namek" not in adventure.cutscene.actors)
+        self.assertLess(krillin.feet.bottom, ground - 20)
+        self.assertNotIn(krillin, adventure.world.get_map().folk)
+        self.run_until(lambda: self.game.character.form == "ssj")
+        # The last fight: 100% Frieza, bigger, against Super Saiyan Goku
+        self.run_until(lambda: adventure.fight is not None)
+        self.assertFalse(self.game.input_locked)
+        self.assertEqual((self.game.character.character_name, self.game.character.form), ("goku_log2", "ssj"))
+        frieza = adventure.fight.foes[0]
+        self.assertEqual((frieza.character_name, frieza.form), ("frieza_final", "ssj"))
+        self.assertGreater(frieza.forms["ssj"].scale, frieza.forms["base"].scale)
+        frieza.hp = 0
+        self.run_until(lambda: adventure.progress.arc == 1)
+        self.assertEqual(self.game.character.character_name, "trunks_teen")
+
+    def test_gohan_dies_and_trunks_becomes_a_super_saiyan(self):
+        """The History of Trunks, before he goes back in time."""
+        adventure = self.at(1, 2, "west_city_highway")
+        self.run_until(lambda: adventure.fight is not None)
+        self.assertEqual([ally.character_name for ally in adventure.fight.allies], ["gohan_future"])
+        self.assertEqual(self.game.character.super_levels, [])
+        adventure.hero.hp = adventure.hero.max_hp = 10 ** 6
+        adventure.fight.elapsed = adventure.fight.step["survive"]
+        # Gohan goes alone; Trunks finds him in the ruins of Gingertown
+        self.run_until(lambda: adventure.world.current_map == "ginger_town" and adventure.cutscene is not None
+                       and "gohan_future" in adventure.cutscene.actors)
+        gohan = adventure.cutscene.actors["gohan_future"]
+        self.run_until(lambda: self.game.character.form == "ssj")
+        self.assertIs(gohan.image, gohan.playing["frames"][-1])  # lying there
+        self.assertEqual(self.game.character.character_name, "trunks_teen")
+        # Years later, he goes back in time
+        self.run_until(lambda: adventure.progress.arc == 2)
         self.assertEqual(self.game.character.character_name, "trunks_future")
 
     def test_whoever_a_quest_sends_to_is_there_at_every_talk_step(self):
@@ -366,7 +413,7 @@ class PlayTests(StoryCase):
                         self.assertGreaterEqual(len(found), step["n"])
 
     def test_people_turn_to_whoever_talks_to_them_and_block_the_way(self):
-        adventure = self.at(2, 0, "east_district_439")
+        adventure = self.at(3, 0, "east_district_439")
         person = adventure.world.get_map().folk[0]
         person.face((person.feet.centerx - 30, person.feet.centery))
         self.assertEqual(person.facing, "Left")
@@ -380,7 +427,7 @@ class PlayTests(StoryCase):
         self.assertFalse(hero.body.colliderect(person.body))
 
     def test_wild_enemies_fight_and_leave_xp(self):
-        adventure = self.at(2, 0, "e439_forest")
+        adventure = self.at(3, 0, "e439_forest")
         wolves = [npc for npc in adventure.world.get_map().npcs if npc.character_name == "wild_wolf"]
         self.assertGreaterEqual(len(wolves), 3)
         wolf = wolves[0]
@@ -397,12 +444,12 @@ class PlayTests(StoryCase):
         self.assertNotIn(wolf, adventure.world.get_map().npcs)
 
     def test_they_leave_the_hero_alone_from_afar(self):
-        adventure = self.at(2, 0, "e439_forest")
+        adventure = self.at(3, 0, "e439_forest")
         for npc in adventure.world.get_map().npcs:
             self.assertEqual(npc.aggro_range, adventure.world.AGGRO)
 
     def test_a_quests_fight_cannot_be_left(self):
-        adventure = self.at(0, 6, "namek_temple3")
+        adventure = self.at(0, 6, "new_namek")
         self.frame(2)
         self.settle()
         self.assertIsNotNone(adventure.fight)
@@ -413,7 +460,7 @@ class PlayTests(StoryCase):
         self.assertTrue(all(reason for _, _, reason in adventure.destinations()))
 
     def test_knocked_out_one_tries_again(self):
-        adventure = self.at(0, 6, "namek_temple3")
+        adventure = self.at(0, 6, "new_namek")
         self.frame(2)
         self.settle()
         adventure.hero.hp = 0
@@ -428,7 +475,7 @@ class PlayTests(StoryCase):
         self.assertEqual((adventure.progress.arc, adventure.progress.step), (0, 6))
 
     def test_a_fight_to_survive_ends_with_the_time(self):
-        adventure = self.at(4, 6, "west_city_highway")
+        adventure = self.at(5, 6, "west_city_highway")
         self.frame(2)
         self.settle()
         adventure.hero.hp = adventure.hero.max_hp = 10 ** 6
@@ -437,7 +484,7 @@ class PlayTests(StoryCase):
         self.assertIsNone(adventure.fight)
 
     def test_the_spirit_bomb_is_needed_against_kid_buu(self):
-        adventure = self.at(14, 4, "king_kais_planet")
+        adventure = self.at(15, 3, "king_kais_planet")
         self.frame(2)
         self.settle()
         buu = adventure.fight.foes[0]
@@ -449,7 +496,7 @@ class PlayTests(StoryCase):
         self.assertTrue([npc for npc in adventure.world.get_map().npcs if npc.team == HEROES])
 
     def test_a_side_quest(self):
-        adventure = self.at(2, 0, "roshis_island")
+        adventure = self.at(3, 0, "roshis_island")
         person = self.step_to(adventure, "maron")
         self.assertEqual(adventure.offer_of(person)["id"], "maron")
         adventure.talk()
@@ -466,7 +513,7 @@ class PlayTests(StoryCase):
         self.assertEqual(adventure.progress.has("paper"), 0)
 
     def test_flying(self):
-        adventure = self.at(2, 0, "east_district_439")
+        adventure = self.at(3, 0, "east_district_439")
         reasons = {region: reason for region, _, reason in adventure.destinations()}
         self.assertIsNone(reasons["capsule"])
         self.assertEqual(reasons["paozu"], "You are here")
@@ -501,7 +548,7 @@ class PlayTests(StoryCase):
                 here = goal
 
     def test_resting_the_shop_and_the_bag(self):
-        adventure = self.at(2, 0, "west_city")
+        adventure = self.at(3, 0, "west_city")
         self.step_to(adventure, "woman_orange")
         progress = adventure.progress
         progress.zeni, progress.bag = 70, {}
@@ -531,14 +578,14 @@ class PlayTests(StoryCase):
         self.assertEqual(adventure.hero.hp, adventure.hero.max_hp)
 
     def test_the_attack_button_talks_next_to_someone(self):
-        adventure = self.at(2, 0, "house")
+        adventure = self.at(3, 0, "house")
         adventure.world._place(adventure.world.get_map().start)
         adventure.world.get_map().folk[0].position[0] += 500  # nobody near
         adventure.world.get_map().folk[0].update()
         self.frame(2)
         self.assertFalse(self.game.touch_controls.talking)
         self.frame(1, [key(pygame.K_a)])
-        self.assertEqual(adventure.hero.action["name"], "attack")
+        self.assertIsNone(adventure.hero.action)  # a town: no fighting
         self.frame(60)
         adventure.world.populate(adventure.world.get_map())
         self.step_to(adventure, "chichi")
@@ -558,22 +605,72 @@ class PlayTests(StoryCase):
         self.frame(1, [key(pygame.K_t)])
         self.assertTrue(adventure.dialogs)
 
-    def test_the_attack_button_attacks_while_an_enemy_fights(self):
-        adventure = self.at(2, 0, "east_district_439")
-        person = adventure.world.get_map().folk[0]
-        wolf = adventure.world.get_map().npcs[0]
-        spot = adventure.world.get_map().spot(person.feet.midbottom, [person.body], 4)
-        adventure.world._place(spot)
-        wolf.position = [spot[0] + 30, spot[1] - 32]
-        wolf.update()
-        self.frame(3)
-        self.assertTrue(wolf.combat_engaged)
-        self.assertFalse(self.game.touch_controls.talking)
+    def test_a_map_is_a_town_or_the_wild(self):
+        """People live in towns, enemies roam the wild: never both. Quests
+        send the player to beat enemies in the wild, to talk in towns."""
+        maps = story_world.world()["maps"]
+        for name, info in maps.items():
+            with self.subTest(map=name):
+                self.assertFalse(info.get("wild") and info.get("folk"))
+        for name, owner, step in every_step():
+            with self.subTest(step=name):
+                if step["do"] == "kill":
+                    self.assertEqual(story_world.zone(step["map"]), story_world.HOSTILE)
+                if step["do"] == "talk":
+                    self.assertEqual(story_world.zone(step["map"]), story_world.PEACEFUL)
+        for quest in story.side_quests():
+            with self.subTest(quest=quest["id"]):
+                self.assertEqual(story_world.zone(quest["map"]), story_world.PEACEFUL)
+
+    def test_the_namekians_village_is_a_town_until_frieza_comes(self):
+        adventure = self.at(0, 0, "new_namek")
+        self.assertEqual(story_world.zone("new_namek", adventure.progress), story_world.PEACEFUL)
+        self.assertTrue(adventure.world.get_map().folk)
+        self.assertFalse(adventure.world.get_map().npcs)
+        adventure.progress.step = 5  # Frieza transforms, before Piccolo's fight
+        adventure.world.populate(adventure.world.get_map())
+        self.assertEqual(story_world.zone("new_namek", adventure.progress), story_world.HOSTILE)
+        self.assertEqual(adventure.world.get_map().folk, [])
+        self.assertFalse(adventure.world.get_map().npcs)  # nobody attacks during a scene
+        adventure.progress.arc = 1  # Namek is a town again, once the arc is over
+        self.assertEqual(story_world.zone("new_namek", adventure.progress), story_world.PEACEFUL)
+
+    def test_no_fighting_in_town(self):
+        adventure = self.at(3, 0, "east_district_439")
+        self.frame(2)
+        self.assertTrue(self.game.peaceful)
+        self.assertLessEqual({"attack", "special", "super", "block"}, self.game.touch_controls.disabled)
+        adventure.hero.ki = adventure.hero.max_ki
+        for code in (pygame.K_a, pygame.K_d, pygame.K_s):
+            self.frame(1, [key(code)])
+            self.assertIsNone(adventure.hero.action)
+            self.assertIsNone(self.game.map_manager.combat.charge)
+        self.assertEqual(adventure.hero.form, "base")
+        self.assertTrue(any("No fighting" in message[0] for message in adventure.toasts.messages))
+        # The grayed buttons are drawn (and the talk button is not grayed)
+        self.game.touch_controls.draw(self.game.screen, "Kamehameha", "SSJ")
+        # In the wild, everything works
+        adventure.world.arrive("e439_forest")
+        self.frame(2)
+        self.assertFalse(self.game.peaceful)
+        self.assertEqual(self.game.touch_controls.disabled, frozenset())
         self.frame(1, [key(pygame.K_a)])
-        self.assertFalse(adventure.dialogs)
+        self.assertEqual(adventure.hero.action["name"], "attack")
+
+    def test_a_quests_fight_in_a_town_sends_the_people_away(self):
+        adventure = self.at(9, 0, "pepper_town")
+        self.assertTrue(adventure.world.get_map().folk)
+        # The old wrestler's student, in the middle of Pepper Town
+        adventure.progress.quests["wrestler"] = {"step": 0, "count": 0}
+        adventure.build("pepper_town")
+        self.frame(2)
+        self.settle()
+        self.assertIsNotNone(adventure.fight)
+        self.assertFalse(self.game.peaceful)
+        self.assertEqual(adventure.world.get_map().folk, [])
 
     def test_the_attack_button_never_talks_in_the_other_modes(self):
-        self.at(2, 0, "house")
+        self.at(3, 0, "house")
         self.game.back_to_menu()
         self.game.start_story()
         self.frame(3)
@@ -581,7 +678,7 @@ class PlayTests(StoryCase):
         self.assertFalse(self.game.touch_controls.talking)
 
     def test_what_is_picked_up_goes_in_the_pocket(self):
-        adventure = self.at(2, 0, "e439_cave")
+        adventure = self.at(3, 0, "e439_cave")
         self.frame(2)
         bean = next(p for p in adventure.world.get_map().pickups if p.item == "senzu")
         adventure.world._place(bean.rect.midbottom)
@@ -598,7 +695,7 @@ class PlayTests(StoryCase):
         self.assertIn("Senzu Bean x1", [row[0] for row in menu.list_rows()])
 
     def test_the_pocket_is_used_with_keys_and_taps_even_in_a_fight(self):
-        adventure = self.at(0, 6, "namek_temple3")
+        adventure = self.at(0, 6, "new_namek")
         self.frame(2)
         self.settle()
         self.assertIsNotNone(adventure.fight)
@@ -620,7 +717,7 @@ class PlayTests(StoryCase):
         self.assertEqual(adventure.menu.tabs[adventure.menu.tab], "Pocket")
 
     def test_the_pocket_covers_nothing_on_any_screen(self):
-        adventure = self.at(0, 6, "namek_temple3")
+        adventure = self.at(0, 6, "new_namek")
         self.frame(2)
         self.settle()
         for size in ((800, 480), (1200, 540), (1920, 1080), (2400, 1080)):
@@ -652,7 +749,7 @@ class PlayTests(StoryCase):
         self.assertEqual(hero.super_levels, ["ssj"])
 
     def test_the_menu_shows_every_page_on_every_screen(self):
-        adventure = self.at(2, 0, "east_district_439")
+        adventure = self.at(3, 0, "east_district_439")
         for size in ((800, 480), (1200, 540), (2400, 1080)):
             screen = pygame.Surface(size)
             menu = StoryMenu(size, adventure)
@@ -679,7 +776,7 @@ class PlayTests(StoryCase):
         self.assertEqual(" ".join(" ".join(rows) for _, rows in read).split(), text.split())
 
     def test_the_screen_can_change_size_at_any_time(self):
-        adventure = self.at(2, 0, "house")
+        adventure = self.at(3, 0, "house")
         self.step_to(adventure, "chichi")
         adventure.talk()
         for size in ((800, 480), (1600, 900)):
@@ -688,7 +785,7 @@ class PlayTests(StoryCase):
             self.assertTrue(pygame.Rect(0, 0, *size).contains(adventure.dialogs[0].rect))
 
     def test_tapping_the_objective_and_the_talk_button(self):
-        adventure = self.at(2, 0, "house")
+        adventure = self.at(3, 0, "house")
         self.step_to(adventure, "chichi")
         self.frame(2)
         tap = lambda spot: pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=spot)
@@ -701,7 +798,7 @@ class PlayTests(StoryCase):
 
 class SaveTests(StoryCase):
     def test_the_game_goes_on_where_it_was_left(self):
-        adventure = self.at(3, 4, "amenbo_island")
+        adventure = self.at(4, 4, "amenbo_island")
         progress = adventure.progress
         progress.level, progress.zeni, progress.done = 9, 123, ["maron"]
         adventure.hero.hp = 77
@@ -712,12 +809,12 @@ class SaveTests(StoryCase):
         self.frame(1, [key(pygame.K_RETURN)])
         again = self.play.adventure
         self.assertEqual((again.progress.arc, again.progress.step, again.progress.level, again.progress.zeni,
-                          again.progress.done), (3, 4, 9, 123, ["maron"]))
+                          again.progress.done), (4, 4, 9, 123, ["maron"]))
         self.assertEqual(again.world.current_map, "amenbo_island")
         self.assertAlmostEqual(again.hero.hp, 77, delta=1)
 
     def test_starting_over_is_asked_twice(self):
-        self.at(3, 4, "amenbo_island")
+        self.at(4, 4, "amenbo_island")
         self.game.back_to_menu()
         self.game.menu.choose("story")
         self.frame()
@@ -725,7 +822,7 @@ class SaveTests(StoryCase):
         self.frame(1, [key(pygame.K_RETURN)])
         self.assertIsNone(self.play.adventure)  # "Erase the saved game?"
         self.frame(1, [key(pygame.K_RETURN)])  # no
-        self.assertEqual(story.load().arc, 3)
+        self.assertEqual(story.load().arc, 4)
         for code in (pygame.K_DOWN, pygame.K_RETURN, pygame.K_DOWN, pygame.K_RETURN):
             self.frame(1, [key(code)])
         self.assertEqual(self.play.adventure.progress.arc, 0)
@@ -753,7 +850,7 @@ class SaveTests(StoryCase):
                     self.assertIsNone(progress.map)
 
     def test_what_was_picked_up_does_not_come_back(self):
-        adventure = self.at(2, 0, "e439_cave")
+        adventure = self.at(3, 0, "e439_cave")
         bean = adventure.world.get_map().pickups[0]
         adventure.picked_up(bean)
         adventure.world.arrive("e439_cave")

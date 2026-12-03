@@ -220,6 +220,16 @@ class Game:
         intent = self.controls.read(events, self.touch_controls, self.gamepad)
         dx, dy = intent.move
         combat = self.map_manager.combat
+        if self.peaceful:
+            # A town of the story: no fighting (its buttons are grayed out);
+            # the attack button only talks, next to someone
+            fighting = intent.pressed & self.FIGHT_ACTIONS
+            if self.talks:
+                fighting.discard("attack")
+            elif fighting & {"attack", "special", "super"}:
+                self._adventure().tried_to_fight()
+            intent.pressed -= fighting
+            intent.held -= {"guard", "special"}
         # Choose the technique (arrows on top of the ki button, or Q / E)
         # and the Super Saiyan level (arrows on top of the transform button)
         if "tech_prev" in intent:
@@ -312,6 +322,25 @@ class Game:
             and pygame.time.get_ticks() - self.attack_pressed_ms <= ATTACK_BUFFER_MS
         )
 
+    # What a town of the story mode does not allow
+    FIGHT_ACTIONS = frozenset(("attack", "special", "super", "tech_prev", "tech_next", "form_prev", "form_next"))
+
+    def _adventure(self):
+        return self.scenes["adventure"].play.adventure if self.scene == "adventure" else None
+
+    @property
+    def peaceful(self):
+        """Whether the player is in a town of the story mode, where nobody
+        fights."""
+        adventure = self._adventure()
+        return adventure is not None and adventure.world is not None and adventure.peaceful
+
+    @property
+    def input_locked(self):
+        """Whether the player only watches (a scene of the story)."""
+        adventure = self._adventure()
+        return adventure is not None and adventure.cutscene is not None
+
     @property
     def talks(self):
         """Whether the attack button talks now (the story mode, next to
@@ -337,11 +366,12 @@ class Game:
             level = level_name(character.character_name, character.target_level,
                                character.LEVEL_NAMES.get(character.target_level))
         self.touch_controls.talking = self.talks
+        self.touch_controls.disabled = self.FIGHT_ACTIONS | {"block"} if self.peaceful else frozenset()
         self.touch_controls.draw(self.screen, technique.name if technique else None, level)
 
     def play_frame(self, events, paused):
         """One frame of gameplay. While paused the world is drawn but frozen."""
-        can_act = self.map_manager.input_enabled and self.character.hp > 0
+        can_act = self.map_manager.input_enabled and self.character.hp > 0 and not self.input_locked
         if paused or not can_act:
             self.release_input()
         else:

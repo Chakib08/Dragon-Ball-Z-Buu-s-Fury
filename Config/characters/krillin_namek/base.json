@@ -1,0 +1,491 @@
+{
+  "Character": "krillin_namek",
+  "Image path": "Graphics/assets/krillin/armor.png",
+  "Animations": [
+    {
+      "AnimationName": "IDLE Down",
+      "x": 187,
+      "y": 2,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Down 0",
+      "x": 223,
+      "y": 2,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Down 1",
+      "x": 241,
+      "y": 2,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Down 2",
+      "x": 259,
+      "y": 2,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Down 3",
+      "x": 277,
+      "y": 2,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Hurt Down 0",
+      "x": 187,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Hurt Down 1",
+      "x": 205,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "IDLE Up",
+      "x": 187,
+      "y": 70,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Up 0",
+      "x": 223,
+      "y": 70,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Up 1",
+      "x": 241,
+      "y": 70,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Up 2",
+      "x": 259,
+      "y": 70,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Up 3",
+      "x": 277,
+      "y": 70,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Hurt Up 0",
+      "x": 187,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Hurt Up 1",
+      "x": 205,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "IDLE Right",
+      "x": 187,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      },
+      "Flip": true
+    },
+    {
+      "AnimationName": "Walk Right 0",
+      "x": 223,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      },
+      "Flip": true
+    },
+    {
+      "AnimationName": "Walk Right 1",
+      "x": 241,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      },
+      "Flip": true
+    },
+    {
+      "AnimationName": "Walk Right 2",
+      "x": 259,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      },
+      "Flip": true
+    },
+    {
+      "AnimationName": "Walk Right 3",
+      "x": 277,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      },
+      "Flip": true
+    },
+    {
+      "AnimationName": "Hurt Right 0",
+      "x": 187,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Hurt Right 1",
+      "x": 205,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "IDLE Left",
+      "x": 187,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Left 0",
+      "x": 223,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Left 1",
+      "x": 241,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Left 2",
+      "x": 259,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Walk Left 3",
+      "x": 277,
+      "y": 36,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Hurt Left 0",
+      "x": 187,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Hurt Left 1",
+      "x": 205,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Faint 0",
+      "x": 223,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    },
+    {
+      "AnimationName": "Faint 1",
+      "x": 241,
+      "y": 104,
+      "Area Width": 18,
+      "Area Height": 32,
+      "Size": {
+        "Width": 18,
+        "Height": 32
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 128
+      }
+    }
+  ]
+}

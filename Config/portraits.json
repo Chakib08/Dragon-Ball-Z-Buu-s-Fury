@@ -7,6 +7,11 @@
     "goku_black": {"path": "Graphics/assets/goku_black/sheet.png", "size": 64}
   },
   "characters": {
+    "krillin_namek": ["log2", 0, 447],
+    "frieza_final": ["log2", 192, 319],
+    "frieza_third": ["log2", 192, 319],
+    "frieza_second": ["log2", 192, 319],
+    "frieza_first": ["log2", 192, 319],
     "goku": ["bf", 33, 54],
     "vegeta": ["bf", 33, 607],
     "gohan": ["bf", 33, 192],

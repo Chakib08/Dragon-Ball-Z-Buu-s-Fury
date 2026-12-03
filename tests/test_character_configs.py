@@ -48,6 +48,26 @@ class CharacterConfigTests(unittest.TestCase):
                         self.assertTrue(form.has(animation_name))
                         self.assertGreater(form.image(animation_name).get_width(), 0)
 
+    def test_friezas_anime_forms_can_fight_and_transform(self):
+        """The story's Frieza forms (tools/build_frieza_forms.py)."""
+        forms = ("frieza_first", "frieza_second", "frieza_third", "frieza_final")
+        for name in forms:
+            if not os.path.exists(os.path.join(Config.ROOT_DIR, "Graphics/assets/frieza/forms.png")):
+                self.skipTest("Frieza's forms sheet not installed (setup.sh)")
+            animation = Animator(name)
+            for form_name, form in animation.forms.items():
+                for animation_name in self.required_animations():
+                    with self.subTest(character=name, form=form_name, animation=animation_name):
+                        self.assertTrue(form.has(animation_name))
+                        self.assertGreater(form.image(animation_name).get_width(), 0)
+        # Each one turns into the next; the last one powers up to 100%
+        for name in forms[:-1]:
+            self.assertGreaterEqual(Animator(name).frame_count("Transform"), 3)
+        final = Animator("frieza_final")
+        self.assertEqual(final.frame_count("Angry Down"), 4)
+        self.assertGreater(final.forms["ssj"].image("IDLE Down").get_height(),
+                           final.forms["base"].image("IDLE Down").get_height())
+
     def test_frames_stay_inside_their_sheet(self):
         for name in ROSTER:
             for form_name, form in Animator(name).forms.items():

@@ -31,6 +31,9 @@ from utils import timing
 from utils.config import Config
 
 CELL = 8
+# The two kinds of places: towns, where people live and nobody fights, and
+# the wild, where enemies roam and nobody lives (a map is never both)
+PEACEFUL, HOSTILE = "peaceful", "hostile"
 # Feet of this size must fit everywhere people and things are put
 FEET = (12, 6)
 _sources = None
@@ -65,6 +68,22 @@ def map_info(name):
 def map_name(name):
     info = map_info(name)
     return info.get("name") or sources().get(name, {}).get("name") or name
+
+
+def overrun(name, progress):
+    """The map's "overrun" entry when the story has made it an enemy zone
+    now (Frieza at the Namekians' village: its people gone, his soldiers
+    there), else None. {"arc", "from": the step it starts at, "wild"}"""
+    entry = map_info(name).get("overrun")
+    if not entry or progress is None or progress.finished:
+        return None
+    return entry if progress.arc == entry["arc"] and progress.step >= entry["from"] else None
+
+
+def zone(name, progress=None):
+    """PEACEFUL or HOSTILE: a map with enemies roaming it is hostile (when
+    the story is at progress)."""
+    return HOSTILE if map_info(name).get("wild") or overrun(name, progress) else PEACEFUL
 
 
 def region_of(name):
@@ -305,13 +324,15 @@ class StoryWorld(MapManager):
         info = map_info(game_map.id)
         taken = []
         hero = progress.hero_now()[0]
-        for entry in info.get("folk", ()):
+        # A quest's fight here, or an enemy zone now: the people keep away
+        fight = self.adventure.fight_here(game_map.id) or overrun(game_map.id, progress)
+        for entry in () if fight else info.get("folk", ()):
             if not entry.get("from", 0) <= progress.arc <= entry.get("to", 999) or entry["who"] == hero:
                 continue
             self._add_folk(game_map, entry["who"], game_map.local_point(entry["at"]), entry, taken)
         # Whoever the quests send the player to is always there
         for quest, step, _ in progress.steps():
-            if step["do"] == "talk" and step["map"] == game_map.id and \
+            if step["do"] == "talk" and step["map"] == game_map.id and not fight and \
                     not any(person.who == step["who"] for person in game_map.folk):
                 point = game_map.local_point(step["at"]) if step.get("at") else game_map.start
                 self._add_folk(game_map, step["who"], point, {"who": step["who"], "lines": step.get("lines", [])},
@@ -326,8 +347,9 @@ class StoryWorld(MapManager):
             key = f"{game_map.id}:{item}:{index}"
             if key not in progress.taken:
                 self.add_pickup(game_map, Pickup(item, game_map.spot(game_map.local_point(point)), key))
-        if not self.adventure.fight_here(game_map.id):
-            self.add_wild(game_map)
+        step = progress.step_data
+        if not self.adventure.fight_here(game_map.id) and not (step and step["do"] == "scene"):
+            self.add_wild(game_map)  # (nobody attacks during a quest's fight, or a scene)
 
     def _add_folk(self, game_map, who, point, entry, taken):
         # Never on the hero, nor on each other
@@ -348,7 +370,8 @@ class StoryWorld(MapManager):
     def wild_wanted(self, game_map):
         """[(kind, how many)] roaming a map: its own, and those a quest
         sends the player after (there must be some to beat)."""
-        wanted = dict(map(tuple, map_info(game_map.id).get("wild", ())))
+        taken = overrun(game_map.id, self.adventure.progress)
+        wanted = dict(map(tuple, (taken or map_info(game_map.id)).get("wild", ())))
         for _, step, count in self.adventure.progress.steps():
             if step["do"] == "kill" and step.get("map") == game_map.id:
                 left = max(0, step["n"] - count)

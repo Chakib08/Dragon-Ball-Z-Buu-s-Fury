@@ -64,6 +64,27 @@ class Folk(pygame.sprite.Sprite):
         self.strolls = strolls
         self.goal = None
         self.wait = random.uniform(40, 200)
+        # A scene's actor: frames it plays instead of standing (see play)
+        self.playing = None
+
+    def play(self, frames, ticks_per_frame=8, loop=False):
+        """Show these frames (a scene's pose: hurt, transforming...), once
+        then the last one stays, or over and over. None: stand again."""
+        self.playing = {"frames": list(frames), "ticks": ticks_per_frame, "loop": loop, "clock": 0.0} \
+            if frames else None
+        self.image = self._image()
+
+    def pose_frames(self, macro):
+        """A fighter's frames "<macro> 0..n" ([] for a person of npcs.json)."""
+        if self.animator is None:
+            return []
+        return self.animator.frames(macro)
+
+    @property
+    def done_playing(self):
+        playing = self.playing
+        return playing is None or playing["loop"] or \
+            playing["clock"] >= playing["ticks"] * len(playing["frames"])
 
     @property
     def name(self):
@@ -76,6 +97,11 @@ class Folk(pygame.sprite.Sprite):
         return body
 
     def _image(self):
+        playing = getattr(self, "playing", None)
+        if playing:
+            index = int(playing["clock"] // playing["ticks"])
+            count = len(playing["frames"])
+            return playing["frames"][index % count if playing["loop"] else min(index, count - 1)]
         if self.animator is not None:
             return self.animator.image_by_name(f"IDLE {self.facing}", self.facing == "Left")
         column = 0
@@ -88,6 +114,8 @@ class Folk(pygame.sprite.Sprite):
         return _cut(self.entry["sheet"], (self.entry["x"] + column * cell, self.entry["y"] + row * 32, cell, 32))
 
     def update(self):
+        if self.playing:
+            self.playing["clock"] += timing.ticks()
         self.rect.topleft = self.position
         self.feet.midbottom = self.rect.midbottom
         self.image = self._image()

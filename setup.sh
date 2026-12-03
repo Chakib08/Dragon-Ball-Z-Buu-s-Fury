@@ -52,6 +52,9 @@ REPO_ASSETS=(
     "piccolo/base.png                  Graphics/assets/piccolo/base.png"
     # Piccolo without his weighted clothes: his power-up form
     "piccolo/no-weight.png             Graphics/assets/piccolo/ssj.png"
+    # Frieza's anime forms (story mode's Namek arc), Krillin in Namek armor
+    "frieza/forms.png                  Graphics/assets/frieza/forms.png"
+    "krillin-npc/armor.png             Graphics/assets/krillin/armor.png"
     "android17/base.png                Graphics/assets/android17/base.png"
     "android18/base.png                Graphics/assets/android18/base.png"
     "android13/base.png                Graphics/assets/android13/base.png"

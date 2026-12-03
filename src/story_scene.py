@@ -14,6 +14,7 @@ from npc import HEROES
 from pathmanager import PathManager
 from result_screen import ResultScreen
 from saiyan import Saiyan
+from story_cutscene import Cutscene
 from story_folk import Pickup
 from story_screens import GOLD, MENU_KEYS, ArcCard, Pocket, StartChoice, StoryDialog, StoryMenu, Toasts, Tracker
 from story_world import StoryWorld
@@ -96,6 +97,8 @@ class Adventure:
         self.since_save = 0.0
         # The step whose beginning was played, so that it is played once
         self.begun = None
+        # A scene played on the map (story_cutscene.py), or None
+        self.cutscene = None
 
     @property
     def size(self):
@@ -103,8 +106,23 @@ class Adventure:
 
     @property
     def locked_in(self):
-        """During a quest's fight one does not leave."""
-        return self.fight is not None
+        """During a quest's fight (or a scene) one does not leave."""
+        return self.fight is not None or self.cutscene is not None
+
+    @property
+    def peaceful(self):
+        """Whether the hero cannot fight here: a town (story_world.zone), and
+        no quest's fight going on."""
+        return self.fight is None and self.world is not None and \
+            story_world.zone(self.world.current_map, self.progress) == story_world.PEACEFUL
+
+    def tried_to_fight(self):
+        """A fighting button pressed in a town: say why nothing happens
+        (not more than once every few seconds)."""
+        now = pygame.time.get_ticks()
+        if now - getattr(self, "_told_peaceful", -10 ** 6) > 4000:
+            self._told_peaceful = now
+            self.toasts.add("No fighting in town", (200, 200, 210))
 
     @property
     def busy(self):
@@ -129,6 +147,7 @@ class Adventure:
         self.hero = StoryHero(name, self.progress, forms)
         self.game.character = self.hero
         self.fight = None
+        self.cutscene = None
         self.world = self.game.map_manager = StoryWorld(self.game.screen, self.hero, self, place)
         if form:
             epic.start_in_form(self.hero, form)
@@ -185,16 +204,25 @@ class Adventure:
             # Whoever and whatever the step needs is there now
             self.world.populate(self.world.get_map())
         self.save()
-        if step["do"] == "scene":
+        if step["do"] == "scene" and step.get("acts"):
+            self.say(step.get("say"), lambda: self.start_cutscene(step))
+        elif step["do"] == "scene":
             self.say(step.get("say"), lambda: self.complete(None))
         elif step["do"] in ("go", "kill", "collect"):
             self.say(step.get("say"), self.check_place)
         else:
             self.check_place()
 
+    def start_cutscene(self, step):
+        def done():
+            self.cutscene = None
+            self.complete(None)
+        self.game.release_input()
+        self.cutscene = Cutscene(self, step["acts"], done)
+
     def check_place(self):
         """Steps that are done, or start, just by being somewhere."""
-        if self.fight or self.dialogs or self.result:
+        if self.fight or self.dialogs or self.result or self.cutscene:
             return
         here = self.world.current_map
         for quest, step, count in list(self.progress.steps()):
@@ -327,14 +355,14 @@ class Adventure:
     def can_talk(self):
         """Who the attack button talks to now, or None: nobody near, or an
         enemy fighting the hero (then it attacks)."""
-        if self.busy or self.fight or self.world.transitioning or self.hero.hp <= 0:
+        if self.busy or self.fight or self.cutscene or self.world.transitioning or self.hero.hp <= 0:
             return None
         if any(npc.combat_engaged and npc.hp > 0 and npc.team != HEROES for npc in self.world.get_map().npcs):
             return None
         return self.world.person_near()
 
     def talk(self):
-        if self.busy or self.fight or self.world.transitioning or self.hero.hp <= 0:
+        if self.busy or self.fight or self.cutscene or self.world.transitioning or self.hero.hp <= 0:
             return
         person = self.world.person_near()
         if person is None:
@@ -493,17 +521,39 @@ class Adventure:
         foes = []
         for (name, options), spot in zip(step["foes"], spots):
             foe = world.add_enemy(game_map, name, spot, options=options)
+            # As the story calls it (each of Frieza's forms is "Frieza")
+            foe.bar_label = story.person_name(name)
             if options.get("form"):
                 epic.start_in_form(foe, options["form"])
+            if options.get("stronger"):
+                self.as_strong_as_hero(foe, float(options["stronger"]))
             foes.append(foe)
         if step.get("finisher"):
             foes[0].finisher = step["finisher"]
         allies = [world.add_ally(game_map, name, form) for name, form in step.get("allies", ())]
+        for ally in allies:
+            # As in an Epic Fight: a little weaker, so they cannot win it alone
+            epic.strengthen(ally, epic.ALLY_STRENGTH, health=False)
+            epic.lock_form(ally)
         self.fight = Fight(quest, step, foes, allies)
         self.hero.hp, self.hero.ki = self.hero.max_hp, self.hero.max_ki
         track = step.get("music")
         if track:
             self.game.play_music(PathManager.soundtrack(track))
+
+    def as_strong_as_hero(self, foe, times):
+        """A boss times as strong as the hero ("stronger" in a fight's foe):
+        times the hero's health, and times the hits the hero would land as an
+        NPC (a fighter of the same kind, at the hero's level)."""
+        from npc import SaiyanNPC
+        twin = SaiyanNPC(0, 0, False, self.hero.character_name, 0, [], team=HEROES)
+        level = self.progress.power_factor
+        foe.power = twin.power
+        foe.attack_damage = times * twin.attack_damage * level
+        foe.technique_damage = times * getattr(twin, "technique_damage", 1.0) * level
+        foe.max_hp = round(times * self.hero.max_hp)
+        foe.hp = foe.max_hp
+        foe.damage_taken = twin.damage_taken
 
     def end_fight(self):
         fight, self.fight = self.fight, None
@@ -535,6 +585,9 @@ class Adventure:
             if hero.faint_finished and self.result is None:
                 self.result = ResultScreen(self.size, victory=False)
                 sfx.play("ko")
+            return
+        if self.cutscene is not None:
+            self.cutscene.update()
             return
         if self.fight is not None:
             self.fight.elapsed += seconds
@@ -598,7 +651,7 @@ class Adventure:
         game_map = self.world.get_map()
         now = pygame.time.get_ticks()
         bob = round(3 * math.sin(now / 160))
-        mark_font = pygame.font.Font(None, 34)
+        mark_font = cached_font(34)
         for person in game_map.folk:
             mark = None
             if self.awaited(person):
@@ -615,7 +668,7 @@ class Adventure:
                 screen.blit(label, place)
         if self.busy:
             return
-        small = pygame.font.Font(None, 24)
+        small = cached_font(24)
         feet = self.hero.feet.center
         for rect, target, _ in game_map.exits:
             if math.dist(rect.center, feet) < 70 + max(rect.width, rect.height) / 2:
@@ -631,7 +684,7 @@ class Adventure:
 
     def _draw_arrow(self, screen, to_screen):
         goal, who = self.target()
-        if goal is None or self.fight:
+        if goal is None or self.fight or self.cutscene:
             return
         game_map = self.world.get_map()
         point = self.world.way_to(goal)
@@ -678,7 +731,7 @@ class Adventure:
         self.talk_rect = None
         person = self.can_talk()
         if person is not None:
-            font = pygame.font.Font(None, max(24, round(screen.get_height() * 0.042)))
+            font = cached_font(max(24, round(screen.get_height() * 0.042)))
             button = "A" if self.game.gamepad.active else "/".join(self.game.controls.key_names("attack")) or "T"
             label = font.render(f"[{button}]  Talk to {person.name}", True, (255, 255, 255))
             rect = label.get_rect(midbottom=(screen.get_width() // 2, screen.get_height() - 26)).inflate(34, 18)
@@ -697,6 +750,16 @@ class Adventure:
         for part in (*self.dialogs, self.card, self.menu, self.result):
             if part is not None:
                 part.resize(size)
+
+
+_fonts = {}
+
+
+def cached_font(size):
+    """Fonts are slow to make (each frame was too slow on a phone)."""
+    if size not in _fonts:
+        _fonts[size] = pygame.font.Font(None, size)
+    return _fonts[size]
 
 
 def story_world_direction(hero, person):
@@ -760,6 +823,12 @@ class StoryPlay:
             return None
         if adventure.busy:
             self._overlay(events, paused)
+            return None
+        if adventure.cutscene is not None:
+            game.play_frame([], paused)  # (no input: see Game.input_locked)
+            if not paused and not adventure.busy:
+                adventure.tick()
+            adventure.draw_hud(game.screen)
             return None
         if not paused:
             events = self._taps(events)

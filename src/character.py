@@ -44,6 +44,9 @@ class Character(pygame.sprite.Sprite):
     # stun-locked: the player acts out of a flinch with a button press, an
     # NPC when its next strike is due (see CombatSystem)
     FLINCH_COOLDOWN_MS = 0
+    # Whether a punch already thrown goes on through the hits taken (the
+    # NPCs': see NPC.STRIKES_THROUGH_HITS)
+    STRIKES_THROUGH_HITS = False
     # Time between two strikes: the same for the player and the NPCs
     ATTACK_COOLDOWN_MS = 400
 
@@ -442,6 +445,8 @@ class Character(pygame.sprite.Sprite):
         # Not while transforming, and not again right after the last flinch
         # Transforming and teleporting cannot be interrupted
         if self.action is not None and self.action["name"] in ("transform", "teleport"):
+            return
+        if self.STRIKES_THROUGH_HITS and self.action is not None and self.action["name"] == "attack":
             return
         now = pygame.time.get_ticks()
         if (

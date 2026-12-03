@@ -155,6 +155,19 @@ class TouchControls:
     # ---- Drawing helpers ------------------------------------------------------------
     # The attack button is the talk button (set by the game, next to someone)
     talking = False
+    # Buttons that do nothing now (a town of the story): grayed out
+    disabled = frozenset()
+
+    def _grayed(self, surface):
+        """A button's look while it does nothing: gray and faded."""
+        key = ("gray", id(surface))
+        gray = self._label_cache.get(key)
+        if gray is None:
+            gray = pygame.transform.grayscale(surface)
+            gray.fill((150, 150, 150, 150), special_flags=pygame.BLEND_RGBA_MULT)
+            self._label_cache[key] = (gray, surface)  # (the source kept alive: its id stays its own)
+            return gray
+        return gray[0]
 
     def _talk_surface(self, pressed):
         """The attack button while it talks: a speech bubble."""
@@ -414,6 +427,8 @@ class TouchControls:
             is_pressed = control in self.pointers.values()
             if control == "attack" and self.talking:
                 surface = self._talk_surface(is_pressed)
+            elif control in self.disabled:
+                surface = self._grayed(self.button_surfaces[control][0])
             else:
                 surface = self.button_surfaces[control][int(is_pressed)]
             screen.blit(surface, (center[0] - surface.get_width() / 2, center[1] - surface.get_height() / 2))
@@ -426,6 +441,8 @@ class TouchControls:
             for arrow in (f"{prefix}_prev", f"{prefix}_next"):
                 center = self.arrows[arrow]
                 surface = self.arrow_surfaces[arrow][int(arrow in self.pointers.values())]
+                if arrow in self.disabled:
+                    surface = self._grayed(self.arrow_surfaces[arrow][0])
                 screen.blit(surface, (center[0] - surface.get_width() / 2, center[1] - surface.get_height() / 2))
             label = self._technique_label(name)
             x, _ = self.buttons[self.ARROW_BUTTONS[prefix]]

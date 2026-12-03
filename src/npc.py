@@ -23,6 +23,11 @@ class NPC(Character):
     player (and his allies) when they come near; an ally (team HEROES)
     follows the player and fights the enemies."""
 
+    # Its punch, once thrown, is seen to the end and lands even if it is hit
+    # meanwhile (it still takes the damage): hitting it over and over cannot
+    # cut every punch short, and no punch hurts before it is seen (npc_ai)
+    STRIKES_THROUGH_HITS = True
+
     MAX_HP = 400
     # NPCs are tough: only this share of a hit gets through
     DAMAGE_TAKEN = 0.6

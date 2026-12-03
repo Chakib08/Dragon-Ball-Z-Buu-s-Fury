@@ -56,6 +56,9 @@ class SpriteForm:
         # Colours that are never the character (a sheet whose frames sit in
         # boxes on another background): made transparent in every frame
         self.clear = [tuple(colour) for colour in data.get("Clear", [])]
+        # [[from, to], ...]: colours swapped in every frame (a form made from
+        # another one's sheet: Teen Trunks' hair turned gold)
+        self.recolor = [(tuple(old), tuple(new)) for old, new in data.get("Recolor", [])]
         # The first definition of a name wins, as it did with a list search
         self.frames_by_name = {}
         for frame in self.animations:
@@ -147,10 +150,12 @@ class SpriteForm:
         )
         for spot in frame.get("Erase", ()):
             image.set_at(spot, colour)  # a hit's sparks around a pose
-        if self.clear:
+        if self.clear or self.recolor:
             pixels = pygame.PixelArray(image)
             for other in self.clear:
                 pixels.replace(other, colour)
+            for old, new in self.recolor:
+                pixels.replace(old, new)
             del pixels
         image.set_colorkey(colour)
         if self.scale != 1.0:

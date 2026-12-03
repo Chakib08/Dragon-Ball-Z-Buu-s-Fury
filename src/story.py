@@ -13,9 +13,15 @@ people one meets, are lists of the same steps. A step:
     after     [[who, line], ...] once it is done
     give      {"xp", "zeni", items...} once it is done
     become    {"hero", "form", "forms"}: who the player is from here on
+    acts      a scene played on the map, the player watching (see
+              story_cutscene.py): Frieza transforms, Krillin blows up...
 
 and for a fight: foes [[name, {"hp", "dmg", "form"}]], allies, until (share
 of HP left at which the foe gives up), survive (seconds), music.
+
+Each map is a town or the wild (story_world.zone): people live in towns,
+where nobody fights; enemies roam the wild. So quests send the player to
+talk in towns and to beat enemies in the wild.
 
 Progress is what is saved (story_save.json, next to the settings): where the
 story is, the hero's level, the bag, the side quests.

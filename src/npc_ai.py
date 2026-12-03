@@ -221,8 +221,14 @@ class NpcBrain:
         if action is None or action["name"] != "attack":
             self.land_punch(npc, target)  # no sprites of it
             return
-        reaching = npc.strike_frame()
-        action["on_frame"] = (action["frames"].index(reaching), lambda: self.land_punch(npc, target))
+        frames = action["frames"]
+        # When its farthest-reaching frame is its first one, it lands on the
+        # next: never the very frame the punch starts. Else a punch thrown
+        # out of a flinch hurt at once, and the player's next hit put the
+        # NPC back in its hurt pose: damage from a punch nobody saw
+        index = frames.index(npc.strike_frame())
+        index = max(index, min(1, len(frames) - 1))
+        action["on_frame"] = (index, lambda: self.land_punch(npc, target))
         npc._fire_frame_callback(action)
 
     def land_punch(self, npc, target):

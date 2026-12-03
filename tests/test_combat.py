@@ -545,14 +545,15 @@ class CombatTests(unittest.TestCase):
         self.land()
         self.assertLess(self.player.hp, self.player.max_hp)
 
-    def test_a_punch_cut_short_by_a_hit_hurts_nobody(self):
-        """(HP used to go down although the enemy had not hit.)"""
+    def test_a_punch_once_thrown_goes_on_through_a_hit(self):
+        """It takes the hit, but its punch is seen to the end (else hitting
+        it over and over cut every punch short: see
+        test_no_damage_from_a_punch_that_was_never_seen)."""
         self.thrown_punch()
+        hp = self.enemy.hp
         self.enemy.take_damage(1, self.player.feet.center)
-        self.assertEqual(self.enemy.action["name"], "hurt")
-        for _ in range(60):
-            self.enemy.update_action()
-        self.assertEqual(self.player.hp, self.player.max_hp)
+        self.assertLess(self.enemy.hp, hp)
+        self.assertEqual(self.enemy.action["name"], "attack")
 
     def test_stepping_back_dodges_a_punch(self):
         self.thrown_punch()
@@ -821,6 +822,32 @@ class CombatTests(unittest.TestCase):
                 self.combat.update([self.enemy], [])
                 struck = struck or self.player.hp < hp
         self.assertTrue(struck)
+
+    def test_no_damage_from_a_punch_that_was_never_seen(self):
+        """Hit again and again, the NPC still hurts the player, but only with
+        punches drawn first: never on the frame a punch starts, and a punch
+        once thrown is not cut short by the hits (it is seen to the end)."""
+        self.enemy.position = [self.player.position[0] + 12, self.player.position[1]]
+        self.enemy.update()
+        self.enemy.facing = "Left"
+        self.enemy.combat_engaged = True
+        self.player.max_hp = self.player.hp = 10 ** 5
+        now, struck, shown = 1000, 0, 0
+        for frame in range(400):
+            now += 17
+            with patch("combat.pygame.time.get_ticks", return_value=now), \
+                    patch("character.pygame.time.get_ticks", return_value=now):
+                if frame % 12 == 0:
+                    self.enemy.take_damage(0.01)
+                    self.enemy.knockback = None
+                hp = self.player.hp
+                self.combat.update([self.enemy], [])
+                if self.player.hp < hp:
+                    struck += 1
+                    self.assertGreater(shown, 0, "hurt by a punch that was not drawn yet")
+                action = self.enemy.action
+                shown = shown + 1 if action is not None and action["name"] == "attack" else 0
+        self.assertGreater(struck, 1)
 
     def saiyan_enemy_next_to_player(self):
         enemy = SaiyanNPC(self.player.position[0] + 10, self.player.position[1], False, "goku", 0, [])
