@@ -397,7 +397,8 @@ class MapManager:
         # Walls stop the feet; the enemies' and online opponents' bodies
         # stop the player's body
         others = solid_bodies([*game_map.npcs, *self.opponents], self.character)
-        resolve_movement_collisions(self.character, game_map.collisions, others)
+        if not getattr(self.character, "scripted", False):
+            resolve_movement_collisions(self.character, game_map.collisions, others)
 
         # NPCs stand still while touching the player, so he can talk to them
         for sprite in game_map.group.sprites():

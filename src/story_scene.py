@@ -99,6 +99,42 @@ class Adventure:
         self.begun = None
         # A scene played on the map (story_cutscene.py), or None
         self.cutscene = None
+        # The screen turning black or white (a scene's "fade"): {colour,
+        # alpha, to, speed}, or None; it stays across steps until unfaded
+        self.fade = None
+
+    # ---- The screen fading (scenes) ------------------------------------------------------
+    def fade_to(self, colour, seconds):
+        """Towards colour (None: back to the world) in that many seconds."""
+        alpha = self.fade["alpha"] if self.fade else 0.0
+        if colour is None:
+            if self.fade is None:
+                return
+            colour, to = self.fade["colour"], 0.0
+        else:
+            to = 255.0
+        self.fade = {"colour": colour, "alpha": alpha, "to": to, "speed": 255.0 / max(0.05, seconds)}
+
+    def fade_done(self):
+        return self.fade is None or self.fade["alpha"] == self.fade["to"]
+
+    def draw_fade(self, screen):
+        """One frame of it, over the world."""
+        fade = self.fade
+        if fade is None:
+            return
+        step = fade["speed"] * timing.ticks() / timing.REFERENCE_FPS
+        if fade["alpha"] < fade["to"]:
+            fade["alpha"] = min(fade["to"], fade["alpha"] + step)
+        else:
+            fade["alpha"] = max(fade["to"], fade["alpha"] - step)
+        if fade["alpha"] <= 0 and fade["to"] == 0:
+            self.fade = None
+            return
+        cover = pygame.Surface(screen.get_size())
+        cover.fill(fade["colour"])
+        cover.set_alpha(round(fade["alpha"]))
+        screen.blit(cover, (0, 0))
 
     @property
     def size(self):
@@ -304,6 +340,7 @@ class Adventure:
             self.save()
             return
         progress.arc += 1
+        self.fade = None  # (a new story: the screen comes back)
         progress.step = progress.count = 0
         progress.hero = progress.form = progress.forms = None
         progress.hp = None
@@ -517,6 +554,15 @@ class Adventure:
         game_map = world.get_map()
         for fighter in list(game_map.npcs):
             world.remove(game_map, fighter)
+        if step.get("at"):
+            # Where the fight happens on the map (away from who watches)
+            world._place(game_map.spot(game_map.local_point(step["at"]), [], 4))
+        for who, point in step.get("watchers", ()):
+            # Who watches the fight from there (Frieza and King Cold, while
+            # their soldiers fight)
+            watcher = world._add_folk(game_map, who, game_map.local_point(point), {"who": who}, [])
+            if watcher is not None:
+                watcher.face(self.hero.feet.center)
         spots = game_map.around(self.hero.feet.midbottom, 110, len(step["foes"]), [self.hero.body])
         foes = []
         for (name, options), spot in zip(step["foes"], spots):

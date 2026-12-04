@@ -498,7 +498,8 @@ class StoryWorld(MapManager):
                     self.go(target, other)
                     break
         bodies = [*solid_bodies(game_map.npcs, self.character), *game_map.bodies]
-        resolve_movement_collisions(self.character, game_map.collisions, bodies)
+        if not self.character.scripted:
+            resolve_movement_collisions(self.character, game_map.collisions, bodies)
         for npc in game_map.npcs:
             npc.speed = 1
 
@@ -546,6 +547,7 @@ class StoryWorld(MapManager):
         self.combat.draw_charge(self.screen, to_screen)
         self.combat.draw_damage_numbers(self.screen, to_screen)
         self.adventure.draw_markers(self.screen, to_screen)
+        self.adventure.draw_fade(self.screen)
         group.center(self.character.rect.center)
         if self.transitioning:
             self.black_screen.set_alpha(int(self.transition_alpha))

@@ -50,6 +50,9 @@ class Character(pygame.sprite.Sprite):
     # A form kept for good (a story fight's "keep_form": Super Saiyan Goku
     # against 100% Frieza): it cannot revert, and burns no ki
     stays_super = False
+    # Moved by a story scene (flying over a cliff, into a ship): no wall
+    # stops it then
+    scripted = False
     # Time between two strikes: the same for the player and the NPCs
     ATTACK_COOLDOWN_MS = 400
 

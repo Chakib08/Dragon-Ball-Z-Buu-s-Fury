@@ -40,6 +40,7 @@
     "woman_long": {"name": "Anna", "sheet": "Graphics/assets/npc/generic-npcs.png", "x": 1520, "y": 192, "cell": 16, "columns": 6, "face": ["log2", 128, 767]},
     "namekian": {"name": "Namekian", "sheet": "Graphics/assets/npc/generic-npcs.png", "x": 1632, "y": 192, "cell": 16, "columns": 6, "face": ["log2", 384, 383]},
     "scientist": {"name": "Professor", "sheet": "Graphics/assets/npc/generic-npcs.png", "x": 288, "y": 352, "cell": 32, "columns": 10, "face": ["log2", 256, 575]},
+    "goku_yardrat": {"name": "Goku", "sheet": "Graphics/assets/npc/goku-family.png", "x": 176, "y": 32, "cell": 32, "columns": 14, "face": ["log2", 0, 63], "fly": [10, 11, 12, 13]},
     "king_kai": {"name": "King Kai", "face": ["log2", 0, 575]},
     "shenron": {"name": "Shenron", "face": ["log2", 128, 831]},
     "mecha_frieza": {"name": "Mecha Frieza", "face": ["log2", 256, 319]},

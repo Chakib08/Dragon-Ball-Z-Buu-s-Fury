@@ -75,10 +75,18 @@ class Folk(pygame.sprite.Sprite):
         self.image = self._image()
 
     def pose_frames(self, macro):
-        """A fighter's frames "<macro> 0..n" ([] for a person of npcs.json)."""
-        if self.animator is None:
+        """A fighter's frames "<macro> 0..n"; a person of npcs.json only has
+        "Fly <direction>" ones, if its sheet draws it flying ("fly": its
+        columns)."""
+        if self.animator is not None:
+            return self.animator.frames(macro)
+        words = macro.split()
+        if words[0] != "Fly" or not self.entry.get("fly"):
             return []
-        return self.animator.frames(macro)
+        row = ROWS.get(words[1] if len(words) > 1 else "Down", 0)
+        cell = self.entry["cell"]
+        return [_cut(self.entry["sheet"], (self.entry["x"] + column * cell, self.entry["y"] + row * 32, cell, 32))
+                for column in self.entry["fly"]]
 
     @property
     def done_playing(self):

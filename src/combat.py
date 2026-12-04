@@ -118,7 +118,7 @@ class CombatSystem:
         self._explode_knocked_out(npcs)
         # Nobody stays in a wall, however it got there
         for fighter in (self.player, *npcs):
-            if fighter.hp > 0:
+            if fighter.hp > 0 and not fighter.scripted:
                 free_from_walls(fighter, collisions, solid_bodies(self.fighters, fighter))
         self.damage_numbers.tick()
 

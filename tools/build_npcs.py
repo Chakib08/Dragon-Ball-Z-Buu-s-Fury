@@ -60,7 +60,11 @@ FOLK = {
     "woman_long": ("Anna", "generic-npcs", 1520, 192, 6, (2, 11)),
     "namekian": ("Namekian", "generic-npcs", 1632, 192, 6, (6, 5)),
     "scientist": ("Professor", "generic-npcs", 288, 352, 10, (4, 8), 32),
+    # Goku back from Yardrat, in its clothes (the Trunks arc)
+    "goku_yardrat": ("Goku", "goku-family", 176, 32, 14, (0, 0), 32),
 }
+# Columns of their flying frames (story scenes: they fly in and land)
+FLY_COLUMNS = {"goku_yardrat": [10, 11, 12, 13]}
 # Who only speaks (from far away, or through the sky)
 VOICES = {
     "king_kai": ("King Kai", (0, 8)), "shenron": ("Shenron", (2, 12)), "mecha_frieza": ("Mecha Frieza", (4, 4)),
@@ -116,6 +120,8 @@ def main():
         cell = entry[6] if len(entry) > 6 else 16
         folk[who] = {"name": name, "sheet": f"{SHEETS}/{sheet}.png", "x": x, "y": y, "cell": cell,
                      "columns": columns, "face": ["log2", face[0] * 64, 63 + face[1] * 64]}
+        if who in FLY_COLUMNS:
+            folk[who]["fly"] = FLY_COLUMNS[who]
     for who, (name, face) in VOICES.items():
         folk[who] = {"name": name, "face": ["log2", face[0] * 64, 63 + face[1] * 64]}
     for who, (name, *face) in BF_VOICES.items():

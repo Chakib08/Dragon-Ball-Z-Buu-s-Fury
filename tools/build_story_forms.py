@@ -340,10 +340,34 @@ def teen_trunks_transform():
     with open(path, encoding="utf-8") as file:
         base = json.load(file)
     sheet = pygame.image.load(os.path.join(ROOT, base["Image path"]))
-    base["Animations"] = [a for a in base["Animations"] if not a["AnimationName"].startswith("Transform ")]
+    base["Animations"] = [a for a in base["Animations"] if not a["AnimationName"].startswith(("Transform ", "Anger "))]
     for index, x in enumerate(TEEN_TRANSFORM):
         base["Animations"].append(cell_frame(sheet, f"Transform {index}", (x, 32, 32, 32)))
+    for index, x in enumerate(TEEN_ANGER):
+        base["Animations"].append(cell_frame(sheet, f"Anger {index}", (x, 32, 32, 32)))
     return base
+
+
+# Flying (Legacy of Goku 2 sheets): the column of the first of 4 frames,
+# rows Down (y 32), side (y 96, facing right) and Up (y 128); the same in
+# their Super Saiyan sheet
+FLY = {"goku_log2": 1472, "vegeta_log2": 1376, "gohan_teen": 1344, "piccolo": 1344, "trunks_future": 1408}
+FLY_ROWS = {"Down": 32, "Right": 96, "Left": 96, "Up": 128}
+# Teen Trunks on his knees, hitting the ground (over Gohan's body)
+TEEN_ANGER = [960, 992, 960, 992]
+
+
+def with_flight(name, file_name):
+    """Its "Fly <direction> 0..3" frames, added to (or renewed in) its config."""
+    path = os.path.join(ROOT, "Config", "characters", name, file_name)
+    with open(path, encoding="utf-8") as file:
+        config = json.load(file)
+    sheet = pygame.image.load(os.path.join(ROOT, config["Image path"]))
+    config["Animations"] = [a for a in config["Animations"] if not a["AnimationName"].startswith("Fly ")]
+    for direction, y in FLY_ROWS.items():
+        for index in range(4):
+            config["Animations"].append(cell_frame(sheet, f"Fly {direction} {index}", (FLY[name] + 32 * index, y, 32, 32)))
+    return config
 
 
 def write(name, file_name, data):
@@ -375,8 +399,12 @@ def main():
     write("frieza_mecha", "base.json", mecha)
     write("frieza_mecha", "specials.json", techniques({"base": poses}))
     write("king_cold", "base.json", king_cold(cold))
+    for name in FLY:
+        for file_name in ("base.json", "ssj.json"):
+            if os.path.exists(os.path.join(ROOT, "Config", "characters", name, file_name)):
+                write(name, file_name, with_flight(name, file_name))
     print("Wrote", ", ".join([*FORMS, "frieza_final", "krillin_namek", "trunks_teen (ssj, transform)", "frieza_mecha",
-                              "king_cold"]))
+                              "king_cold", *(f"{name} (fly)" for name in FLY)]))
 
 
 if __name__ == "__main__":

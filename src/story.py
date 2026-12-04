@@ -20,7 +20,8 @@ people one meets, are lists of the same steps. A step:
 and for a fight: foes [[name, {"hp", "dmg", "form"}]], allies, until (share
 of HP left at which the foe gives up), survive (seconds), music; finisher
 (the only technique that beats the first foe) and one_shot (it beats it in
-one hit).
+one hit); at (where on the map the fight happens) and watchers ([[who, at]]:
+who stands watching it).
 
 Each map is a town or the wild (story_world.zone): people live in towns,
 where nobody fights; enemies roam the wild. So quests send the player to
