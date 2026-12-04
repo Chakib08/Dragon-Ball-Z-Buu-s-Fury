@@ -453,8 +453,10 @@ class LobbyScreen:
     MAX_ROOMS_SHOWN = 5
 
     def __init__(self, net, screen_size, character, background=None, name=None, allies=(), arena=None,
-                 epic=None):
+                 epic=None, coop=False):
         self.net = net
+        # The story mode for 2 players (coop.py): only its rooms ("story")
+        self.coop = coop
         # An Epic Fight to play online (epic.Fight): the rooms this player
         # opens are for it (the host plays the heroes, the other player the boss)
         self.epic = epic
@@ -521,7 +523,8 @@ class LobbyScreen:
                 self.net.send({"t": "hello", "name": self.name, "character": self.character,
                                "allies": self.allies, "version": PROTOCOL_VERSION})
             elif kind == "rooms":
-                self.rooms = [room for room in message.get("rooms", []) if isinstance(room, dict)]
+                self.rooms = [room for room in message.get("rooms", []) if isinstance(room, dict)
+                              and (room.get("mode") == "story") == self.coop]
             elif kind == "waiting":
                 self.room_id = message.get("room")
                 self.notice = ""
@@ -535,7 +538,10 @@ class LobbyScreen:
     def create_room(self, mode="1v1"):
         """mode: "1v1", or "team" (each player with its allies)."""
         if self.net.connected and self.room_id is None:
-            if self.epic is not None:
+            if self.coop:
+                mode = "story"
+                self.net.send({"t": "create", "mode": mode, "map": "map"})
+            elif self.epic is not None:
                 # Both sides bring the fight's teams
                 mode = "team"
                 self.net.send({"t": "create", "mode": mode, "map": self.epic.arena, "epic": self.epic.id})
@@ -609,7 +615,7 @@ class LobbyScreen:
                 return "back"
             if event.key == pygame.K_c:
                 self.create_room("1v1")
-            elif event.key == pygame.K_t:
+            elif event.key == pygame.K_t and not self.coop:
                 self.create_room("team")
             elif event.key == pygame.K_r:
                 if self.net.status == "error":
@@ -668,6 +674,8 @@ class LobbyScreen:
             # Joining it: playing the boss's side
             return (f"Epic: {fight.title} - {room.get('host', '?')} plays the heroes, "
                     f"you play {display_name(fight.boss)}")
+        if room.get("mode") == "story":
+            return f"Story: {room.get('host', '?')} plays the hero, you play the partner"
         label = LobbyScreen._room_players(room)
         arena = room.get("map")
         if isinstance(arena, str) and arena != arenas.DEFAULT:
@@ -708,7 +716,7 @@ class LobbyScreen:
 
         line = self.font.get_linesize()
         y = panel.top + line * 0.5
-        title = self.title_font.render("ONLINE", True, self.ACCENT)
+        title = self.title_font.render("STORY - 2 PLAYERS" if self.coop else "ONLINE", True, self.ACCENT)
         screen.blit(title, title.get_rect(midtop=(panel.centerx, y)))
         y += title.get_height() + line * 0.4
 
@@ -750,8 +758,9 @@ class LobbyScreen:
             return
 
         if self.room_id is not None:
-            mode = "team match" if self.room_mode == "team" else "1v1"
-            text = self.font.render(f"Room {self.room_id} ({mode}): waiting for an opponent...", True, self.TEXT)
+            mode = {"team": "team match", "story": "story"}.get(self.room_mode, "1v1")
+            waiting_for = "a partner" if self.coop else "an opponent"
+            text = self.font.render(f"Room {self.room_id} ({mode}): waiting for {waiting_for}...", True, self.TEXT)
             screen.blit(text, text.get_rect(midtop=(panel.centerx, y + line)))
             rect = pygame.Rect(0, 0, panel.width / 2, button_height)
             rect.midtop = (panel.centerx, bottom_y)
@@ -780,10 +789,15 @@ class LobbyScreen:
         left = panel.left + line
         connected = self.net.connected
         colour = self.BUTTON if connected else self.BUTTON_ALT
-        self._button(screen, "create", pygame.Rect(left, bottom_y, quarter, button_height),
-                     "New 1v1" if connected else "-", colour)
-        self._button(screen, "create_team", pygame.Rect(left + quarter + line, bottom_y, quarter, button_height),
-                     "New team" if connected else "-", colour)
+        if self.coop:
+            # One kind of room: the host plays the story, the other the partner
+            self._button(screen, "create", pygame.Rect(left, bottom_y, quarter * 2 + line, button_height),
+                         "New story room" if connected else "-", colour)
+        else:
+            self._button(screen, "create", pygame.Rect(left, bottom_y, quarter, button_height),
+                         "New 1v1" if connected else "-", colour)
+            self._button(screen, "create_team", pygame.Rect(left + quarter + line, bottom_y, quarter,
+                                                            button_height), "New team" if connected else "-", colour)
         retry = self.net.status == "error"
         self._button(screen, "refresh", pygame.Rect(left + (quarter + line) * 2, bottom_y, quarter, button_height),
                      "Retry" if retry else "Refresh", self.BUTTON_ALT)

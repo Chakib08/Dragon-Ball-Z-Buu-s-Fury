@@ -1,7 +1,8 @@
 """The story mode's script and the player's progress in it.
 
 Config/story.json holds the arcs. Each has its hero (the player does not
-choose) and its quest: steps done one after the other. Side quests, given by
+choose), its partners (who the second player plays in the story mode for 2
+players, coop.py: the first who is not the hero) and its quest: steps done one after the other. Side quests, given by
 people one meets, are lists of the same steps. A step:
 
     do        "talk" (to who, on map), "go" (to map), "kill" (n of kind,

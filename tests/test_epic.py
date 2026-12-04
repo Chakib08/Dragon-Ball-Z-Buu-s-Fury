@@ -394,7 +394,7 @@ class EpicServerTests(unittest.TestCase):
         room = server.Room(1, object(), "1v1", "cell_games", "cell_games")
         self.assertEqual((room.epic, room.mode), ("cell_games", "team"))
         self.assertIsNone(server.Room(2, object(), "1v1", "map", "bad id!").epic)
-        self.assertEqual(server.PROTOCOL_VERSION, 4)
+        self.assertGreaterEqual(server.PROTOCOL_VERSION, 4)  # (4: the Epic Fights)
 
 
 if __name__ == "__main__":

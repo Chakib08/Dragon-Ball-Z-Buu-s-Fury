@@ -104,6 +104,23 @@ class LobbyServerTests(unittest.TestCase):
         guest.send({"t": "leave"})
         wait_for(host, "opponent_left")
 
+    def test_the_story_for_2_players_has_its_rooms_and_relays_the_hosts_world(self):
+        host = self.client("Ann", "gohan_teen")
+        guest = self.client("Bob", "vegeta")
+        host.send({"t": "create", "mode": "story", "map": "map"})
+        room = wait_for(host, "waiting")["room"]
+        rooms = wait_for(guest, "rooms", where=lambda message: message["rooms"])["rooms"]
+        self.assertEqual(rooms[0]["mode"], "story")
+        guest.send({"t": "join", "room": room})
+        host_start, guest_start = wait_for(host, "start"), wait_for(guest, "start")
+        self.assertEqual((host_start["slot"], host_start["mode"]), (0, "story"))
+        self.assertEqual((guest_start["slot"], guest_start["mode"]), (1, "story"))
+        # The host's story, as the partner sees it; the partner's hits back
+        host.send({"t": "world", "seq": 1, "map": "new_namek"})
+        self.assertEqual(wait_for(guest, "world")["map"], "new_namek")
+        guest.send({"t": "hit", "target": 7, "damage": 30})
+        self.assertEqual(wait_for(host, "hit")["target"], 7)
+
     def test_an_epic_fight_online(self):
         """A host opens an Epic Fight's room; whoever joins plays the boss,
         whatever both had picked."""

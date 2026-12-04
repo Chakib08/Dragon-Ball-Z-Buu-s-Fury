@@ -192,6 +192,15 @@ class Adventure:
         self.world.populate(game_map)
         self.entered(game_map)
         self.game.play_music(self.world.current_music)
+        if self.coop is not None:
+            self.coop.attach(self)  # the other player's fighter is there too
+
+    @property
+    def coop(self):
+        """The story mode for 2 players, played as its host (coop.CoopHost),
+        or None."""
+        coop = getattr(self.game, "coop", None)
+        return coop if getattr(coop, "role", None) == "host" else None
 
     def show_arc(self):
         arc = self.progress.arc_data
@@ -578,7 +587,14 @@ class Adventure:
             foes[0].finisher = step["finisher"]
             # "one_shot": that technique beats it in one hit
             foes[0].finisher_kills = bool(step.get("one_shot"))
-        allies = [world.add_ally(game_map, name, form) for name, form in step.get("allies", ())]
+        allies_wanted = list(step.get("allies", ()))
+        if self.coop is not None:
+            # The other player plays that one
+            replaced = self.coop.replaced_ally(step)
+            if replaced is not None:
+                del allies_wanted[replaced]
+            self.coop.revive()
+        allies = [world.add_ally(game_map, name, form) for name, form in allies_wanted]
         for ally in allies:
             # As in an Epic Fight: a little weaker, so they cannot win it alone
             epic.strengthen(ally, epic.ALLY_STRENGTH, health=False)
@@ -619,6 +635,8 @@ class Adventure:
         self.gain_xp(round(sum(40 + foe.max_hp / 8 for foe in fight.foes)))
         if fight.step.get("music"):
             self.game.play_music(self.world.current_music)
+        if self.coop is not None:
+            self.coop.revive()
         self.complete(fight.quest)
 
     def retry(self):
@@ -626,6 +644,8 @@ class Adventure:
         fight starts again)."""
         self.result = None
         self.build(self.world.current_map)
+        if self.coop is not None:
+            self.coop.revive()
         self.game.release_input()
         self.check_place()
 
@@ -764,7 +784,8 @@ class Adventure:
         pygame.draw.polygon(screen, GOLD, [tip, *wing])
         pygame.draw.polygon(screen, (60, 40, 0), [tip, *wing], 2)
 
-    def draw_hud(self, screen):
+    def hud_lines(self):
+        """(The objectives shown at the top, a hint under them.)"""
         lines = [story.step_text(step, count) for _, step, count in self.progress.steps()]
         hint = None
         if self.fight is not None:
@@ -778,6 +799,10 @@ class Adventure:
                 place = story_world.map_name(goal)
                 far = story_world.route(self.world.current_map, goal) is None
                 hint = f"Fly to {self.region_name(goal)} (Tab: map)" if far else f"Go to: {place}"
+        return lines, hint
+
+    def draw_hud(self, screen):
+        lines, hint = self.hud_lines()
         self.tracker.draw(screen, lines[:3], hint)
         hud = self.world.combat.hud
         self.pocket.draw(screen, self.progress, hud.ally_panel_top() + 24 * len(self.world.combat.allies) + 4)
@@ -810,7 +835,10 @@ _fonts = {}
 
 
 def cached_font(size):
-    """Fonts are slow to make (each frame was too slow on a phone)."""
+    """Fonts are slow to make (each frame was too slow on a phone). Kept
+    until pygame quits (a font of before would crash it once started again)."""
+    if not _fonts:
+        pygame.register_quit(_fonts.clear)
     if size not in _fonts:
         _fonts[size] = pygame.font.Font(None, size)
     return _fonts[size]

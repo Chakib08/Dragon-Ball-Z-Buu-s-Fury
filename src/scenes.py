@@ -75,6 +75,8 @@ class MenuScene(Scene):
         if game.menu.isPlaying:
             if game.menu.story:
                 game.start_adventure()
+            elif game.menu.story_coop:
+                game.open_coop_lobby()
             elif game.menu.online:
                 game.open_lobby()
             else:
@@ -202,7 +204,10 @@ class LobbyScene(Scene):
         if action == "back":
             game.back_to_menu()
         elif isinstance(action, dict):
-            game.start_match(action)
+            if game.lobby.coop:
+                game.start_coop(action)
+            else:
+                game.start_match(action)
         else:
             game.lobby.draw(game.screen)
 
@@ -263,11 +268,43 @@ class AdventureScene(Scene):
         return play.choice is None and play.adventure is not None and not play.adventure.busy
 
     def frame(self, events, paused):
+        coop = self.game.coop
+        if coop is not None:
+            # The story mode for 2 players, as its host: the other player's
+            # fighter and hits, and the story as it sees it
+            coop.handle_messages(self.game.net.poll())
+            paused = False  # (it never pauses: the other player keeps playing)
         if self.play.frame(events, paused) == "menu":
             self.game.back_to_menu()
+            return
+        if coop is not None:
+            coop.after_frame()
 
     def resize(self, size):
         self.play.resize(size)
 
 
-SCENES = (MenuScene, StoryScene, LobbyScene, OnlineScene, AdventureScene)
+class CoopScene(Scene):
+    """The story mode for 2 players, as the partner (coop.CoopGuest): the
+    host's story, played beside its hero."""
+
+    name = "coop"
+    in_fight = True
+
+    def gamepad_presses(self):
+        return FIGHT_KEYS, self.game.gamepad.pressed
+
+    def escape_opens_prompt(self):
+        return True
+
+    def frame(self, events, paused):
+        game = self.game
+        coop = game.coop
+        coop.handle_messages(game.net.poll())
+        coop.frame(events)
+        coop.after_frame()
+        if coop.finished:
+            game.back_to_menu()
+
+
+SCENES = (MenuScene, StoryScene, LobbyScene, OnlineScene, AdventureScene, CoopScene)

@@ -69,6 +69,9 @@ class CombatSystem:
         # player or one of his allies releases one (online play shows it to
         # the opponent)
         self.on_technique = None
+        # The story mode for 2 players: everyone's techniques are told (the
+        # enemies' too), not only the heroes'
+        self.share_techniques = False
         # A technique being charged (button held), see start_special
         self.charge = None
         # The energy NPCs are gathering (see _start_npc_charge)
@@ -83,7 +86,7 @@ class CombatSystem:
         self.hud = CombatHud(self)
         self.damage_numbers = DamageNumbers()
 
-    def update(self, npcs, collisions, player_attacking=False, opponents=()):
+    def update(self, npcs, collisions, player_attacking=False, opponents=(), partners=()):
         """One frame of combat. npcs are fought by their brains (npc_ai.py):
         enemies fight the player and his allies, allies (team HEROES) fight
         the enemies. opponents (online players) are only targets for the
@@ -97,9 +100,11 @@ class CombatSystem:
         # What the player, and his allies' and his techniques, can hit
         self.targets = [*enemies, *opponents]
         self.collisions = collisions
-        self.heroes = [self.player, *allies]
+        # partners: the other player of the story mode for 2 players (its own
+        # game moves it): on the heroes' side, the enemies go for it too
+        self.heroes = [self.player, *allies, *partners]
         # Everyone on the field: their bodies block each other
-        self.fighters = [self.player, *npcs, *opponents]
+        self.fighters = [self.player, *npcs, *opponents, *partners]
         self._update_charge()
         self._update_npc_charges(now)
         self._update_auras()
@@ -528,12 +533,14 @@ class CombatSystem:
         target.hit_by = technique_id
         before = target.hp
         try:
-            target.take_damage(damage, source, push)
+            dealt = target.take_damage(damage, source, push)
         finally:
             target.hit_by = None
         if attacker is self.player:
-            # Red digits for the player's own hits only (never an ally's)
-            self.damage_numbers.add(target, before - target.hp)
+            # Red digits for the player's own hits only (never an ally's);
+            # on another game's fighter (the story for 2 players), what was sent
+            lost = (dealt or 0) if getattr(target, "remote_damage", False) else before - target.hp
+            self.damage_numbers.add(target, lost)
 
     def _release(self, technique, direction, power=None):
         """The player's pose reached its firing frame (see _release_by)."""
@@ -559,7 +566,7 @@ class CombatSystem:
             effect.team = user.team
             self.technique_sound(user, technique)
             self.add_effect(effect)
-            if self.on_technique is not None and user.team == HEROES:
+            if self.on_technique is not None and (user.team == HEROES or self.share_techniques):
                 self.on_technique(user, technique.id, direction, effect_origin(effect, user, direction), power)
         return effect
 

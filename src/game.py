@@ -129,6 +129,8 @@ class Game:
         self.net = NetClient()
         self.lobby = None
         self.match = None
+        # The story mode for 2 players (coop.py): its host's or partner's side
+        self.coop = None
 
         self.music = None
         self.character = None
@@ -437,6 +439,27 @@ class Game:
         sfx.play("powerup")
         return True
 
+    def open_coop_lobby(self):
+        """The story mode for 2 players: its rooms on the lobby server."""
+        self.menu.isPlaying = False
+        self.menu.story_coop = False
+        self.lobby = LobbyScreen(self.net, self.resolution, self.menu.selected_character, self.menu.menu_image,
+                                 name=self.menu.player_name, coop=True)
+        self.scene = "lobby"
+
+    def start_coop(self, start):
+        """Two players met in a story room: its host plays the story (its
+        saved game, or a new one), the other one the hero's partner."""
+        from coop import CoopGuest, CoopHost
+        self.release_input()
+        if start.get("slot") == 1:
+            self.coop = CoopGuest(self, self.net, start)
+            self.scene = "coop"
+        else:
+            self.coop = CoopHost(self, self.net, start)
+            self.scene = "adventure"
+            self.scenes["adventure"].play.open()
+
     def open_lobby(self):
         self.menu.isPlaying = False
         self.menu.online = False
@@ -488,6 +511,7 @@ class Game:
         self.net.close()
         self.lobby = None
         self.match = None
+        self.coop = None
         self.menu.isPlaying = False
         self.menu.online = False
         self.menu.state = State.START
@@ -570,7 +594,7 @@ class Game:
             self.isRunning = False
         if self.quit_prompt.to_menu:
             self.quit_prompt.to_menu = False
-            if self.scene == "online":
+            if self.scene == "online" or self.coop is not None:
                 self.net.send({"t": "leave"})
             self.back_to_menu()
             events = []

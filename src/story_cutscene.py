@@ -71,8 +71,9 @@ COLOURS = {"black": (0, 0, 0), "white": (255, 255, 255)}
 
 
 def fly_frames(actor, direction):
-    """Its flying frames that way, else (it floats) standing."""
-    return actor.pose_frames(f"Fly {direction}") or [actor.image]
+    """(Its flying frames that way, else (it floats) standing; their name.)"""
+    frames = actor.pose_frames(f"Fly {direction}")
+    return (frames, f"Fly {direction}") if frames else ([actor.image], None)
 
 
 class Cutscene:
@@ -181,19 +182,19 @@ class Cutscene:
                 if frames:
                     self.current, self.left = ("hero_pose", frames), seconds
             elif actor is not None:
-                actor.play(actor.pose_frames(args[1]), POSE_TICKS, loop=True)
+                actor.play(actor.pose_frames(args[1]), POSE_TICKS, loop=True, macro=args[1])
                 self.current, self.left = ("pose", actor), seconds
         elif kind == "transform":
             actor = self._actor(args[0])
             if actor is not None:
                 sfx.play("powerup")
-                actor.play(actor.pose_frames("Transform"), TRANSFORM_TICKS)
+                actor.play(actor.pose_frames("Transform"), TRANSFORM_TICKS, macro="Transform")
                 self.current = ("transform", args)
         elif kind == "lift":
             actor = self._actor(args[0])
             if actor is not None:
-                frames = actor.pose_frames(f"Hurt {actor.facing}") or actor.pose_frames("Hurt Down")
-                actor.play(frames[:1], POSE_TICKS)
+                macro = f"Hurt {actor.facing}" if actor.pose_frames(f"Hurt {actor.facing}") else "Hurt Down"
+                actor.play(actor.pose_frames(macro)[:1], POSE_TICKS, macro=macro)
                 seconds = float(args[2]) if len(args) > 2 else 1.0
                 self.current = ("lift", (actor, float(args[1]) / max(0.01, seconds)))
                 self.left = seconds
@@ -204,8 +205,9 @@ class Cutscene:
         elif kind == "fall":
             actor = self._actor(args[0])
             if actor is not None:
-                frames = actor.pose_frames("Faint") or actor.pose_frames(f"Hurt {actor.facing}")
-                actor.play(frames, POSE_TICKS * 2)
+                macro = "Faint" if actor.pose_frames("Faint") else f"Hurt {actor.facing}"
+                frames = actor.pose_frames(macro)
+                actor.play(frames, POSE_TICKS * 2, macro=macro)
                 self.current, self.left = ("wait", None), POSE_TICKS * 2 * len(frames) / timing.REFERENCE_FPS
         elif kind == "rise":
             self._hero_rises()
@@ -274,8 +276,8 @@ class Cutscene:
                 if target is hero:
                     hero.start_action("hurt", f"Hurt {hero.facing}", POSE_CLOCK_SPEED)
                 else:
-                    frames = target.pose_frames(f"Hurt {target.facing}") or target.pose_frames("Hurt Down")
-                    target.play(frames[:1], POSE_TICKS)
+                    macro = f"Hurt {target.facing}" if target.pose_frames(f"Hurt {target.facing}") else "Hurt Down"
+                    target.play(target.pose_frames(macro)[:1], POSE_TICKS, macro=macro)
                 self.current, self.left = ("wait", None), FLASH_SECONDS
                 return False
         elif kind == "lift":
@@ -360,13 +362,15 @@ class Cutscene:
         goal = actor.rect.midbottom
         actor.rect.midbottom = (goal[0], goal[1] - FLY_HEIGHT)
         actor.position = [float(actor.rect.x), float(actor.rect.y)]
-        actor.play(fly_frames(actor, "Down"), POSE_TICKS, loop=True)
+        frames, macro = fly_frames(actor, "Down")
+        actor.play(frames, POSE_TICKS, loop=True, macro=macro)
         actor.update()
         self.current = ("fly_actor", (actor, goal, False, True))
 
     def _fly(self, actor, offset, direction, remove=False):
         feet = actor.rect.midbottom
-        actor.play(fly_frames(actor, direction), POSE_TICKS, loop=True)
+        frames, macro = fly_frames(actor, direction)
+        actor.play(frames, POSE_TICKS, loop=True, macro=macro)
         self.current = ("fly_actor", (actor, (feet[0] + offset[0], feet[1] + offset[1]), remove, False))
 
     def _place_hero(self, feet):
@@ -413,10 +417,12 @@ class Cutscene:
                 hero.face_idle()
         else:
             attacker.face(target.feet.center)
-            frames = attacker.pose_frames(f"{pose} {attacker.facing}")
-            if kind == "blast":
-                frames = frames or attacker.pose_frames(f"Attack {attacker.facing}")[:3]
-            attacker.play(frames[:6] if kind == "strike" else frames, POSE_TICKS)
+            macro = f"{pose} {attacker.facing}"
+            frames = attacker.pose_frames(macro)
+            if kind == "blast" and not frames:
+                macro = f"Attack {attacker.facing}"
+                frames = attacker.pose_frames(macro)[:3]
+            attacker.play(frames[:6] if kind == "strike" else frames, POSE_TICKS, macro=macro)
         if kind == "blast":
             sfx.play("laser")
         self.current = (kind, (attacker, target_name))

@@ -67,12 +67,33 @@ class Folk(pygame.sprite.Sprite):
         # A scene's actor: frames it plays instead of standing (see play)
         self.playing = None
 
-    def play(self, frames, ticks_per_frame=8, loop=False):
+    def play(self, frames, ticks_per_frame=8, loop=False, macro=None):
         """Show these frames (a scene's pose: hurt, transforming...), once
-        then the last one stays, or over and over. None: stand again."""
-        self.playing = {"frames": list(frames), "ticks": ticks_per_frame, "loop": loop, "clock": 0.0} \
-            if frames else None
+        then the last one stays, or over and over. None: stand again.
+        macro: their name (pose_frames), told to the other player of the
+        story mode for 2 players (see snapshot)."""
+        self.playing = {"frames": list(frames), "ticks": ticks_per_frame, "loop": loop, "clock": 0.0,
+                        "macro": macro} if frames else None
         self.image = self._image()
+
+    def frame_index(self):
+        playing = self.playing
+        if not playing:
+            return 0
+        index = int(playing["clock"] // playing["ticks"])
+        count = len(playing["frames"])
+        return index % count if playing["loop"] else min(index, count - 1)
+
+    def snapshot(self):
+        """What the other player of the story mode for 2 players needs to
+        draw this person (src/coop.py)."""
+        state = {"who": self.who, "x": self.rect.midbottom[0], "y": self.rect.midbottom[1],
+                 "facing": self.facing}
+        if self.info.get("form"):
+            state["form"] = self.info["form"]
+        if self.playing and self.playing.get("macro"):
+            state["macro"], state["i"] = self.playing["macro"], self.frame_index()
+        return state
 
     def pose_frames(self, macro):
         """A fighter's frames "<macro> 0..n"; a person of npcs.json only has

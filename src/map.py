@@ -418,9 +418,10 @@ class MapManager:
         game_map = self.get_map()
         game_map.group.update()
         self.check_collisions()
-        for opponent in self.opponents:
+        partners = getattr(self, "partners", ())
+        for opponent in (*self.opponents, *partners):
             opponent.follow_snapshot()
-        self.combat.update(game_map.npcs, game_map.collisions, player_attacking, self.opponents)
+        self.combat.update(game_map.npcs, game_map.collisions, player_attacking, self.opponents, partners)
         # Technique effects are sprites: zoomed and drawn with the characters
         for effect in self.combat.new_effects:
             # An aura goes with the characters, behind its fighter

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Lobby server for online 1v1 matches.
+"""Lobby server for online 1v1 matches (and the story mode for 2 players:
+a "story" room's host plays the story, the other player its hero's partner).
 
 Players connect over TCP and exchange JSON messages, one per line. In the
 lobby they see the rooms waiting for an opponent, create one or join one.
@@ -25,7 +26,7 @@ Client -> server
                                         a game of another version gets an
                                         error and may not create or join
     {"t": "list"}                       ask for the room list
-    {"t": "create", "mode": "1v1" | "team", "map": str, "epic": str}
+    {"t": "create", "mode": "1v1" | "team" | "story", "map": str, "epic": str}
                                         open a room and wait in it, on that
                                         arena (in a team match each player
                                         brings its allies); "epic": an Epic
@@ -34,6 +35,9 @@ Client -> server
     {"t": "join", "room": int}          join a waiting room
     {"t": "leave"}                      leave the room (cancel or quit a match)
     {"t": "state" | "hit" | "tech" | "ko", ...}   relayed to the opponent
+    {"t": "world", ...}                 the story mode for 2 players: the host's
+                                        story as the other player sees it
+                                        (src/coop.py), relayed
 
 Client -> server, UDP (the token of its "start" message in "tok")
     {"t": "udp_hello", "tok": str}      answered by {"t": "udp_ok"}
@@ -62,14 +66,15 @@ import time
 
 # The server's own version: the game's it ships with (src/version.py; a
 # test keeps them in step). The release page has this file for each version
-SERVER_VERSION = "1.0.8"
+SERVER_VERSION = "1.0.13"
 # 2: names, team matches (allies in the states, hits for any fighter)
 # 3: the room's arena ("map")
 # 4: Epic Fights ("epic": the fight a room is for)
-PROTOCOL_VERSION = 4
+# 5: the story mode for 2 players ("story" rooms, "world" messages)
+PROTOCOL_VERSION = 5
 DEFAULT_PORT = 5050
 # Messages forwarded as they are from one player of a match to the other
-RELAYED = {"state", "hit", "tech", "ko"}
+RELAYED = {"state", "hit", "tech", "ko", "world"}
 MAX_LINE = 64 * 1024
 # A client that stops reading (frozen app, dead link not noticed yet) while
 # its opponent keeps playing: past this much unsent data it is dropped,
@@ -77,7 +82,7 @@ MAX_LINE = 64 * 1024
 MAX_PENDING_BYTES = 256 * 1024
 NAME_LENGTH = 24
 MAX_ALLIES = 3
-MODES = ("1v1", "team")
+MODES = ("1v1", "team", "story")
 # A game sends about 30 states a second plus a few hits and techniques: a
 # client sending far more is flooding, and what it sends over this pace
 # (with room for bursts) is dropped

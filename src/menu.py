@@ -47,6 +47,8 @@ class Menu:
     # while the entry is highlighted
     MAIN_ITEMS = (
         ("story", "Story Mode", "From Namek to Kid Buu: explore the world, talk, quest and fight"),
+        ("story2", "Story Mode - 2 Players", "The story with a friend, online: one plays the hero, the other his "
+                                             "partner (Vegeta beside Gohan...)"),
         ("epic", "Epic Fights", "The story's great battles: Cell Games, Kid Buu... alone or online"),
         ("arcade", "Arcade Mode", "Pick your team and fight: from 1v1 up to 4v4"),
         ("online", "Online Mode", "1v1 against another player on a lobby server"),
@@ -98,8 +100,9 @@ class Menu:
         self._went_back = False  # this frame (the menu's sounds)
         # The Epic Fight chosen (epic.Fight), and whether to play it online
         self.epic = None
-        # Story Mode was chosen (see scenes.MenuScene)
+        # Story Mode was chosen (see scenes.MenuScene); for 2 players
         self.story = False
+        self.story_coop = False
         self.epic_online = False
         self.epic_focus = 0
         self.epic_rows = {}
@@ -294,6 +297,14 @@ class Menu:
             else:
                 # Its sheets or maps are not installed: say so
                 self.notice_until = pygame.time.get_ticks() + self.NOTICE_MS
+        elif item == "story2":
+            if story.playable():
+                self.online = False
+                self.epic = None
+                self.story_coop = True
+                self.isPlaying = True
+            else:
+                self.notice_until = pygame.time.get_ticks() + self.NOTICE_MS
         elif item == "credits":
             self.state = State.CREDITS
         elif item == "epic":
@@ -363,7 +374,9 @@ class Menu:
         self.main_left = int(width * 0.06)
         title_font = pygame.font.Font(None, max(36, int(height * 0.085)))
         subtitle_font = pygame.font.Font(None, max(44, int(height * 0.12)))
-        item_font = pygame.font.Font(None, max(30, int(height * 0.07)))
+        # Each entry's row: the more entries, the smaller their letters
+        step = int(height * min(0.095, 0.5 / len(self.MAIN_ITEMS)))
+        item_font = pygame.font.Font(None, max(26, int(min(height * 0.07, step * 0.8))))
         self.description_font = pygame.font.Font(None, max(20, int(height * 0.04)))
         small_font = pygame.font.Font(None, max(20, int(height * 0.036)))
 
@@ -372,7 +385,6 @@ class Menu:
         self.title_top = int(height * 0.07)
         items_top = self.title_top + self.title_label.get_height() + self.subtitle_label.get_height() \
             + int(height * 0.07)
-        step = int(height * min(0.095, 0.5 / len(self.MAIN_ITEMS)))
         self.item_labels = {}
         self.item_rects = {}
         for index, (item, label, _) in enumerate(self.MAIN_ITEMS):
@@ -384,7 +396,7 @@ class Menu:
             # The whole row can be tapped, not just the letters
             self.item_rects[item] = pygame.Rect(self.main_left - 14, items_top + index * step - 6,
                                                 max(text.get_width() + 60, int(width * 0.3)),
-                                                text.get_height() + 12)
+                                                min(text.get_height() + 12, step))
         self.description_top = items_top + len(self.MAIN_ITEMS) * step + int(height * 0.01)
         self.developer_label = self._outlined(small_font, DEVELOPER, (230, 230, 235))
         self.notice_fonts = (pygame.font.Font(None, max(30, int(height * 0.07))), self.description_font)

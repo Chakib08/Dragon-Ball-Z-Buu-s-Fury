@@ -448,7 +448,7 @@ class TouchControlsTests(unittest.TestCase):
     def test_main_menu_has_the_modes_in_order(self):
         menu, _ = self.main_menu()
         self.assertEqual([item for item, _, _ in Menu.MAIN_ITEMS],
-                         ["story", "epic", "arcade", "online", "options", "credits"])
+                         ["story", "story2", "epic", "arcade", "online", "options", "credits"])
         self.assertEqual(Menu.MAIN_ITEMS[menu.selected_item][0], "arcade")  # highlighted at first
         rects = [menu.item_rects[item] for item, _, _ in Menu.MAIN_ITEMS]
         for index, rect in enumerate(rects):
@@ -460,7 +460,7 @@ class TouchControlsTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         menu, run = self.main_menu()
-        run([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP)] * 2)
+        run([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP)] * 3)
         self.assertEqual(Menu.MAIN_ITEMS[menu.selected_item][0], "story")
         run([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN)])
         self.assertTrue(menu.notice_shown)
