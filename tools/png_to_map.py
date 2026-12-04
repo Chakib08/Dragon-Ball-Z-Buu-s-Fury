@@ -205,6 +205,35 @@ def blocked_pixels(picture, mask=None, block_colours=(), walkable_colours=(), wa
     return is_blocked
 
 
+def without_specks(grid, hard, min_island):
+    """grid without its blocked islands under min_island cells (a tree's top
+    on a thin trunk, a pebble, a speck of a colour): those found by their
+    colour only, away from the map's edges. hard: the cells blocked by the
+    areas given (always kept)."""
+    rows, columns = len(grid), len(grid[0]) if grid else 0
+    seen = [[False] * columns for _ in range(rows)]
+    result = [list(line) for line in grid]
+    for row in range(rows):
+        for column in range(columns):
+            if not grid[row][column] or seen[row][column]:
+                continue
+            island, stack, keep = [], [(row, column)], False
+            seen[row][column] = True
+            while stack:
+                r, c = stack.pop()
+                island.append((r, c))
+                if hard[r][c] or r in (0, rows - 1) or c in (0, columns - 1):
+                    keep = True
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < columns and grid[nr][nc] and not seen[nr][nc]:
+                        seen[nr][nc] = True
+                        stack.append((nr, nc))
+            if not keep and len(island) < min_island:
+                for r, c in island:
+                    result[r][c] = False
+    return result
+
+
 def blocked_grid(size, is_blocked, cell, threshold):
     columns, rows = size[0] // cell, size[1] // cell
     step = max(1, cell // 4)
@@ -318,7 +347,7 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
             block_colours=(), walkable_colours=(), water=False, tolerance=24, spawn=None,
             preview=None, force=False, crop=None, walk_areas=(), thumbnail=None, thumbnail_size=(240, 160),
             block_areas=(), free_areas=(), patrol_centre=None, drop_seams=False,
-            fill=None):
+            fill=None, min_island=0):
     """Write <out_dir>/<name>.tmx, .tsx and _tiles.png; returns a summary."""
     if not name.replace("_", "").replace("-", "").isalnum():
         raise ValueError(f"{name!r}: use letters, digits, - and _ for the map's name")
@@ -365,6 +394,9 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
     is_blocked = blocked_pixels(picture, mask, block_colours, walkable_colours, water, tolerance, walk_areas,
                                 block_areas, free_areas)
     blocked = blocked_grid(size, is_blocked, cell, threshold)
+    if min_island:
+        by_areas = blocked_pixels(picture, None, (), (), False, tolerance, walk_areas, block_areas, ())
+        blocked = without_specks(blocked, blocked_grid(size, by_areas, cell, threshold), min_island)
     collisions = merge_cells(blocked, size[0] // cell, size[1] // cell, cell)
     border = [(-16, -16, size[0] + 32, 16), (-16, size[1], size[0] + 32, 16),
               (-16, 0, 16, size[1]), (size[0], 0, 16, size[1])]

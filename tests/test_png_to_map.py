@@ -84,6 +84,21 @@ class PngToMapTests(unittest.TestCase):
         self.assertFalse(blocked_at(tmx, 168, 112))
         self.assertFalse(blocked_at(tmx, 60, 60))
 
+    def test_specks_of_a_colour_are_dropped_but_not_what_is_given(self):
+        picture = pygame.image.load(self.picture)
+        picture.fill(ROCK, (40, 40, 8, 8))      # a pebble (a tree's top on its trunk)
+        picture.fill(ROCK, (220, 150, 48, 48))  # a big rock
+        pygame.image.save(picture, self.picture)
+        _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=7)
+        self.assertFalse(blocked_at(tmx, 44, 44))
+        self.assertTrue(blocked_at(tmx, 240, 170))
+        # A small area given by hand stays blocked (the foot of a pole)
+        _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=7, block_areas=[(80, 80, 88, 88)])
+        self.assertTrue(blocked_at(tmx, 84, 84))
+        # Without min_island, every speck stays
+        _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE])
+        self.assertTrue(blocked_at(tmx, 44, 44))
+
     def test_bad_inputs_are_refused(self):
         with self.assertRaises(ValueError):
             png_to_map.convert(self.picture, "../escape", out_dir=self.folder)

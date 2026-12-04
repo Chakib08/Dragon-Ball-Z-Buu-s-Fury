@@ -24,6 +24,11 @@ PICTURES = os.path.join(ROOT, "Graphics", "assets", "maps")
 OUT = os.path.join(ROOT, "Graphics", "assets", "arenas")
 # The rippers' mint background, in its shades: never walkable
 MINT = [(71, 255, 187), (52, 188, 136), (46, 165, 121)]
+# Blocked islands found by colour under this many 8 px cells are dropped
+# (a tree's top on a thin trunk, pebbles, flowers); "min_island" per map
+MIN_ISLAND = 7
+# Raised when walls are found differently: every map is built again
+BUILD_VERSION = 2
 
 
 def arenas():
@@ -41,7 +46,9 @@ def build(arena, force=False):
     if not os.path.exists(picture):
         return "missing"
     target = os.path.join(OUT, f"{arena['id']}.tmx")
-    if os.path.exists(target) and not force:
+    stamp_path = os.path.join(OUT, f"{arena['id']}.stamp")
+    stamp = _stamp(arena)
+    if os.path.exists(target) and not force and _read(stamp_path) == stamp:
         return "kept"
     png_to_map.convert(
         picture, arena["id"], out_dir=OUT, force=True,
@@ -58,9 +65,27 @@ def build(arena, force=False):
         drop_seams=bool(arena.get("seams")),
         water=bool(arena.get("water")),
         fill=(arena["fill"]["from"], arena["fill"]["to"]) if arena.get("fill") else None,
+        # Specks found by their colour: a map of ground colours drops them
+        min_island=arena.get("min_island", MIN_ISLAND if arena.get("ground") else 0),
         thumbnail=os.path.join(OUT, f"{arena['id']}_thumb.png"),
     )
+    with open(stamp_path, "w", encoding="utf-8") as file:
+        file.write(stamp)
     return "built"
+
+
+def _stamp(arena):
+    """What the map was built from: built again when it changes (its entry,
+    or how walls are found: BUILD_VERSION)."""
+    return json.dumps({"version": BUILD_VERSION, "arena": arena}, sort_keys=True)
+
+
+def _read(path):
+    try:
+        with open(path, encoding="utf-8") as file:
+            return file.read()
+    except OSError:
+        return None
 
 
 def _spawn(arena, key="spawn"):
@@ -76,10 +101,11 @@ def _spawn(arena, key="spawn"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--force", action="store_true", help="build every arena again")
+    parser.add_argument("names", nargs="*", help="only these maps")
     args = parser.parse_args()
     results = {}
     for arena in arenas():
-        if arena.get("builtin"):
+        if arena.get("builtin") or (args.names and arena["id"] not in args.names):
             continue
         try:
             results[arena["id"]] = build(arena, args.force)

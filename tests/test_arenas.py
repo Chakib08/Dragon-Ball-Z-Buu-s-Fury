@@ -125,6 +125,26 @@ class ConfigTests(unittest.TestCase):
                 if entry["source"].startswith("log2-"):
                     self.assertEqual(path, f"maps/log2/{entry['source'][5:]}.png")
 
+    def test_a_map_is_built_again_when_its_entry_changes(self):
+        """setup.sh keeps the maps already built: unless how they are made
+        changed (better walls reach everyone who sets up again)."""
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import build_arenas
+        entry = dict(next(e for e in self.entries if e["id"] == "cell_games"))
+        folder = tempfile.mkdtemp()
+        calls = []
+        with patch.object(build_arenas, "OUT", folder), \
+                patch.object(build_arenas.png_to_map, "convert", side_effect=lambda *a, **k: calls.append(k)), \
+                patch.object(build_arenas.os.path, "exists", return_value=True):
+            self.assertEqual(build_arenas.build(entry), "built")
+            self.assertEqual(build_arenas.build(entry), "kept")
+            entry["blocked"] = [[0, 0, 8, 8]]
+            self.assertEqual(build_arenas.build(entry), "built")
+            with patch.object(build_arenas, "BUILD_VERSION", build_arenas.BUILD_VERSION + 1):
+                self.assertEqual(build_arenas.build(entry), "built")
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(calls[0]["min_island"], 3)  # (its own: keeps the small ledges)
+
     def test_no_arena_twice(self):
         ids = [entry["id"] for entry in self.entries]
         self.assertEqual(len(ids), len(set(ids)))
