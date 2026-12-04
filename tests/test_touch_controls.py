@@ -39,6 +39,25 @@ class TouchControlsTests(unittest.TestCase):
             event_type, finger_id=finger_id, x=position[0] / 1200, y=position[1] / 1000
         )
 
+    def test_disabled_buttons_are_drawn_gray_without_transform_grayscale(self):
+        # The Android app runs pygame 2.1.0, which has no transform.grayscale
+        # (a story starts in a town: its buttons are grayed at once)
+        from touch_controls import grayscale
+        saved = pygame.transform.__dict__.pop("grayscale", None)
+        try:
+            self.controls.disabled = frozenset({"attack", "special", "transform", "block"})
+            self.controls.draw(pygame.Surface((1200, 1000)))
+            surface = pygame.Surface((4, 4), pygame.SRCALPHA)
+            surface.fill((200, 40, 40, 255))
+            surface.set_at((0, 0), (0, 0, 0, 0))
+            gray = grayscale(surface)
+        finally:
+            if saved is not None:
+                pygame.transform.grayscale = saved
+        r, g, b, a = gray.get_at((1, 1))
+        self.assertTrue(r == g == b and a == 255)
+        self.assertEqual(gray.get_at((0, 0)).a, 0)
+
     def test_stick_moves_in_any_direction_and_recentres_on_release(self):
         cx, cy = self.controls.stick_center
         r = self.controls.stick_radius

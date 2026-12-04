@@ -6,6 +6,25 @@ import pygame
 from utils.config import Config
 
 
+def grayscale(surface):
+    """A gray copy of surface (its alpha kept). pygame.transform.grayscale
+    only came with pygame 2.1.4: the Android app runs pygame 2.1.0."""
+    if hasattr(pygame.transform, "grayscale"):
+        return pygame.transform.grayscale(surface)
+    gray = surface.copy()
+    gray.lock()
+    try:
+        for y in range(gray.get_height()):
+            for x in range(gray.get_width()):
+                r, g, b, a = gray.get_at((x, y))
+                if a:
+                    level = (r * 299 + g * 587 + b * 114) // 1000
+                    gray.set_at((x, y), (level, level, level, a))
+    finally:
+        gray.unlock()
+    return gray
+
+
 class TouchControls:
     """On-screen controls: an analog stick (bottom left) and same-size action
     buttons arranged around the bottom-right corner."""
@@ -163,7 +182,7 @@ class TouchControls:
         key = ("gray", id(surface))
         gray = self._label_cache.get(key)
         if gray is None:
-            gray = pygame.transform.grayscale(surface)
+            gray = grayscale(surface)
             gray.fill((150, 150, 150, 150), special_flags=pygame.BLEND_RGBA_MULT)
             self._label_cache[key] = (gray, surface)  # (the source kept alive: its id stays its own)
             return gray
