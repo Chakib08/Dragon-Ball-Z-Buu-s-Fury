@@ -336,7 +336,14 @@ class PlayTests(StoryCase):
         self.assertEqual(self.game.character.super_levels, ["ssj"])
         self.assertEqual(adventure.fight.foes[0].character_name, "frieza_second")
         adventure.fight.foes[0].hp = 0
-        # Third form, final form: Goku arrives, and cannot transform yet
+        # Third form, final form: Goku arrives, and Frieza kills Vegeta,
+        # who falls and lies there, before Goku's fight
+        self.run_until(lambda: adventure.cutscene is not None and "vegeta_log2" in adventure.cutscene.actors)
+        vegeta = adventure.cutscene.actors["vegeta_log2"]
+        self.run_until(lambda: vegeta.playing is not None and vegeta.playing["frames"] == vegeta.pose_frames("Faint"))
+        self.assertIsNone(adventure.fight)
+        self.assertIn("frieza_final", adventure.cutscene.actors)
+        # Third form, final form: Goku cannot transform yet
         self.run_until(lambda: adventure.fight is not None and self.game.character.character_name == "goku_log2")
         self.assertEqual(adventure.fight.foes[0].character_name, "frieza_final")
         self.assertEqual(self.game.character.super_levels, [])
@@ -356,6 +363,21 @@ class PlayTests(StoryCase):
         frieza = adventure.fight.foes[0]
         self.assertEqual((frieza.character_name, frieza.form), ("frieza_final", "ssj"))
         self.assertGreater(frieza.forms["ssj"].scale, frieza.forms["base"].scale)
+        # Goku stays a Super Saiyan the whole fight: no going back, no ki burnt
+        goku = self.game.character
+        self.assertFalse(goku.transform())
+        goku.ki = 1
+        self.frame(120)
+        self.assertEqual(goku.form, "ssj")
+        self.assertTrue(goku.powered_up)
+        self.assertGreater(goku.ki, 1)
+        # His hits on Frieza show their red damage digits (the story's map too)
+        numbers = adventure.world.combat.damage_numbers
+        frieza.take_damage(50)
+        with patch.object(numbers, "draw", wraps=numbers.draw) as draw:
+            self.frame(1)
+        self.assertTrue(numbers.numbers)
+        draw.assert_called()
         frieza.hp = 0
         self.run_until(lambda: adventure.progress.arc == 1)
         self.assertEqual(self.game.character.character_name, "trunks_teen")

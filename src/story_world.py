@@ -539,6 +539,7 @@ class StoryWorld(MapManager):
         to_screen = group._map_layer.translate_rect
         self.combat.draw_npc_bars(self.screen, self.get_map().npcs, to_screen)
         self.combat.draw_charge(self.screen, to_screen)
+        self.combat.draw_damage_numbers(self.screen, to_screen)
         self.adventure.draw_markers(self.screen, to_screen)
         group.center(self.character.rect.center)
         if self.transitioning:

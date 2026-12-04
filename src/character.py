@@ -47,6 +47,9 @@ class Character(pygame.sprite.Sprite):
     # Whether a punch already thrown goes on through the hits taken (the
     # NPCs': see NPC.STRIKES_THROUGH_HITS)
     STRIKES_THROUGH_HITS = False
+    # A form kept for good (a story fight's "keep_form": Super Saiyan Goku
+    # against 100% Frieza): it cannot revert, and burns no ki
+    stays_super = False
     # Time between two strikes: the same for the player and the NPCs
     ATTACK_COOLDOWN_MS = 400
 
@@ -336,15 +339,16 @@ class Character(pygame.sprite.Sprite):
         """Whether the Super Saiyan bonuses apply (more damage dealt, less
         taken). Transforming powers up; a character that only exists as a
         Super Saiyan looks the part but powers up separately (see power_up)."""
-        return self.can_revert or self._powered_up
+        return self.can_revert or self._powered_up or (self.stays_super and self.is_super)
 
     def power_up(self):
         self._powered_up = True
 
     @property
     def can_revert(self):
-        """False for a character that only exists as a Super Saiyan."""
-        return self.is_super and self.has_form(self.BASE_FORM)
+        """False for a character that only exists as a Super Saiyan, or that
+        stays one (stays_super: no going back, no ki burnt)."""
+        return self.is_super and self.has_form(self.BASE_FORM) and not self.stays_super
 
     def revert(self):
         """Back to the base form."""

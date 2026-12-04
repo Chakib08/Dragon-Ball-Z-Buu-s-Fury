@@ -10,8 +10,14 @@ are found on the sheet, so only where each move starts is listed below.
 
     frieza_first, frieza_second, frieza_third: one form each, with the
         frames of their transformation into the next one ("Transform 0..")
-    frieza_final: the fourth form ("Angry" power-up, "Faint" defeat), and
-        its 100% Full Power form (ssj.json): the same frames, bigger
+
+frieza_final, the fourth form, is drawn from Graphics/assets/frieza/base.png
+(dbz-assets: frieza/final.png), the sheet of the game's own Frieza: the same
+frames and techniques, and its 100% Full Power form (ssj.json): the same
+frames, bigger.
+
+The game mirrors every "Left" frame (its sheets draw the side facing right):
+these sheets draw it facing left, so both side directions are flipped here.
 
 Graphics/assets/krillin/armor.png (dbz-assets: krillin-npc/armor.png) has
 Krillin in his gi (left) and in his Namek armor (right), 18 x 32 cells: an
@@ -76,18 +82,6 @@ FORMS = {
                  "fire": (288, [1600, 1640, 1680])},
         "transform": (352, [1264, 1304, 1344, 1384, 1424]),
     },
-    "frieza_final": {
-        "Down": {"idle": (56, [1768, 1792]), "walk": (120, [1768, 1792, 1816, 1840]),
-                 "punch": [(184, [1768, 1792, 1816, 1840, 1872, 1896, 1920, 1944])],
-                 "fire": (248, [1768, 1792, 1816]), "angry": (312, [1768, 1792, 1816, 1840])},
-        "Up": {"idle": (56, [1976, 2000]), "walk": (120, [1976, 2000, 2024, 2048]),
-               "punch": [(184, [1976, 2000, 2024, 2048, 2080, 2104, 2128, 2152])],
-               "fire": (248, [1976, 2000, 2024]), "angry": (312, [1976, 2000, 2024, 2048])},
-        "Side": {"idle": (56, [2184, 2208]), "walk": (120, [2184, 2208, 2232, 2256]),
-                 "punch": [(184, [2184, 2224, 2264, 2304, 2352, 2392, 2432, 2472])],
-                 "fire": (248, [2184, 2224, 2264]), "angry": (312, [2184, 2208, 2232, 2256])},
-        "faint": (376, [1768, 1792, 1816, 1840]),
-    },
 }
 # 8 punch frames played as the game's 4 moves of 3
 ATTACK = [0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7]
@@ -150,7 +144,8 @@ def form_config(name, spec, boxes):
     poses = {}
     for direction, column in DIRECTIONS.items():
         moves = spec[column]
-        flip = column == "Side" and direction == "Right"
+        # Drawn facing left: flipped to the right (and back again for "Left")
+        flip = column == "Side"
         idle, walk, fire = row(moves["idle"]), row(moves["walk"]), row(moves["fire"])
         punches = [b for move in moves["punch"] for b in row(move)]
         add = lambda label, b: animations.append(frame(label, b, flip))
@@ -201,7 +196,7 @@ def krillin_config(sheet):
     background = dict(zip("RGB", tuple(sheet.get_at((KRILLIN_X, 0)))[:3]))
     animations = []
     for direction, row in (("Down", "Down"), ("Up", "Up"), ("Right", "Side"), ("Left", "Side")):
-        flip = direction == "Right"
+        flip = row == "Side"  # drawn facing left (see the top)
         animations.append(frame(f"IDLE {direction}", box(KRILLIN["idle"][0], row), flip, background))
         for index, column in enumerate(KRILLIN["walk"]):
             animations.append(frame(f"Walk {direction} {index}", box(column, row), flip, background))
@@ -235,6 +230,24 @@ def teen_trunks_techniques():
     return data
 
 
+def final_form():
+    """frieza_final: the game's Frieza (final.png), and bigger at 100%."""
+    def load(file_name):
+        with open(os.path.join(ROOT, "Config", "characters", "frieza", file_name), encoding="utf-8") as file:
+            return json.load(file)
+
+    base = load("base.json")
+    base["Character"] = "frieza_final"
+    write("frieza_final", "base.json", base)
+    write("frieza_final", "ssj.json", {**base, "Scale": FULL_POWER_SCALE})
+    specials = load("specials.json")
+    for technique in specials["techniques"]:
+        forms = technique.get("forms", {})
+        if "base" in forms:
+            forms["ssj"] = forms["base"]
+    write("frieza_final", "specials.json", specials)
+
+
 def write(name, file_name, data):
     folder = os.path.join(ROOT, "Config", "characters", name)
     os.makedirs(folder, exist_ok=True)
@@ -253,16 +266,12 @@ def main():
     for name, spec in FORMS.items():
         animations, poses = form_config(name, spec, boxes)
         write(name, "base.json", {"Character": name, "Image path": SHEET, "Animations": animations})
-        forms_poses = {"base": poses}
-        if name == "frieza_final":
-            write(name, "ssj.json", {"Character": name, "Image path": SHEET, "Scale": FULL_POWER_SCALE,
-                                     "Animations": animations})
-            forms_poses["ssj"] = poses
-        write(name, "specials.json", techniques(forms_poses))
+        write(name, "specials.json", techniques({"base": poses}))
+    final_form()
     write("krillin_namek", "base.json", krillin_config(pygame.image.load(os.path.join(ROOT, KRILLIN_SHEET))))
     write("trunks_teen", "ssj.json", teen_trunks_ssj())
     write("trunks_teen", "specials.json", teen_trunks_techniques())
-    print("Wrote", ", ".join([*FORMS, "krillin_namek", "trunks_teen (ssj)"]))
+    print("Wrote", ", ".join([*FORMS, "frieza_final", "krillin_namek", "trunks_teen (ssj)"]))
 
 
 if __name__ == "__main__":

@@ -64,9 +64,33 @@ class CharacterConfigTests(unittest.TestCase):
         for name in forms[:-1]:
             self.assertGreaterEqual(Animator(name).frame_count("Transform"), 3)
         final = Animator("frieza_final")
-        self.assertEqual(final.frame_count("Angry Down"), 4)
+        # The final form is the game's own Frieza (dbz-assets: frieza/final.png)
+        def sheet(name):
+            with open(os.path.join(Config.ROOT_DIR, "Config", "characters", name, "base.json"), encoding="utf-8") as file:
+                return json.load(file)["Image path"]
+
+        self.assertEqual(sheet("frieza_final"), sheet("frieza"))
+        self.assertGreaterEqual(final.frame_count("Special Down"), 3)
         self.assertGreater(final.forms["ssj"].image("IDLE Down").get_height(),
                            final.forms["base"].image("IDLE Down").get_height())
+
+    def test_the_story_forms_face_left_and_right(self):
+        """The game mirrors "Left" frames: the sheets drawn facing left
+        (tools/build_story_forms.py) must still face both ways."""
+        if not os.path.exists(os.path.join(Config.ROOT_DIR, "Graphics/assets/frieza/forms.png")):
+            self.skipTest("Frieza's forms sheet not installed (setup.sh)")
+        for name in ("frieza_first", "frieza_second", "frieza_third", "frieza_final", "krillin_namek"):
+            form = Animator(name).forms["base"]
+            for animation_name in ("IDLE", "Walk {} 1"):
+                right = animation_name.format("Right") if "{}" in animation_name else f"{animation_name} Right"
+                left = animation_name.format("Left") if "{}" in animation_name else f"{animation_name} Left"
+                with self.subTest(character=name, animation=right):
+                    shown_left = form.image(left, flipped=True)
+                    mirrored_right = pygame.transform.flip(form.image(right), True, False)
+                    self.assertEqual(pygame.image.tobytes(shown_left, "RGBA"),
+                                     pygame.image.tobytes(mirrored_right, "RGBA"))
+                    self.assertNotEqual(pygame.image.tobytes(shown_left, "RGBA"),
+                                        pygame.image.tobytes(form.image(right), "RGBA"))
 
     def test_frames_stay_inside_their_sheet(self):
         for name in ROSTER:

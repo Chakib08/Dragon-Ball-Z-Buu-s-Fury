@@ -537,6 +537,12 @@ class Adventure:
             epic.lock_form(ally)
         self.fight = Fight(quest, step, foes, allies)
         self.hero.hp, self.hero.ki = self.hero.max_hp, self.hero.max_ki
+        become = step.get("become") or {}
+        if become.get("keep_form") and become.get("form"):
+            # The whole fight in that form (no going back, no ki burnt)
+            if self.hero.form != become["form"]:
+                epic.start_in_form(self.hero, become["form"])
+            self.hero.stays_super = True
         track = step.get("music")
         if track:
             self.game.play_music(PathManager.soundtrack(track))

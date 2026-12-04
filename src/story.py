@@ -12,7 +12,8 @@ people one meets, are lists of the same steps. A step:
     say       [[who, line], ...] when it starts (a talk: when one talks)
     after     [[who, line], ...] once it is done
     give      {"xp", "zeni", items...} once it is done
-    become    {"hero", "form", "forms"}: who the player is from here on
+    become    {"hero", "form", "forms"}: who the player is from here on;
+              "keep_form": true, a fight's hero stays in that form throughout
     acts      a scene played on the map, the player watching (see
               story_cutscene.py): Frieza transforms, Krillin blows up...
 

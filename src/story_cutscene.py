@@ -11,6 +11,8 @@ watches. Config/story.json, an act:
     ["transform", who, new, form]   its "Transform" frames, a flash, and it
                                     is new (in that form) from then on
     ["lift", who, pixels, seconds]  it rises, hurt, held by an unseen force
+    ["blast", who, target]          who fires (its "Special" pose) at
+                                    target, which is hit (hurt, a flash)
     ["fall", who]                   it is knocked out: falls, and lies there
     ["explode", who]                it blows up, and is gone
     ["power_up", form]              the hero transforms (aura, shout)
@@ -27,6 +29,11 @@ from utils import timing
 
 TRANSFORM_TICKS = 9
 POSE_TICKS = 8
+# A blast: the shooter's pose, then the hit
+BLAST_SECONDS = 0.5
+# A flash (Explosion: 7 frames of 4 ticks) is over before anyone speaks:
+# while they do, the world is frozen, and it would hide who is there
+FLASH_SECONDS = 0.5
 
 
 class Cutscene:
@@ -134,6 +141,15 @@ class Cutscene:
                 seconds = float(args[2]) if len(args) > 2 else 1.0
                 self.current = ("lift", (actor, float(args[1]) / max(0.01, seconds)))
                 self.left = seconds
+        elif kind == "blast":
+            shooter, target = self._actor(args[0]), self._actor(args[1])
+            if shooter is not None and target is not None and shooter is not self.adventure.hero:
+                shooter.face(target.feet.center)
+                frames = shooter.pose_frames(f"Special {shooter.facing}") or \
+                    shooter.pose_frames(f"Attack {shooter.facing}")[:3]
+                shooter.play(frames, POSE_TICKS)
+                sfx.play("laser")
+                self.current, self.left = ("blast", (shooter, args[1])), BLAST_SECONDS
         elif kind == "fall":
             actor = self._actor(args[0])
             if actor is not None:
@@ -161,6 +177,21 @@ class Cutscene:
                 return False
             if kind == "pose":
                 data.play(None)
+        elif kind == "blast":
+            self.left -= seconds
+            if self.left > 0:
+                return False
+            shooter, who = data
+            target = self._actor(who)
+            shooter.play(None)
+            if target is not None:
+                sfx.play("impact")
+                self._flash(target, 32)
+                if target is not self.adventure.hero:
+                    frames = target.pose_frames(f"Hurt {target.facing}") or target.pose_frames("Hurt Down")
+                    target.play(frames[:1], POSE_TICKS)
+                self.current, self.left = ("wait", None), FLASH_SECONDS
+                return False
         elif kind == "lift":
             actor, speed = data
             self.left -= seconds
@@ -179,6 +210,8 @@ class Cutscene:
                 replaced = self._cast(new, (0, 0), data[2] if len(data) > 2 else None, near=actor.feet.midbottom)
                 if replaced is not None:
                     replaced.face(self.adventure.hero.feet.center)
+                self.current, self.left = ("wait", None), FLASH_SECONDS
+                return False
         elif kind == "power_up":
             if self.adventure.hero.action is not None:
                 return False

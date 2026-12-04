@@ -357,7 +357,8 @@
         "R": 0,
         "G": 128,
         "B": 128
-      }
+      },
+      "Flip": true
     },
     {
       "AnimationName": "Walk Left 0",
@@ -373,7 +374,8 @@
         "R": 0,
         "G": 128,
         "B": 128
-      }
+      },
+      "Flip": true
     },
     {
       "AnimationName": "Walk Left 1",
@@ -389,7 +391,8 @@
         "R": 0,
         "G": 128,
         "B": 128
-      }
+      },
+      "Flip": true
     },
     {
       "AnimationName": "Walk Left 2",
@@ -405,7 +408,8 @@
         "R": 0,
         "G": 128,
         "B": 128
-      }
+      },
+      "Flip": true
     },
     {
       "AnimationName": "Walk Left 3",
@@ -421,7 +425,8 @@
         "R": 0,
         "G": 128,
         "B": 128
-      }
+      },
+      "Flip": true
     },
     {
       "AnimationName": "Hurt Left 0",
