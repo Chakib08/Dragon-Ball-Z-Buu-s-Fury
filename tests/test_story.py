@@ -491,6 +491,23 @@ class PlayTests(StoryCase):
                     adventure.world.populate(game_map)
                     self.assertTrue(any(person.who == step["who"] for person in game_map.folk))
 
+    def test_one_walks_behind_a_tree_and_in_front_of_it(self):
+        from overhead import Overhead
+        adventure = self.at(3, 0, "east_district_439")
+        group = adventure.world.get_map().group
+        trees = [s for s in group.sprites() if isinstance(s, Overhead) and s.rect.width <= 96 and s.rect.height >= 40]
+        if not trees:
+            self.skipTest("the map pictures are not installed (setup.sh)")
+        tree, hero = trees[0], adventure.hero
+        for dy, behind in ((-18, True), (8, False)):
+            hero.position = [tree.rect.centerx - hero.rect.width / 2, tree.rect.bottom + dy - hero.rect.height]
+            hero.update()
+            with self.subTest(behind=behind):
+                # Nothing stops him there: only the tree's foot blocks
+                self.assertFalse(any(wall.colliderect(hero.feet) for wall in adventure.world.get_map().collisions))
+                self.assertEqual(group.depth_layer(tree) > group.depth_layer(hero), behind)
+        self.frame(2)  # (drawn among the characters)
+
     def test_there_is_enough_to_beat_and_to_find(self):
         adventure = self.open()
         for index, arc in enumerate(story.arcs()):

@@ -7,6 +7,7 @@ import pyscroll
 import pytmx
 
 import arenas
+import overhead
 from combat import CombatSystem
 from effects import EFFECT_LAYER
 from movement import free_from_walls, resolve_movement_collisions, solid_bodies
@@ -283,6 +284,8 @@ class MapManager:
         # A map without a door's spot (a new arena) has no such door
         portals = [portal for portal in portals if _has_object(tmx_data, portal.src_point)]
         group = CharacterGroup(map_layer=map_layer, default_layer=1)
+        # Trees and houses, drawn over whoever stands behind them
+        group.add(*overhead.pieces(tmx_data))
         group.add(self.character, *npcs, *self.opponents)
 
         game_map = Map(name, collisions, group, tmx_data, portals, npcs, definition.music)

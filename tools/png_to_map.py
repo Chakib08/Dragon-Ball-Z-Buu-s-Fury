@@ -32,6 +32,14 @@ location); --drop-seams removes the lines rippers draw between the screens
 they stitched (rows and columns of their mint background colours);
 --thumbnail writes a small picture of the map (map screens).
 
+The things standing on the ground (trees, houses, rocks: what the colours
+block, and the areas blocked by hand), away from the map's edges, are also
+cut out of the picture into <name>_over.png, with an "overhead" object for
+each piece in the map: the game draws them over whoever stands behind them
+(their base, the piece's bottom, is lower than his feet). A tree (at most
+OVERHEAD_TREE_WIDTH wide, OVERHEAD_TREE_HEIGHT tall or more) only blocks at
+its foot: one walks behind its top.
+
 A grid cell (--cell pixels) is blocked when at least --threshold of it is.
 Check the result with --preview: the picture with the blocked places in red,
 the spawn in green and the patrol in yellow.
@@ -64,6 +72,18 @@ TILESET_COLUMNS = 32
 FREE_RADIUS = 12
 # The NPC sprites the patrol points are placed for (see NPC.position_at)
 MAP_SPRITE_SIZE = 32
+# Share of a cell an object must cover to stand there (see overhead_pieces)
+OBJECT_THRESHOLD = 0.25
+# Pieces of the objects drawn over the characters: a wider one is cut in
+# strips this wide (each its own base: a long diagonal cliff)
+OVERHEAD_STRIP = 32
+# Smaller things (8 px cells) are not drawn over anyone: flowers, pebbles
+OVERHEAD_MIN_CELLS = 4
+# A tree: an object at most this wide and this tall or more blocks only at
+# its foot, its last OVERHEAD_FOOT pixels
+OVERHEAD_TREE_WIDTH = 96
+OVERHEAD_TREE_HEIGHT = 32
+OVERHEAD_FOOT = 16
 
 
 def parse_colour(text):
@@ -234,6 +254,97 @@ def without_specks(grid, hard, min_island):
     return result
 
 
+def object_pixels(picture, block_colours=(), walkable_colours=(), tolerance=24, walk_areas=(), block_areas=()):
+    """A function telling if the pixel at (x, y) is something standing on
+    the ground (a tree, a house): blocked by its colour (not a background
+    nor water colour), or in an area blocked by hand."""
+    limit = tolerance * tolerance
+
+    def near(colour, colours):
+        return any((colour[0] - c[0]) ** 2 + (colour[1] - c[1]) ** 2 + (colour[2] - c[2]) ** 2 <= limit
+                   for c in colours)
+
+    def inside(x, y, areas):
+        return any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in areas)
+
+    def is_object(x, y):
+        if walk_areas and not inside(x, y, walk_areas):
+            return False
+        if inside(x, y, block_areas):
+            return True
+        if not walkable_colours:
+            return False
+        r, g, b, a = picture.get_at((x, y))
+        colour = (r, g, b)
+        return a > 0 and not near(colour, walkable_colours) and not near(colour, block_colours)
+
+    return is_object
+
+
+def components(grid):
+    """The groups of touching True cells: lists of (row, column)."""
+    rows, columns = len(grid), len(grid[0]) if grid else 0
+    seen = [[False] * columns for _ in range(rows)]
+    found = []
+    for row in range(rows):
+        for column in range(columns):
+            if not grid[row][column] or seen[row][column]:
+                continue
+            group, stack = [], [(row, column)]
+            seen[row][column] = True
+            while stack:
+                r, c = stack.pop()
+                group.append((r, c))
+                for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                    if 0 <= nr < rows and 0 <= nc < columns and grid[nr][nc] and not seen[nr][nc]:
+                        seen[nr][nc] = True
+                        stack.append((nr, nc))
+            found.append(group)
+    return found
+
+
+def overhead_pieces(picture, is_object, size, cell, outside):
+    """The objects standing on the ground, away from the edges (and from
+    what lies outside the walk areas): (pieces, overlay, trees). pieces:
+    rectangles of the overlay (each drawn over whoever stands above its
+    bottom); overlay: the picture's object pixels, the rest transparent;
+    trees: the cells of each tree-sized object."""
+    grid = blocked_grid(size, is_object, cell, OBJECT_THRESHOLD)
+    rows, columns = len(grid), len(grid[0]) if grid else 0
+    overlay = pygame.Surface(size, pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 0))
+    pieces, trees = [], []
+    for group in components(grid):
+        cells = set(group)
+        edge = any(r in (0, rows - 1) or c in (0, columns - 1) or any(
+            0 <= nr < rows and 0 <= nc < columns and outside[nr][nc]
+            for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))) for r, c in group)
+        if edge or len(group) < OVERHEAD_MIN_CELLS:
+            continue  # (a flower, a pebble: nobody hides behind it)
+        left = min(c for _, c in group) * cell
+        right = (max(c for _, c in group) + 1) * cell
+        top = min(r for r, _ in group) * cell
+        bottom = (max(r for r, _ in group) + 1) * cell
+        drawn = False
+        for x0 in range(left, right, OVERHEAD_STRIP if right - left > OVERHEAD_TREE_WIDTH else right - left):
+            x1 = min(right, x0 + (OVERHEAD_STRIP if right - left > OVERHEAD_TREE_WIDTH else right - left))
+            strip = [(r, c) for r, c in group if x0 <= c * cell < x1]
+            if not strip:
+                continue
+            piece = pygame.Rect(x0, min(r for r, _ in strip) * cell, x1 - x0,
+                                (max(r for r, _ in strip) + 1) * cell - min(r for r, _ in strip) * cell)
+            for r, c in strip:
+                for y in range(r * cell, r * cell + cell):
+                    for x in range(c * cell, c * cell + cell):
+                        if is_object(x, y):
+                            overlay.set_at((x, y), picture.get_at((x, y)))
+                            drawn = True
+            pieces.append(piece)
+        if drawn and right - left <= OVERHEAD_TREE_WIDTH and bottom - top >= OVERHEAD_TREE_HEIGHT:
+            trees.append((cells, bottom))
+    return pieces, overlay, trees
+
+
 def blocked_grid(size, is_blocked, cell, threshold):
     columns, rows = size[0] // cell, size[1] // cell
     step = max(1, cell // 4)
@@ -394,9 +505,21 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
     is_blocked = blocked_pixels(picture, mask, block_colours, walkable_colours, water, tolerance, walk_areas,
                                 block_areas, free_areas)
     blocked = blocked_grid(size, is_blocked, cell, threshold)
+    by_areas = blocked_pixels(picture, None, (), (), False, tolerance, walk_areas, block_areas, ())
+    hard = blocked_grid(size, by_areas, cell, threshold)
+    # What stands on the ground, drawn over whoever is behind it
+    outside = blocked_grid(size, blocked_pixels(picture, None, (), (), False, tolerance, walk_areas, (), ()),
+                           cell, threshold) if walk_areas else [[False] * (size[0] // cell)] * (size[1] // cell)
+    is_object = object_pixels(picture, block_colours, walkable_colours, tolerance, walk_areas, block_areas)
+    pieces, overlay, trees = overhead_pieces(picture, is_object, size, cell, outside)
+    # A tree only blocks at its foot (one walks behind its top); what is
+    # blocked by hand stays so
+    for cells, bottom in trees:
+        for r, c in cells:
+            if (r + 1) * cell <= bottom - OVERHEAD_FOOT and not hard[r][c]:
+                blocked[r][c] = False
     if min_island:
-        by_areas = blocked_pixels(picture, None, (), (), False, tolerance, walk_areas, block_areas, ())
-        blocked = without_specks(blocked, blocked_grid(size, by_areas, cell, threshold), min_island)
+        blocked = without_specks(blocked, hard, min_island)
     collisions = merge_cells(blocked, size[0] // cell, size[1] // cell, cell)
     border = [(-16, -16, size[0] + 32, 16), (-16, size[1], size[0] + 32, 16),
               (-16, 0, 16, size[1]), (size[0], 0, 16, size[1])]
@@ -412,6 +535,10 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
     rival = nearest_free(blocked, cell, size[0] * 2 // 3, wanted[1], size) or start
 
     objects, next_id = [], 1
+    for x, y, w, h in pieces:
+        objects.append(f'  <object id="{next_id}" name="overhead" type="overhead" '
+                       f'x="{x}" y="{y}" width="{w}" height="{h}"/>')
+        next_id += 1
     for rect_name, rects in (("auto_wall", collisions), ("auto_border", border)):
         for x, y, w, h in rects:
             objects.append(f'  <object id="{next_id}" name="{rect_name}" type="collision" '
@@ -431,6 +558,11 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
 
     os.makedirs(out_dir, exist_ok=True)
     pygame.image.save(sheet, os.path.join(out_dir, f"{name}_tiles.png"))
+    over_path = os.path.join(out_dir, f"{name}_over.png")
+    if pieces:
+        pygame.image.save(overlay, over_path)
+    elif os.path.exists(over_path):
+        os.remove(over_path)
     with open(os.path.join(out_dir, f"{name}.tsx"), "w", encoding="utf-8") as file:
         file.write(tsx_text(name, tile, len(tiles), columns, sheet.get_size()))
     with open(tmx_path, "w", encoding="utf-8") as file:
@@ -443,7 +575,7 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
                                                                  max(1, round(size[1] * ratio))))
         pygame.image.save(small, thumbnail)
     return {"map": tmx_path, "size": size, "tiles": len(tiles), "collisions": len(collisions),
-            "spawn": start, "patrol": patrol}
+            "spawn": start, "patrol": patrol, "overhead": len(pieces)}
 
 
 def main():

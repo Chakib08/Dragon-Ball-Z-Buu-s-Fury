@@ -22,6 +22,7 @@ import arenas
 import pathfinding
 import story
 from combat import CombatSystem
+import overhead
 from map import CharacterGroup, Map, MapManager, WORLD_MUSIC
 from movement import resolve_movement_collisions, solid_bodies
 from npc import HEROES, SaiyanNPC
@@ -296,6 +297,7 @@ class StoryWorld(MapManager):
                       for obj in tmx_data.objects if obj.type == "collision"
                       and not (obj.name or "").startswith(("exit_", "enter_", "spawn_"))]
         group = CharacterGroup(map_layer=layer, default_layer=1)
+        group.add(*overhead.pieces(tmx_data))  # trees and houses over who is behind
         group.add(self.character)
         game_map = StoryMap(name, collisions, group, tmx_data, [], [], self._music(name))
         game_map.setup(name)

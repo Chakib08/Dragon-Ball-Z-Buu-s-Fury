@@ -91,13 +91,30 @@ class PngToMapTests(unittest.TestCase):
         pygame.image.save(picture, self.picture)
         _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=7)
         self.assertFalse(blocked_at(tmx, 44, 44))
-        self.assertTrue(blocked_at(tmx, 240, 170))
+        self.assertTrue(blocked_at(tmx, 240, 192))  # (its foot: one walks behind its top)
         # A small area given by hand stays blocked (the foot of a pole)
         _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=7, block_areas=[(80, 80, 88, 88)])
         self.assertTrue(blocked_at(tmx, 84, 84))
         # Without min_island, every speck stays
         _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE])
         self.assertTrue(blocked_at(tmx, 44, 44))
+
+    def test_a_tree_is_drawn_over_who_is_behind_it_and_blocks_at_its_foot(self):
+        picture = pygame.image.load(self.picture)
+        picture.fill(ROCK, (40, 40, 32, 64))     # a tree: 32 x 64, its foot at y 104
+        picture.fill(ROCK, (200, 120, 112, 64))  # a house: too wide to walk behind
+        pygame.image.save(picture, self.picture)
+        summary, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=7)
+        pieces = [pygame.Rect(o.x, o.y, o.width, o.height) for o in tmx.objects if o.type == "overhead"]
+        self.assertEqual(summary["overhead"], len(pieces))
+        self.assertIn(pygame.Rect(40, 40, 32, 64), pieces)
+        self.assertTrue(blocked_at(tmx, 56, 100))      # its foot
+        self.assertFalse(blocked_at(tmx, 56, 60))      # behind its top
+        self.assertTrue(blocked_at(tmx, 250, 130))     # the house, whole
+        # Its pixels, and nothing else, are on the overlay
+        overlay = pygame.image.load(os.path.join(self.folder, "arena_over.png"))
+        self.assertEqual(overlay.get_at((56, 60))[:3], ROCK)
+        self.assertEqual(overlay.get_at((10, 10)).a, 0)
 
     def test_bad_inputs_are_refused(self):
         with self.assertRaises(ValueError):

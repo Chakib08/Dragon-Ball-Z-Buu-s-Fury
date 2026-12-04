@@ -12,6 +12,7 @@ pictures, the maps stay out of the repository.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -28,7 +29,7 @@ MINT = [(71, 255, 187), (52, 188, 136), (46, 165, 121)]
 # (a tree's top on a thin trunk, pebbles, flowers); "min_island" per map
 MIN_ISLAND = 7
 # Raised when walls are found differently: every map is built again
-BUILD_VERSION = 2
+BUILD_VERSION = 3
 
 
 def arenas():
@@ -76,8 +77,17 @@ def build(arena, force=False):
 
 def _stamp(arena):
     """What the map was built from: built again when it changes (its entry,
-    or how walls are found: BUILD_VERSION)."""
-    return json.dumps({"version": BUILD_VERSION, "arena": arena}, sort_keys=True)
+    the converter's code, or BUILD_VERSION)."""
+    return json.dumps({"version": BUILD_VERSION, "tools": _tools_hash(), "arena": arena}, sort_keys=True)
+
+
+def _tools_hash():
+    """The converter's own code: a change to it builds every map again."""
+    digest = hashlib.sha256()
+    for name in ("png_to_map.py", "build_collisions.py"):
+        with open(os.path.join(ROOT, "tools", name), "rb") as file:
+            digest.update(file.read())
+    return digest.hexdigest()[:16]
 
 
 def _read(path):
