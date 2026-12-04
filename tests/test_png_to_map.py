@@ -19,6 +19,7 @@ from utils.config import Config  # noqa: E402
 from average_stats import use_average_stats  # noqa: E402
 
 GRASS, WATER, BRIDGE, ROCK = (96, 168, 64), (64, 120, 232), (160, 112, 64), (90, 90, 90)
+LEAVES = (20, 140, 30)
 
 
 def river_picture(path):
@@ -91,7 +92,7 @@ class PngToMapTests(unittest.TestCase):
         pygame.image.save(picture, self.picture)
         _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=7)
         self.assertFalse(blocked_at(tmx, 44, 44))
-        self.assertTrue(blocked_at(tmx, 240, 192))  # (its foot: one walks behind its top)
+        self.assertTrue(blocked_at(tmx, 240, 170))
         # A small area given by hand stays blocked (the foot of a pole)
         _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=7, block_areas=[(80, 80, 88, 88)])
         self.assertTrue(blocked_at(tmx, 84, 84))
@@ -101,20 +102,37 @@ class PngToMapTests(unittest.TestCase):
 
     def test_a_tree_is_drawn_over_who_is_behind_it_and_blocks_at_its_foot(self):
         picture = pygame.image.load(self.picture)
-        picture.fill(ROCK, (40, 40, 32, 64))     # a tree: 32 x 64, its foot at y 104
-        picture.fill(ROCK, (200, 120, 112, 64))  # a house: too wide to walk behind
+        picture.fill(LEAVES, (40, 40, 32, 64))    # a tree: 32 x 64, its foot at y 104
+        picture.fill(ROCK, (88, 40, 32, 64))      # a rock (or a wall) as big: no leaves
+        picture.fill(ROCK, (200, 120, 112, 64))   # a house
         pygame.image.save(picture, self.picture)
-        summary, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=7)
+        summary, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=3)
         pieces = [pygame.Rect(o.x, o.y, o.width, o.height) for o in tmx.objects if o.type == "overhead"]
         self.assertEqual(summary["overhead"], len(pieces))
         self.assertIn(pygame.Rect(40, 40, 32, 64), pieces)
         self.assertTrue(blocked_at(tmx, 56, 100))      # its foot
         self.assertFalse(blocked_at(tmx, 56, 60))      # behind its top
+        self.assertTrue(blocked_at(tmx, 104, 60))      # the rock, whole: one never walks through it
         self.assertTrue(blocked_at(tmx, 250, 130))     # the house, whole
-        # Its pixels, and nothing else, are on the overlay
+        # Their pixels, and nothing else, are on the overlay
         overlay = pygame.image.load(os.path.join(self.folder, "arena_over.png"))
-        self.assertEqual(overlay.get_at((56, 60))[:3], ROCK)
+        self.assertEqual(overlay.get_at((56, 60))[:3], LEAVES)
+        self.assertEqual(overlay.get_at((104, 60))[:3], ROCK)
         self.assertEqual(overlay.get_at((10, 10)).a, 0)
+
+    def test_a_prop_in_the_grounds_colours_blocks_at_its_foot(self):
+        """Namek's trees: a pole and its top, in the ground's colours."""
+        picture = pygame.image.load(self.picture)
+        picture.fill(BRIDGE, (60, 40, 16, 16))   # its top
+        picture.fill(BRIDGE, (66, 56, 4, 60))    # its pole, down to y 116
+        pygame.image.save(picture, self.picture)
+        summary, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], props=[(52, 34, 84, 122)])
+        self.assertEqual(summary["overhead"], 1)
+        self.assertTrue(blocked_at(tmx, 68, 112))     # its foot
+        self.assertFalse(blocked_at(tmx, 68, 60))     # behind it
+        overlay = pygame.image.load(os.path.join(self.folder, "arena_over.png"))
+        self.assertEqual(overlay.get_at((68, 80))[:3], BRIDGE)
+        self.assertEqual(overlay.get_at((56, 80)).a, 0)  # the grass around it
 
     def test_bad_inputs_are_refused(self):
         with self.assertRaises(ValueError):

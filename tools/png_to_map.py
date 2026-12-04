@@ -84,6 +84,14 @@ OVERHEAD_MIN_CELLS = 4
 OVERHEAD_TREE_WIDTH = 96
 OVERHEAD_TREE_HEIGHT = 32
 OVERHEAD_FOOT = 16
+# Share of a tree's pixels that are leaves (green)
+TREE_LEAVES = 0.5
+# Blocked cells (by colour) a thing needs to stand (not lie flat on the ground)
+STANDING_CELLS = 2
+# ...and that share of its cells (a thin line on the ground has few)
+STANDING_SHARE = 0.3
+# A prop's foot that blocks (see props_pieces)
+PROP_FOOT = 6
 
 
 def parse_colour(text):
@@ -303,19 +311,59 @@ def components(grid):
     return found
 
 
-def overhead_pieces(picture, is_object, size, cell, outside):
-    """The objects standing on the ground, away from the edges (and from
-    what lies outside the walk areas): (pieces, overlay, trees). pieces:
-    rectangles of the overlay (each drawn over whoever stands above its
-    bottom); overlay: the picture's object pixels, the rest transparent;
-    trees: the cells of each tree-sized object."""
+def is_leaf(colour):
+    """A green of leaves (any palette): green well above red and blue."""
+    r, g, b = colour[0], colour[1], colour[2]
+    return g >= r + 24 and g >= b + 24
+
+
+def props_pieces(picture, props, cell, size):
+    """props: (x0, y0, x1, y1) rectangles around thin things standing on the
+    ground in the ground's colours (Namek's trees: a pole and its top). Each
+    is drawn over who stands behind it (its pixels unlike the rectangle's
+    edge, the ground around it); its foot (PROP_FOOT pixels at its bottom,
+    where it is drawn) blocks, and nothing else of it. Returns (pieces,
+    overlay pixels, foot cells, the cells of the rest)."""
+    pieces, pixels, feet, tops = [], [], set(), set()
+    bounds = pygame.Rect(0, 0, *size)
+    for x0, y0, x1, y1 in props:
+        rect = pygame.Rect(x0, y0, x1 - x0, y1 - y0).clip(bounds)
+        if not rect.width or not rect.height:
+            continue
+        ring = {tuple(picture.get_at((x, y)))[:3] for x in range(rect.left, rect.right)
+                for y in (rect.top, rect.bottom - 1)}
+        ring |= {tuple(picture.get_at((x, y)))[:3] for y in range(rect.top, rect.bottom)
+                 for x in (rect.left, rect.right - 1)}
+        drawn = [(x, y) for x in range(rect.left + 1, rect.right - 1) for y in range(rect.top + 1, rect.bottom - 1)
+                 if tuple(picture.get_at((x, y)))[:3] not in ring]
+        if not drawn:
+            continue
+        pixels += drawn
+        foot = max(y for _, y in drawn)
+        pieces.append(pygame.Rect(rect.left, rect.top, rect.width, foot + 1 - rect.top))
+        for x, y in drawn:
+            if y > foot - PROP_FOOT:
+                feet.add((y // cell, x // cell))
+            else:
+                tops.add((y // cell, x // cell))
+    return pieces, pixels, feet, tops - feet
+
+
+def overhead_pieces(picture, is_object, size, cell, outside, blocked):
+    """The things standing on the ground, away from the edges (and from
+    what lies outside the walk areas): (pieces, overlay, objects). A thing
+    stands if it is a tree, or if its colours already block some of it
+    (blocked: the grid found by colour); a flat one (a dirt patch's edge,
+    flowers) is neither drawn over anyone nor blocks. pieces: rectangles of
+    the overlay (each drawn over whoever stands above its bottom); overlay:
+    the picture's pixels of those things, the rest transparent; objects:
+    (cells, bottom, tree) of each."""
     grid = blocked_grid(size, is_object, cell, OBJECT_THRESHOLD)
     rows, columns = len(grid), len(grid[0]) if grid else 0
     overlay = pygame.Surface(size, pygame.SRCALPHA)
     overlay.fill((0, 0, 0, 0))
-    pieces, trees = [], []
+    pieces, objects = [], []
     for group in components(grid):
-        cells = set(group)
         edge = any(r in (0, rows - 1) or c in (0, columns - 1) or any(
             0 <= nr < rows and 0 <= nc < columns and outside[nr][nc]
             for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1))) for r, c in group)
@@ -325,24 +373,29 @@ def overhead_pieces(picture, is_object, size, cell, outside):
         right = (max(c for _, c in group) + 1) * cell
         top = min(r for r, _ in group) * cell
         bottom = (max(r for r, _ in group) + 1) * cell
-        drawn = False
-        for x0 in range(left, right, OVERHEAD_STRIP if right - left > OVERHEAD_TREE_WIDTH else right - left):
-            x1 = min(right, x0 + (OVERHEAD_STRIP if right - left > OVERHEAD_TREE_WIDTH else right - left))
-            strip = [(r, c) for r, c in group if x0 <= c * cell < x1]
-            if not strip:
-                continue
-            piece = pygame.Rect(x0, min(r for r, _ in strip) * cell, x1 - x0,
-                                (max(r for r, _ in strip) + 1) * cell - min(r for r, _ in strip) * cell)
-            for r, c in strip:
-                for y in range(r * cell, r * cell + cell):
-                    for x in range(c * cell, c * cell + cell):
-                        if is_object(x, y):
-                            overlay.set_at((x, y), picture.get_at((x, y)))
-                            drawn = True
-            pieces.append(piece)
-        if drawn and right - left <= OVERHEAD_TREE_WIDTH and bottom - top >= OVERHEAD_TREE_HEIGHT:
-            trees.append((cells, bottom))
-    return pieces, overlay, trees
+        drawn = [(x, y) for r, c in group for y in range(r * cell, r * cell + cell)
+                 for x in range(c * cell, c * cell + cell) if is_object(x, y)]
+        if not drawn:
+            continue
+        green = sum(1 for x, y in drawn if is_leaf(picture.get_at((x, y))))
+        # A tree: leaves (mostly green), not too wide, tall: one walks behind
+        # its top. Anything else (a house, a cliff, a rock, a wall) blocks
+        # wholly
+        tree = right - left <= OVERHEAD_TREE_WIDTH and bottom - top >= OVERHEAD_TREE_HEIGHT and \
+            green >= TREE_LEAVES * len(drawn)
+        walls = sum(1 for r, c in group if blocked[r][c])
+        if not tree and (walls < STANDING_CELLS or walls < STANDING_SHARE * len(group)):
+            continue  # flat: on the ground (a pebble border, a dirt patch's edge)
+        for x, y in drawn:
+            overlay.set_at((x, y), picture.get_at((x, y)))
+        strip = OVERHEAD_STRIP if right - left > OVERHEAD_TREE_WIDTH else right - left
+        for x0 in range(left, right, strip):
+            cells = [(r, c) for r, c in group if x0 <= c * cell < x0 + strip]
+            if cells:
+                y0 = min(r for r, _ in cells) * cell
+                pieces.append(pygame.Rect(x0, y0, min(strip, right - x0), (max(r for r, _ in cells) + 1) * cell - y0))
+        objects.append((set(group), bottom, tree))
+    return pieces, overlay, objects
 
 
 def blocked_grid(size, is_blocked, cell, threshold):
@@ -458,7 +511,7 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
             block_colours=(), walkable_colours=(), water=False, tolerance=24, spawn=None,
             preview=None, force=False, crop=None, walk_areas=(), thumbnail=None, thumbnail_size=(240, 160),
             block_areas=(), free_areas=(), patrol_centre=None, drop_seams=False,
-            fill=None, min_island=0):
+            fill=None, min_island=0, props=()):
     """Write <out_dir>/<name>.tmx, .tsx and _tiles.png; returns a summary."""
     if not name.replace("_", "").replace("-", "").isalnum():
         raise ValueError(f"{name!r}: use letters, digits, - and _ for the map's name")
@@ -482,6 +535,7 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
         original = original.subsurface(pygame.Rect(x, y, w, h).clip(original.get_rect())).copy()
         shift = lambda areas: [(x0 - x, y0 - y, x1 - x, y1 - y) for x0, y0, x1, y1 in areas]
         walk_areas, block_areas, free_areas = shift(walk_areas), shift(block_areas), shift(free_areas)
+        props = shift(props)
     if drop_seams:
         columns, rows = seam_lines(original)
         if columns or rows:
@@ -491,6 +545,7 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
             fix_y = lambda value: value - sum(1 for row in rows if row < value)
             fix = lambda areas: [(fix_x(x0), fix_y(y0), fix_x(x1), fix_y(y1)) for x0, y0, x1, y1 in areas]
             walk_areas, block_areas, free_areas = fix(walk_areas), fix(block_areas), fix(free_areas)
+            props = fix(props)
             spawn = (fix_x(spawn[0]), fix_y(spawn[1])) if spawn else None
             patrol_centre = (fix_x(patrol_centre[0]), fix_y(patrol_centre[1])) if patrol_centre else None
     picture = padded(original, tile)
@@ -511,15 +566,34 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
     outside = blocked_grid(size, blocked_pixels(picture, None, (), (), False, tolerance, walk_areas, (), ()),
                            cell, threshold) if walk_areas else [[False] * (size[0] // cell)] * (size[1] // cell)
     is_object = object_pixels(picture, block_colours, walkable_colours, tolerance, walk_areas, block_areas)
-    pieces, overlay, trees = overhead_pieces(picture, is_object, size, cell, outside)
-    # A tree only blocks at its foot (one walks behind its top); what is
-    # blocked by hand stays so
-    for cells, bottom in trees:
+    pieces, overlay, trees = overhead_pieces(picture, is_object, size, cell, outside, blocked)
+    # A tree only blocks at its foot, however thin (a trunk, a cactus): one
+    # walks behind its top. What is blocked by hand stays so
+    tree_feet = set()
+    for cells, bottom, tree in trees:
+        if not tree:
+            continue
         for r, c in cells:
-            if (r + 1) * cell <= bottom - OVERHEAD_FOOT and not hard[r][c]:
+            if (r + 1) * cell > bottom - OVERHEAD_FOOT:
+                tree_feet.add((r, c))
+            elif not hard[r][c]:
                 blocked[r][c] = False
     if min_island:
         blocked = without_specks(blocked, hard, min_island)
+    for r, c in tree_feet:
+        blocked[r][c] = True
+    # Thin things in the ground's colours (Namek's trees): drawn over who is
+    # behind them, their foot blocks
+    prop_rects, prop_pixels, feet, tops = props_pieces(picture, props, cell, size)
+    for x, y in prop_pixels:
+        overlay.set_at((x, y), picture.get_at((x, y)))
+    pieces += prop_rects
+    for r, c in tops:
+        if 0 <= r < len(blocked) and 0 <= c < len(blocked[0]) and not hard[r][c]:
+            blocked[r][c] = False
+    for r, c in feet:
+        if 0 <= r < len(blocked) and 0 <= c < len(blocked[0]):
+            blocked[r][c] = True
     collisions = merge_cells(blocked, size[0] // cell, size[1] // cell, cell)
     border = [(-16, -16, size[0] + 32, 16), (-16, size[1], size[0] + 32, 16),
               (-16, 0, 16, size[1]), (size[0], 0, 16, size[1])]

@@ -26,8 +26,8 @@ OUT = os.path.join(ROOT, "Graphics", "assets", "arenas")
 # The rippers' mint background, in its shades: never walkable
 MINT = [(71, 255, 187), (52, 188, 136), (46, 165, 121)]
 # Blocked islands found by colour under this many 8 px cells are dropped
-# (a tree's top on a thin trunk, pebbles, flowers); "min_island" per map
-MIN_ISLAND = 7
+# (pebbles, flowers: a bush stays a wall); "min_island" per map
+MIN_ISLAND = 3
 # Raised when walls are found differently: every map is built again
 BUILD_VERSION = 3
 
@@ -68,6 +68,7 @@ def build(arena, force=False):
         fill=(arena["fill"]["from"], arena["fill"]["to"]) if arena.get("fill") else None,
         # Specks found by their colour: a map of ground colours drops them
         min_island=arena.get("min_island", MIN_ISLAND if arena.get("ground") else 0),
+        props=[tuple(area) for area in arena.get("props", [])],
         thumbnail=os.path.join(OUT, f"{arena['id']}_thumb.png"),
     )
     with open(stamp_path, "w", encoding="utf-8") as file:

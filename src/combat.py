@@ -120,8 +120,7 @@ class CombatSystem:
         for fighter in (self.player, *npcs):
             if fighter.hp > 0:
                 free_from_walls(fighter, collisions, solid_bodies(self.fighters, fighter))
-        # Last, so every hit of this frame is counted
-        self.damage_numbers.watch(self.targets)
+        self.damage_numbers.tick()
 
     # Fighters that blow up when knocked out instead of falling (and vanish)
     EXPLODING = ("cell_jr",)
@@ -238,7 +237,7 @@ class CombatSystem:
             return
         target = min(targets, key=lambda npc: math.dist(player.rect.center, npc.rect.center))
         self._hit_target(target, self.PLAYER_ATTACK_DAMAGE * self.damage_multiplier(player),
-                         player.feet.center)
+                         player.feet.center, attacker=player)
 
     def damage_multiplier(self, attacker):
         """The attacker's power (Config/stats.json), times its Super Saiyan bonus."""
@@ -524,13 +523,17 @@ class CombatSystem:
     def draw_charge(self, screen, to_screen_rect):
         self.hud.draw_charge(screen, to_screen_rect)
 
-    def _hit_target(self, target, damage, source, push=1.0, technique_id=None):
+    def _hit_target(self, target, damage, source, push=1.0, technique_id=None, attacker=None):
         # The technique that hit (an Epic Fight's boss may need a finisher)
         target.hit_by = technique_id
+        before = target.hp
         try:
             target.take_damage(damage, source, push)
         finally:
             target.hit_by = None
+        if attacker is self.player:
+            # Red digits for the player's own hits only (never an ally's)
+            self.damage_numbers.add(target, before - target.hp)
 
     def _release(self, technique, direction, power=None):
         """The player's pose reached its firing frame (see _release_by)."""
@@ -550,7 +553,7 @@ class CombatSystem:
             damage *= 0.5 + 0.5 * power
         effect = build_effect(technique, technique.form_for(user), user, direction,
                               damage, lambda target, amount, source, push, technique_id=technique.id:
-                              self._hit_target(target, amount, source, push, technique_id),
+                              self._hit_target(target, amount, source, push, technique_id, user),
                               self.add_effect, power=power)
         if effect is not None:
             effect.team = user.team
@@ -679,7 +682,7 @@ class CombatSystem:
                     math.dist(player.feet.center, target.feet.center) <= \
                     self.reach(player, target) + 12 and \
                     character_touches(player, target, player.strike_frame(), bodies=False):
-                self._hit_target(target, damage, player.feet.center, 2.0, technique.id)
+                self._hit_target(target, damage, player.feet.center, 2.0, technique.id, player)
 
         player._play("teleport", frames, player.SPECIAL_CLOCK_SPEED, on_done=strike)
 

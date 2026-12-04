@@ -372,8 +372,9 @@ class PlayTests(StoryCase):
         self.assertTrue(goku.powered_up)
         self.assertGreater(goku.ki, 1)
         # His hits on Frieza show their red damage digits (the story's map too)
-        numbers = adventure.world.combat.damage_numbers
-        frieza.take_damage(50)
+        combat = adventure.world.combat
+        numbers = combat.damage_numbers
+        combat._hit_target(frieza, 50, goku.feet.center, attacker=goku)
         with patch.object(numbers, "draw", wraps=numbers.draw) as draw:
             self.frame(1)
         self.assertTrue(numbers.numbers)
@@ -507,6 +508,32 @@ class PlayTests(StoryCase):
                 self.assertFalse(any(wall.colliderect(hero.feet) for wall in adventure.world.get_map().collisions))
                 self.assertEqual(group.depth_layer(tree) > group.depth_layer(hero), behind)
         self.frame(2)  # (drawn among the characters)
+
+    def test_namek_trees_block_at_their_foot_and_houses_wholly(self):
+        from overhead import Overhead
+        adventure = self.at(0, 0, "new_namek")
+        game_map = adventure.world.get_map()
+        if not any(isinstance(s, Overhead) for s in game_map.group.sprites()):
+            self.skipTest("the map pictures are not installed (setup.sh)")
+        import arenas
+        entry = next(e for e in arenas._load() if e["id"] == "new_namek")
+        left, top = entry["crop"][:2]
+        walls = game_map.collisions
+        for x0, y0, x1, y1 in entry["props"]:  # its trees: (around) a pole and its top
+            with self.subTest(pole=(x0, y0)):
+                foot = pygame.Rect(0, 0, 4, 4)
+                foot.midbottom = ((x0 + x1) // 2 - left, y1 - 3 - top)
+                self.assertTrue(any(wall.colliderect(foot) for wall in walls))
+                behind = foot.move(0, -40)
+                self.assertFalse(any(wall.colliderect(behind) for wall in walls))
+        # A house (its middle) is a wall
+        houses = [s for s in game_map.group.sprites() if isinstance(s, Overhead) and s.rect.width >= 60]
+        self.assertTrue(houses)
+        for house in houses:
+            with self.subTest(house=tuple(house.rect)):
+                middle = pygame.Rect(0, 0, 4, 4)
+                middle.center = house.rect.center
+                self.assertTrue(any(wall.colliderect(middle) for wall in walls))
 
     def test_there_is_enough_to_beat_and_to_find(self):
         adventure = self.open()

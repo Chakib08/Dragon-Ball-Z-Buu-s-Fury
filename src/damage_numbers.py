@@ -1,6 +1,5 @@
-"""Small red damage digits that rise quickly over an enemy that was hit."""
-import weakref
-
+"""Small red damage digits that rise quickly over an enemy the player hit
+(only the player's own hits: never an ally's)."""
 import pygame
 
 from utils import timing
@@ -15,24 +14,20 @@ class DamageNumbers:
 
     def __init__(self):
         self.font = pygame.font.Font(None, self.FONT_SIZE)
-        # Each enemy's (hp, max_hp) as of the last watch
-        self.seen = weakref.WeakKeyDictionary()
         # [damage, rect of the sprite that was hit (map pixels), age]
         self.numbers = []
         self._images = {}
 
-    def watch(self, enemies):
-        """One frame: age the numbers, add one for each enemy that lost health
-        (whatever hit it: a punch, a technique, an online snapshot)."""
+    def add(self, target, damage):
+        """The player's hit took damage health from target."""
+        if damage > 0:
+            self.numbers.append([max(1, round(damage)), pygame.Rect(target.rect), 0.0])
+
+    def tick(self):
+        """One frame: the numbers age, and the old ones go."""
         for number in self.numbers:
             number[2] += timing.ticks()
         self.numbers = [number for number in self.numbers if number[2] < self.LIFE_TICKS]
-        for enemy in enemies:
-            hp, max_hp = self.seen.get(enemy, (enemy.hp, enemy.max_hp))
-            # A new max_hp is another form or fighter, not a hit
-            if enemy.hp < hp and enemy.max_hp == max_hp:
-                self.numbers.append([max(1, round(hp - enemy.hp)), pygame.Rect(enemy.rect), 0.0])
-            self.seen[enemy] = (enemy.hp, enemy.max_hp)
 
     def clear(self):
         self.numbers.clear()
