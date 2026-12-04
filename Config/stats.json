@@ -5,6 +5,8 @@
     "frieza_third": {"power": 1.15, "hp": 1.05, "defense": 1.05, "speed": 1.05},
     "frieza_second": {"power": 1.1, "hp": 1.05, "defense": 1.05, "speed": 0.95},
     "frieza_first": {"power": 1.0, "hp": 0.95, "defense": 1.0, "speed": 1.0},
+    "frieza_mecha": {"power": 1.05, "hp": 1.0, "defense": 1.05, "speed": 0.95},
+    "king_cold": {"power": 1.0, "hp": 1.1, "defense": 1.0, "speed": 0.8},
     "wild_wolf": {"power": 0.6, "hp": 0.16, "defense": 0.8, "speed": 1.1},
     "wild_gator": {"power": 0.9, "hp": 0.3, "defense": 1.0, "speed": 0.7},
     "wild_soldier": {"power": 0.8, "hp": 0.24, "defense": 0.9, "speed": 1.0},

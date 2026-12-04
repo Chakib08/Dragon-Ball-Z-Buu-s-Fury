@@ -530,6 +530,8 @@ class Adventure:
             foes.append(foe)
         if step.get("finisher"):
             foes[0].finisher = step["finisher"]
+            # "one_shot": that technique beats it in one hit
+            foes[0].finisher_kills = bool(step.get("one_shot"))
         allies = [world.add_ally(game_map, name, form) for name, form in step.get("allies", ())]
         for ally in allies:
             # As in an Epic Fight: a little weaker, so they cannot win it alone

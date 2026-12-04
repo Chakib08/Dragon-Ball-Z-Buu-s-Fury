@@ -55,6 +55,8 @@ REPO_ASSETS=(
     # Frieza's anime forms (story mode's Namek arc), Krillin in Namek armor
     "frieza/forms.png                  Graphics/assets/frieza/forms.png"
     "krillin-npc/armor.png             Graphics/assets/krillin/armor.png"
+    # King Cold and Mecha Frieza (story mode: Trunks arrives)
+    "cold_meca_frieza/cold_meca_frieza.png Graphics/assets/cold_meca_frieza/sheet.png"
     "android17/base.png                Graphics/assets/android17/base.png"
     "android18/base.png                Graphics/assets/android18/base.png"
     "android13/base.png                Graphics/assets/android13/base.png"
@@ -151,6 +153,8 @@ REPO_ASSETS=(
     "maps/log2/warlords-domain.png Graphics/assets/maps/log2-warlords-domain.png"
     "maps/log2/west-city.png Graphics/assets/maps/log2-west-city.png"
     "maps/log2/west-city-highway.png Graphics/assets/maps/log2-west-city-highway.png"
+    "maps/log2/tutorial-map.png Graphics/assets/maps/log2-tutorial-map.png"
+    "maps/log2/tutorial-fly.png Graphics/assets/maps/log2-tutorial-fly.png"
     # More map pictures, for the story mode (Config/story_maps.json)
     "maps/log2/restaurant.png Graphics/assets/maps/log2-restaurant.png"
     "maps/log2/appliance-store.png Graphics/assets/maps/log2-appliance-store.png"

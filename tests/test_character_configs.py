@@ -79,7 +79,8 @@ class CharacterConfigTests(unittest.TestCase):
         (tools/build_story_forms.py) must still face both ways."""
         if not os.path.exists(os.path.join(Config.ROOT_DIR, "Graphics/assets/frieza/forms.png")):
             self.skipTest("Frieza's forms sheet not installed (setup.sh)")
-        for name in ("frieza_first", "frieza_second", "frieza_third", "frieza_final", "krillin_namek"):
+        for name in ("frieza_first", "frieza_second", "frieza_third", "frieza_final", "krillin_namek",
+                     "frieza_mecha", "king_cold"):
             form = Animator(name).forms["base"]
             for animation_name in ("IDLE", "Walk {} 1"):
                 right = animation_name.format("Right") if "{}" in animation_name else f"{animation_name} Right"

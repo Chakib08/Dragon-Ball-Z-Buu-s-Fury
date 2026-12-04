@@ -25,7 +25,13 @@ actor of the story's scenes (krillin_namek).
 
 Teen Trunks' Super Saiyan form (trunks_teen/ssj.json) is his own sheet with
 the hair turned gold: the colours of adult Future Trunks' two sheets, which
-share his palette.
+share his palette. His sheet's last frames, Trunks crying over Gohan then
+turning gold, are his "Transform" frames.
+
+Graphics/assets/cold_meca_frieza/sheet.png (dbz-assets:
+cold_meca_frieza/cold_meca_frieza.png): King Cold (64 x 64 cells, an actor
+of the story's scenes: king_cold) and Mecha Frieza (32 x 32 cells, a
+fighter: frieza_mecha; cut in two as he falls, his "Faint" frames).
 
     python3 tools/build_story_forms.py
 """
@@ -214,8 +220,11 @@ GOLD_HAIR = [[[123, 33, 123], [173, 123, 57]], [[214, 82, 255], [231, 165, 66]],
 def teen_trunks_ssj():
     with open(os.path.join(ROOT, "Config", "characters", "trunks_teen", "base.json"), encoding="utf-8") as file:
         base = json.load(file)
+    # (its transformation is the base sheet's: the hair turns gold in it)
+    animations = [a for a in base["Animations"] if not a["AnimationName"].startswith("Transform ")]
     return {"Character": "trunks_teen", "Image path": base["Image path"], "Recolor": GOLD_HAIR,
-            **{key: value for key, value in base.items() if key not in ("Character", "Image path")}}
+            **{key: value for key, value in base.items() if key not in ("Character", "Image path")},
+            "Animations": animations}
 
 
 def teen_trunks_techniques():
@@ -248,6 +257,95 @@ def final_form():
     write("frieza_final", "specials.json", specials)
 
 
+COLD_SHEET = "Graphics/assets/cold_meca_frieza/sheet.png"
+# Mecha Frieza: 32 x 32 cells from (928, 64); the side ones lean left
+MECHA = {"front": [0, 1, 3, 5, 9], "side": [2, 4, 8], "point": 6, "hurt": 7, "cut": [10, 11, 12],
+         "back": [(928, 96), (960, 96), (928, 128), (960, 128)]}
+# King Cold: 64 x 64 cells from (0, 64); side ones at (0|64, 128|192)
+COLD = {"front": [0, 2, 5, 9], "angry": [6, 7, 8, 10], "side": (0, 128), "back": (64, 192),
+        "hurt": 12, "down": 13}
+
+
+def cell_frame(sheet, name, box, flip=False):
+    """A frame of a sheet whose cells each have their own background."""
+    background = dict(zip("RGB", tuple(sheet.get_at((box[0] + 1, box[1] + 1)))[:3]))
+    return frame(name, box, flip, background)
+
+
+def mecha_frieza(sheet):
+    def cell(index):
+        return (928 + 32 * index, 64, 32, 32)
+
+    back = [(x, y, 32, 32) for x, y in MECHA["back"]]
+    rows = {
+        "Down": {"idle": cell(0), "walk": [cell(i) for i in (0, 3, 1, 5)],
+                 "attack": [cell(MECHA["point"]), cell(9), cell(0)], "special": [cell(9), cell(MECHA["point"])],
+                 "hurt": cell(MECHA["hurt"])},
+        "Side": {"idle": cell(2), "walk": [cell(i) for i in (2, 4, 8, 4)],
+                 "attack": [cell(8), cell(MECHA["point"]), cell(4)], "special": [cell(2), cell(MECHA["point"])],
+                 "hurt": cell(MECHA["hurt"])},
+        "Up": {"idle": back[0], "walk": back, "attack": [back[1], back[3], back[0]], "special": [back[0], back[2]],
+               "hurt": back[1]},
+    }
+    animations, poses = [], {}
+    for direction, column in DIRECTIONS.items():
+        row = rows[column]
+        flip = column == "Side"  # leaning left (see the top)
+        add = lambda label, box: animations.append(cell_frame(sheet, label, box, flip))
+        add(f"IDLE {direction}", row["idle"])
+        for index, box in enumerate(row["walk"]):
+            add(f"Walk {direction} {index}", box)
+            add(f"Run {direction} {index}", box)
+        for index in range(12):
+            add(f"Attack {direction} {index}", row["attack"][index // 4 % len(row["attack"])])
+        add(f"Hurt {direction} 0", row["hurt"])
+        add(f"Hurt {direction} 1", row["idle"])
+        add(f"Block {direction} 0", row["idle"])
+        for index, box in enumerate(row["special"]):
+            add(f"Special {direction} {index}", box)
+        if direction != "Left":
+            poses[direction] = [list(b) for b in (row["special"][0], row["special"][1], row["special"][1])]
+    for index, i in enumerate(MECHA["cut"]):
+        animations.append(cell_frame(sheet, f"Faint {index}", cell(i)))
+    return {"Character": "frieza_mecha", "Image path": COLD_SHEET, "Animations": animations}, poses
+
+
+def king_cold(sheet):
+    def cell(index):
+        return (64 * index, 64, 64, 64)
+
+    side, back = (*COLD["side"], 64, 64), (*COLD["back"], 64, 64)
+    animations = []
+    for direction, box in (("Down", cell(0)), ("Up", back), ("Right", side), ("Left", side)):
+        flip = direction in ("Right", "Left")  # facing left (see the top)
+        animations.append(cell_frame(sheet, f"IDLE {direction}", box, flip))
+        for index, i in enumerate(COLD["front"]):
+            animations.append(cell_frame(sheet, f"Walk {direction} {index}", box if flip or direction == "Up"
+                                         else cell(i), flip))
+        animations.append(cell_frame(sheet, f"Hurt {direction} 0", cell(COLD["hurt"])))
+        animations.append(cell_frame(sheet, f"Hurt {direction} 1", cell(COLD["hurt"])))
+        for index, i in enumerate(COLD["angry"]):
+            animations.append(cell_frame(sheet, f"Special {direction} {index}", cell(i)))
+    animations.append(cell_frame(sheet, "Faint 0", cell(COLD["hurt"])))
+    animations.append(cell_frame(sheet, "Faint 1", cell(COLD["down"])))
+    return {"Character": "king_cold", "Image path": COLD_SHEET, "Animations": animations}
+
+
+# Teen Trunks over Gohan's body: crying, rising, golden (his sheet's top row)
+TEEN_TRANSFORM = [992, 1024, 1056, 1088, 1120, 1152]
+
+
+def teen_trunks_transform():
+    path = os.path.join(ROOT, "Config", "characters", "trunks_teen", "base.json")
+    with open(path, encoding="utf-8") as file:
+        base = json.load(file)
+    sheet = pygame.image.load(os.path.join(ROOT, base["Image path"]))
+    base["Animations"] = [a for a in base["Animations"] if not a["AnimationName"].startswith("Transform ")]
+    for index, x in enumerate(TEEN_TRANSFORM):
+        base["Animations"].append(cell_frame(sheet, f"Transform {index}", (x, 32, 32, 32)))
+    return base
+
+
 def write(name, file_name, data):
     folder = os.path.join(ROOT, "Config", "characters", name)
     os.makedirs(folder, exist_ok=True)
@@ -258,7 +356,7 @@ def write(name, file_name, data):
 
 def main():
     pygame.init()
-    for path in (SHEET, KRILLIN_SHEET):
+    for path in (SHEET, KRILLIN_SHEET, COLD_SHEET):
         if not os.path.exists(os.path.join(ROOT, path)):
             sys.exit(f"{path} is missing: run ./setup.sh")
     sheet = pygame.image.load(os.path.join(ROOT, SHEET))
@@ -269,9 +367,16 @@ def main():
         write(name, "specials.json", techniques({"base": poses}))
     final_form()
     write("krillin_namek", "base.json", krillin_config(pygame.image.load(os.path.join(ROOT, KRILLIN_SHEET))))
+    write("trunks_teen", "base.json", teen_trunks_transform())
     write("trunks_teen", "ssj.json", teen_trunks_ssj())
     write("trunks_teen", "specials.json", teen_trunks_techniques())
-    print("Wrote", ", ".join([*FORMS, "frieza_final", "krillin_namek", "trunks_teen (ssj)"]))
+    cold = pygame.image.load(os.path.join(ROOT, COLD_SHEET))
+    mecha, poses = mecha_frieza(cold)
+    write("frieza_mecha", "base.json", mecha)
+    write("frieza_mecha", "specials.json", techniques({"base": poses}))
+    write("king_cold", "base.json", king_cold(cold))
+    print("Wrote", ", ".join([*FORMS, "frieza_final", "krillin_namek", "trunks_teen (ssj, transform)", "frieza_mecha",
+                              "king_cold"]))
 
 
 if __name__ == "__main__":

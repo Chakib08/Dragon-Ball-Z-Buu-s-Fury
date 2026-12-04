@@ -384,22 +384,97 @@ class PlayTests(StoryCase):
 
     def test_gohan_dies_and_trunks_becomes_a_super_saiyan(self):
         """The History of Trunks, before he goes back in time."""
-        adventure = self.at(1, 2, "west_city_highway")
+        adventure = self.at(1, 0, "training_ground")
+        self.assertEqual(adventure.progress.arc_data["start"], "training_ground")
+        self.frame(2)
+        self.step_to(adventure, "gohan_future")
+        adventure.talk()
+        # Gohan sees the smoke: they fly to the city, where the androids are
         self.run_until(lambda: adventure.fight is not None)
+        self.assertEqual(adventure.world.current_map, "west_city")
         self.assertEqual([ally.character_name for ally in adventure.fight.allies], ["gohan_future"])
         self.assertEqual(self.game.character.super_levels, [])
+        self.assertEqual(adventure.fight.step["survive"], 90)
+        for android in adventure.fight.foes:  # twice as strong as Trunks
+            self.assertEqual(android.max_hp, round(2 * adventure.hero.max_hp))
         adventure.hero.hp = adventure.hero.max_hp = 10 ** 6
         adventure.fight.elapsed = adventure.fight.step["survive"]
-        # Gohan goes alone; Trunks finds him in the ruins of Gingertown
+        # Next time, Gohan fights them alone: he is hit, falls, and lies there
+        self.run_until(lambda: self.game.character.character_name == "gohan_future")
+        self.run_until(lambda: self.game.character.action is not None
+                       and self.game.character.action["name"] == "knocked_out")
+        # Trunks finds him in the ruins of Gingertown
         self.run_until(lambda: adventure.world.current_map == "ginger_town" and adventure.cutscene is not None
                        and "gohan_future" in adventure.cutscene.actors)
         gohan = adventure.cutscene.actors["gohan_future"]
+        self.assertEqual(self.game.character.character_name, "trunks_teen")
+        # His own transformation: crying over Gohan, then golden
+        self.assertEqual(self.game.character.frame_count("Transform"), 6)
+        self.run_until(lambda: self.game.character.action is not None
+                       and self.game.character.action["name"] == "transform")
         self.run_until(lambda: self.game.character.form == "ssj")
         self.assertIs(gohan.image, gohan.playing["frames"][-1])  # lying there
         self.assertEqual(self.game.character.character_name, "trunks_teen")
         # Years later, he goes back in time
         self.run_until(lambda: adventure.progress.arc == 2)
         self.assertEqual(self.game.character.character_name, "trunks_future")
+
+    def test_trunks_cuts_mecha_frieza_down_before_goku_lands(self):
+        adventure = self.at(2, 0, "northern_wastelands")
+        adventure.begun = None
+        adventure.begin_step()
+        # The Z Fighters wait for Goku; Frieza and King Cold land
+        team = {person.who for person in adventure.world.get_map().folk}
+        self.assertTrue({"piccolo", "vegeta_log2", "krillin", "bulma"} <= team)
+        self.run_until(lambda: adventure.cutscene is not None and "king_cold" in adventure.cutscene.actors)
+        # His soldiers first, the Z Fighters watching
+        self.run_until(lambda: adventure.fight is not None)
+        self.assertEqual({foe.character_name for foe in adventure.fight.foes}, {"wild_soldier"})
+        self.assertIn("piccolo", {person.who for person in adventure.world.get_map().folk})
+        for foe in adventure.fight.foes:
+            foe.hp = 0
+        # Mecha Frieza: only the sword beats him, and in one blow
+        self.run_until(lambda: adventure.fight is not None and adventure.fight.foes[0].character_name == "frieza_mecha")
+        frieza = adventure.fight.foes[0]
+        self.assertEqual(self.game.character.form, "ssj")
+        frieza.take_damage(10 ** 6)
+        self.assertGreaterEqual(frieza.hp, 1)
+        frieza.hit_by = "sword_slash"
+        frieza.take_damage(1)
+        frieza.hit_by = None
+        self.assertEqual(frieza.hp, 0)
+        # He falls apart, and Trunks blasts King Cold
+        self.run_until(lambda: adventure.cutscene is not None and "king_cold" in adventure.cutscene.actors)
+        cold = adventure.cutscene.actors["king_cold"]
+        self.run_until(lambda: "king_cold" not in adventure.cutscene.actors)
+        self.assertNotIn(cold, adventure.world.get_map().folk)
+        # Goku lands, and Trunks talks to him away from the others
+        self.run_until(lambda: adventure.progress.step == 5)
+        goku = next(person for person in adventure.world.get_map().folk if person.who == "goku_log2")
+        others = [person for person in adventure.world.get_map().folk if person.who in ("piccolo", "vegeta_log2")]
+        for person in others:
+            self.assertGreater(abs(person.feet.centerx - goku.feet.centerx), 150)
+        self.step_to(adventure, "goku_log2")
+        adventure.talk()
+        self.settle()
+        self.step_to(adventure, "bulma")
+        adventure.talk()
+        self.run_until(lambda: adventure.progress.arc == 3)
+        self.assertEqual(self.game.character.character_name, "goku_log2")
+
+    def test_gokus_heart_gives_out_against_android_19(self):
+        adventure = self.at(4, 2, "amenbo_gas")
+        self.frame(2)
+        self.settle()
+        adventure.fight.foes[0].hp = 0
+        # Goku falls, sick; Vegeta takes over
+        self.run_until(lambda: adventure.cutscene is not None and "goku_log2" in adventure.cutscene.actors)
+        self.assertEqual((self.game.character.character_name, self.game.character.form), ("vegeta_log2", "ssj"))
+        goku = adventure.cutscene.actors["goku_log2"]
+        self.run_until(lambda: goku.playing is not None and goku.playing["frames"] == goku.pose_frames("Faint"))
+        self.run_until(lambda: adventure.fight is not None)
+        self.assertEqual(adventure.fight.foes[0].character_name, "android19")
+        self.assertEqual(self.game.character.character_name, "vegeta_log2")
 
     def test_whoever_a_quest_sends_to_is_there_at_every_talk_step(self):
         adventure = self.open()
@@ -820,7 +895,7 @@ class PlayTests(StoryCase):
 
 class SaveTests(StoryCase):
     def test_the_game_goes_on_where_it_was_left(self):
-        adventure = self.at(4, 4, "amenbo_island")
+        adventure = self.at(4, 5, "amenbo_island")
         progress = adventure.progress
         progress.level, progress.zeni, progress.done = 9, 123, ["maron"]
         adventure.hero.hp = 77
@@ -831,12 +906,12 @@ class SaveTests(StoryCase):
         self.frame(1, [key(pygame.K_RETURN)])
         again = self.play.adventure
         self.assertEqual((again.progress.arc, again.progress.step, again.progress.level, again.progress.zeni,
-                          again.progress.done), (4, 4, 9, 123, ["maron"]))
+                          again.progress.done), (4, 5, 9, 123, ["maron"]))
         self.assertEqual(again.world.current_map, "amenbo_island")
         self.assertAlmostEqual(again.hero.hp, 77, delta=1)
 
     def test_starting_over_is_asked_twice(self):
-        self.at(4, 4, "amenbo_island")
+        self.at(4, 5, "amenbo_island")
         self.game.back_to_menu()
         self.game.menu.choose("story")
         self.frame()

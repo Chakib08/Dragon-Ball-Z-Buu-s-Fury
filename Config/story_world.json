@@ -1,11 +1,12 @@
 {
-  "comment": "Story mode world (src/story_world.py). regions: places one flies to (hub: the map one lands on; planet: one only flies within it; arc: known from that arc on). maps: who lives there (folk: who, at, lines, from/to the arcs they are there, shop, rest), the wild enemies, what lies there (items). links: [map, rectangle, map, rectangle], a way between two maps; in the pixels of the maps' pictures, or an object's name for the maps drawn in Tiled. overrun: {arc, from (a step), wild}: from that step of that arc the map is an enemy zone (its people gone, those enemies roaming).",
+  "comment": "Story mode world (src/story_world.py). regions: places one flies to (hub: the map one lands on; planet: one only flies within it; arc: known from that arc on). maps: who lives there (folk: who, at, lines, from/to the arcs they are there, shop, rest; watches: stays to watch a quest's fight there), the wild enemies, what lies there (items). links: [map, rectangle, map, rectangle], a way between two maps; in the pixels of the maps' pictures, or an object's name for the maps drawn in Tiled. overrun: {arc, from (a step), wild}: from that step of that arc the map is an enemy zone (its people gone, those enemies roaming).",
   "regions": {
     "namek": {"name": "Namek", "hub": "new_namek", "planet": "namek", "arc": 0, "text": "The Namekians' green world"},
     "paozu": {"name": "East District 439", "hub": "east_district_439", "planet": "earth", "arc": 3, "text": "Goku's home, at Mount Paozu"},
     "capsule": {"name": "Capsule Corporation", "hub": "capsule_corporation", "planet": "earth", "arc": 2, "text": "Bulma's home and lab"},
     "westcity": {"name": "West City", "hub": "west_city", "planet": "earth", "arc": 2, "text": "Shops, a restaurant, the city hall"},
     "highway": {"name": "West City Highway", "hub": "west_city_highway", "planet": "earth", "arc": 5, "text": "The road to the north"},
+    "heights": {"name": "Rocky Heights", "hub": "training_ground", "planet": "earth", "arc": 1, "text": "Where Gohan trained Trunks"},
     "wastelands": {"name": "Northern Wastelands", "hub": "northern_wastelands", "planet": "earth", "arc": 2, "text": "Where a spaceship lands..."},
     "kame": {"name": "Roshi's Island", "hub": "roshis_island", "planet": "earth", "arc": 3, "text": "Kame House"},
     "amenbo": {"name": "Amenbo Island", "hub": "amenbo_island", "planet": "earth", "arc": 4, "text": "Nine miles southwest of South City"},
@@ -77,7 +78,8 @@
     "gero_lab": {"region": "mountains", "inside": true, "wild": [["wild_mutant", 2]]},
     "gero_lab2": {"region": "mountains", "inside": true, "items": [["energy", [2000, 900]]]},
     "nm_heights": {"region": "mountains", "wild": [["wild_wolf", 4], ["wild_bandit", 2]], "items": [["senzu", [3800, 1700]]]},
-    "northern_wastelands": {"region": "wastelands"},
+    "training_ground": {"region": "heights"},
+    "northern_wastelands": {"region": "wastelands", "folk": [{"who": "piccolo", "at": [200, 840], "from": 2, "to": 2, "watches": true, "lines": ["Stay back. This is his fight."]}, {"who": "gohan_teen", "at": [235, 865], "from": 2, "to": 2, "watches": true, "lines": ["He's so strong... Who is he?"]}, {"who": "vegeta_log2", "at": [300, 815], "from": 2, "to": 2, "watches": true, "lines": ["Hmph. A Super Saiyan? Impossible."]}, {"who": "krillin", "at": [205, 900], "from": 2, "to": 2, "watches": true, "lines": ["We're waiting for Goku. Want some?"]}, {"who": "yamcha", "at": [330, 870], "from": 2, "to": 2, "watches": true, "lines": ["Goku should land around here."]}, {"who": "tien", "at": [255, 920], "from": 2, "to": 2, "watches": true, "lines": ["Chiaotzu stayed home. Good."]}, {"who": "bulma", "at": [345, 905], "from": 2, "to": 2, "watches": true, "lines": ["Who is that cute boy?"]}]},
     "wl_canyon": {"region": "wastelands", "wild": [["wild_soldier", 3], ["wild_wolf", 2]]},
     "wl_cave": {"region": "wastelands", "inside": true, "items": [["senzu", [1100, 700]]]},
     "snowy_highlands": {"region": "snowy", "folk": [{"who": "old_blue", "at": [600, 730], "lines": ["Brr. Only fools and fighters come up here."]}]},

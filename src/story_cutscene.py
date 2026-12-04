@@ -12,8 +12,10 @@ watches. Config/story.json, an act:
                                     is new (in that form) from then on
     ["lift", who, pixels, seconds]  it rises, hurt, held by an unseen force
     ["blast", who, target]          who fires (its "Special" pose) at
-                                    target, which is hit (hurt, a flash)
+                                    target, which is hit (hurt, a flash);
+                                    either may be the hero
     ["fall", who]                   it is knocked out: falls, and lies there
+                                    (the hero too, until the scene is over)
     ["explode", who]                it blows up, and is gone
     ["power_up", form]              the hero transforms (aura, shout)
     ["leave", who]
@@ -26,9 +28,14 @@ import sfx
 from effects import Explosion
 from story_folk import Folk
 from utils import timing
+from utils.config import Config
 
 TRANSFORM_TICKS = 9
 POSE_TICKS = 8
+# How tall an actor may be: no one appears that close under a person
+TALL = 64
+# The hero's own poses (Character clocks: a frame every CLOCK_LIMIT)
+POSE_CLOCK_SPEED = 12
 # A blast: the shooter's pose, then the hit
 BLAST_SECONDS = 0.5
 # A flash (Explosion: 7 frames of 4 ticks) is over before anyone speaks:
@@ -58,7 +65,10 @@ class Cutscene:
         game_map = self.world.get_map()
         feet = near or self.adventure.hero.feet.midbottom
         point = (feet[0] + offset[0], feet[1] + offset[1])
-        taken = [self.adventure.hero.body, *(actor.body for actor in self.actors.values())]
+        # Nobody appears on the hero, another actor, or the people there:
+        # nor just below them, where a tall actor (King Cold) would hide them
+        taken = [self.adventure.hero.body, *(actor.body for actor in self.actors.values()),
+                 *(person.rect.union(person.rect.move(0, TALL)).inflate(16, 0) for person in game_map.folk)]
         spot = game_map.spot(point, taken, 2) if near is None else point
         try:
             actor = Folk(who, spot, info={"form": form} if form else None)
@@ -143,13 +153,22 @@ class Cutscene:
                 self.left = seconds
         elif kind == "blast":
             shooter, target = self._actor(args[0]), self._actor(args[1])
-            if shooter is not None and target is not None and shooter is not self.adventure.hero:
-                shooter.face(target.feet.center)
-                frames = shooter.pose_frames(f"Special {shooter.facing}") or \
-                    shooter.pose_frames(f"Attack {shooter.facing}")[:3]
-                shooter.play(frames, POSE_TICKS)
+            if shooter is not None and target is not None:
+                if shooter is self.adventure.hero:
+                    from story_scene import story_world_direction
+                    shooter.facing = story_world_direction(shooter, target)
+                    if not shooter.start_action("blast", f"Special {shooter.facing}", POSE_CLOCK_SPEED,
+                                                hold_ticks=POSE_TICKS * 2):
+                        shooter.face_idle()
+                else:
+                    shooter.face(target.feet.center)
+                    frames = shooter.pose_frames(f"Special {shooter.facing}") or \
+                        shooter.pose_frames(f"Attack {shooter.facing}")[:3]
+                    shooter.play(frames, POSE_TICKS)
                 sfx.play("laser")
                 self.current, self.left = ("blast", (shooter, args[1])), BLAST_SECONDS
+        elif kind == "fall" and args[0] == "hero":
+            self._knock_out_hero()
         elif kind == "fall":
             actor = self._actor(args[0])
             if actor is not None:
@@ -183,7 +202,8 @@ class Cutscene:
                 return False
             shooter, who = data
             target = self._actor(who)
-            shooter.play(None)
+            if shooter is not self.adventure.hero:
+                shooter.play(None)
             if target is not None:
                 sfx.play("impact")
                 self._flash(target, 32)
@@ -218,6 +238,17 @@ class Cutscene:
         self.current = None
         return True
 
+    def _knock_out_hero(self):
+        """The hero falls, and lies there until the scene is over (its
+        knock-out frames, held: the world keeps showing them)."""
+        hero = self.adventure.hero
+        frames = hero._load_faint_frames()
+        if not frames:
+            return
+        hero._play("knocked_out", frames, hero.FAINT_CLOCK_SPEED, hold_ticks=10 ** 9)
+        self.current = ("wait", None)
+        self.left = len(frames) * Config.CLOCK_LIMIT / hero.FAINT_CLOCK_SPEED / timing.REFERENCE_FPS
+
     def _power_up(self, form):
         hero = self.adventure.hero
         if not hero.has_form(form):
@@ -241,5 +272,9 @@ class Cutscene:
         self.finished = True
         for who in list(self.actors):
             self._remove(who)
+        hero = self.adventure.hero
+        if hero.action is not None and hero.action["name"] == "knocked_out":
+            hero.action = None  # (up again: the next step may need it)
+            hero.face_idle()
         if self.on_done:
             self.on_done()

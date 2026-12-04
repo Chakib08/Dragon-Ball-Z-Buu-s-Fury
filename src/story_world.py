@@ -326,7 +326,10 @@ class StoryWorld(MapManager):
         hero = progress.hero_now()[0]
         # A quest's fight here, or an enemy zone now: the people keep away
         fight = self.adventure.fight_here(game_map.id) or overrun(game_map.id, progress)
-        for entry in () if fight else info.get("folk", ()):
+        for entry in info.get("folk", ()):
+            # ...but those who "watch" (the Z Fighters, when Trunks fights)
+            if fight and not (entry.get("watches") and not overrun(game_map.id, progress)):
+                continue
             if not entry.get("from", 0) <= progress.arc <= entry.get("to", 999) or entry["who"] == hero:
                 continue
             self._add_folk(game_map, entry["who"], game_map.local_point(entry["at"]), entry, taken)

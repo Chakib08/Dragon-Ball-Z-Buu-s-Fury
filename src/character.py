@@ -371,6 +371,9 @@ class Character(pygame.sprite.Sprite):
         if finisher and getattr(self, "hit_by", None) != finisher and self.hp > 0:
             # Only that technique can beat it (an Epic Fight's quest)
             amount = min(amount, self.hp - 1)
+        elif finisher and getattr(self, "finisher_kills", False) and self.hp > 0:
+            # ...and it does at once (Trunks' sword through Mecha Frieza)
+            amount = self.hp
         alive = self.hp > 0
         self.hp = max(0, self.hp - amount)
         if amount > 0:
