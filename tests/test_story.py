@@ -968,6 +968,79 @@ class PlayTests(StoryCase):
                     for _, rect in menu.row_rects:
                         self.assertTrue(menu.rect.contains(rect))
 
+    def test_a_long_list_scrolls_with_a_finger_and_a_tap_chooses(self):
+        """On a phone: the places to fly to are more than the screen shows."""
+        adventure = self.at(3, 0, "east_district_439")
+        size = (1200, 540)
+        screen = pygame.Surface(size)
+        menu = StoryMenu(size, adventure, tab="Map")
+        chosen = []
+        rows = [(f"Place {i}", "", None, (lambda i=i: chosen.append(i))) for i in range(20)]
+        menu.list_rows = lambda: rows
+        menu.draw(screen)
+        shown = [index for index, _ in menu.row_rects]
+        self.assertEqual(shown[0], 0)
+        self.assertLess(max(shown), 19)  # (not all of them fit)
+
+        def finger(kind, x, y):
+            return pygame.event.Event(kind, x=x / size[0], y=y / size[1], finger_id=0, touch_id=0, dx=0, dy=0)
+
+        x, y = menu.list_rect.centerx, menu.list_rect.bottom - 10
+        # Dragged up: the list scrolls, and nothing is chosen
+        menu.process([finger(pygame.FINGERDOWN, x, y)])
+        for step in range(1, 11):
+            menu.process([finger(pygame.FINGERMOTION, x, y - step * 30)])
+        menu.process([finger(pygame.FINGERUP, x, y - 300)])
+        self.assertEqual(chosen, [])
+        self.assertGreater(menu.scroll, 2)
+        menu.draw(screen)
+        later = [index for index, _ in menu.row_rects]
+        self.assertGreater(max(later), max(shown))
+        for _, rect in menu.row_rects:
+            self.assertTrue(menu.list_rect.contains(rect))
+        # A tap (down and up without moving) chooses the row under it
+        index, rect = menu.row_rects[1]
+        menu.process([finger(pygame.FINGERDOWN, *rect.center), finger(pygame.FINGERUP, *rect.center)])
+        self.assertEqual(chosen, [index])
+        # The mouse wheel scrolls too; it stops at both ends
+        menu.process([pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=50)])
+        self.assertEqual(menu.scroll, 0)
+        menu.process([pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-50)])
+        self.assertEqual(menu.scroll, 20 - menu.fits)
+        # The keyboard's row stays in view
+        menu.focus = 0
+        menu.process([key(pygame.K_DOWN)])
+        self.assertLessEqual(menu.scroll, menu.focus)
+        # The side bar: shown, wide enough for a finger; its arrows move a
+        # row, its track a page, its handle follows the finger
+        menu._scroll_to(0, 20)
+        menu.draw(screen)
+        self.assertGreaterEqual(menu.track_rect.width, 22)
+        self.assertTrue(menu.list_rect.contains(menu.track_rect))
+        for _, rect in menu.row_rects:
+            self.assertFalse(rect.colliderect(menu.track_rect))
+        menu.process([finger(pygame.FINGERDOWN, *menu.down_rect.center), finger(pygame.FINGERUP, *menu.down_rect.center)])
+        self.assertEqual(menu.scroll, 1)
+        menu.process([finger(pygame.FINGERDOWN, *menu.up_rect.center), finger(pygame.FINGERUP, *menu.up_rect.center)])
+        self.assertEqual(menu.scroll, 0)
+        menu.draw(screen)
+        below = (menu.track_rect.centerx, menu.track_rect.bottom - 2)
+        menu.process([finger(pygame.FINGERDOWN, *below), finger(pygame.FINGERUP, *below)])
+        self.assertEqual(menu.scroll, menu.fits - 1)
+        menu._scroll_to(0, 20)
+        menu.draw(screen)
+        handle = menu.thumb_rect.center
+        menu.process([finger(pygame.FINGERDOWN, *handle),
+                      finger(pygame.FINGERMOTION, handle[0], menu.track_rect.bottom + 50),
+                      finger(pygame.FINGERUP, handle[0], menu.track_rect.bottom + 50)])
+        self.assertEqual(menu.scroll, 20 - menu.fits)  # (dragged to the end)
+        self.assertEqual(chosen, [index])  # (nothing chosen by the bar)
+        # A swipe sideways turns the page
+        tab = menu.tab
+        menu.process([finger(pygame.FINGERDOWN, x, y), finger(pygame.FINGERMOTION, x - 200, y),
+                      finger(pygame.FINGERUP, x - 200, y)])
+        self.assertEqual(menu.tab, (tab + 1) % len(menu.tabs))
+
     def test_a_long_line_is_cut_in_pages_and_all_of_it_is_read(self):
         text = "word " * 160
         dialog = StoryDialog((800, 480), [["chichi", text], ["goku", "Yes."]])

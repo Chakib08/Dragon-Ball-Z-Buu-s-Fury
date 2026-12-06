@@ -372,7 +372,15 @@ class StoryMenu:
     """Quests, Map (flying to a place), Pocket, Status; or a shop.
 
     Left / Right: the tabs; Up / Down and Enter: the list; Tab or Escape
-    closes it. Everything can be tapped."""
+    closes it. Everything can be tapped; a long list (the places to fly to)
+    scrolls with a finger dragged up or down, or the mouse wheel; a row is
+    chosen when the finger lifts without having moved. A swipe left or right
+    turns the page."""
+
+    # A press that moves farther than this is a drag, not a tap
+    DRAG_PIXELS = 12
+    # ...and a horizontal one this long turns the page
+    SWIPE_PIXELS = 90
 
     TABS = ("Quests", "Map", "Pocket", "Status")
 
@@ -387,6 +395,15 @@ class StoryMenu:
         self.tab_rects = []
         self.row_rects = []
         self.close_rect = pygame.Rect(0, 0, 0, 0)
+        # The list: its first row shown (fractions while dragging), the area
+        # it is drawn in, a row's height, and the press being dragged
+        self.scroll = 0.0
+        self.list_rect = pygame.Rect(0, 0, 0, 0)
+        self.row_height = 1
+        self.fits = 1
+        self.press = None
+        # The side bar of a long list: its arrows, its track and its handle
+        self.up_rect = self.down_rect = self.track_rect = self.thumb_rect = pygame.Rect(0, 0, 0, 0)
         self.resize(screen_size)
 
     def resize(self, screen_size):
@@ -500,8 +517,20 @@ class StoryMenu:
                     self._show_tab(self.tab + (1 if event.key == pygame.K_RIGHT else -1))
                 elif event.key in (pygame.K_UP, pygame.K_DOWN) and rows:
                     self.focus = (self.focus + (1 if event.key == pygame.K_DOWN else -1)) % len(rows)
+                    self._show_focus(len(rows))
                 elif event.key in CONFIRM_KEYS:
                     self._activate(self.focus, rows)
+                continue
+            if event.type == pygame.MOUSEWHEEL:
+                self._scroll_to(self.scroll - event.y, len(rows))
+                continue
+            moved = self._motion_position(event)
+            if moved is not None:
+                self._drag(moved, len(rows))
+                continue
+            lifted = self._release_position(event)
+            if lifted is not None:
+                self._release(lifted, rows)
                 continue
             position = tap_position(event, self.screen_size)
             if position is None:
@@ -512,14 +541,91 @@ class StoryMenu:
             for index, rect in enumerate(self.tab_rects):
                 if rect.collidepoint(position):
                     self._show_tab(index)
-            for index, rect in self.row_rects:
-                if rect.collidepoint(position):
-                    self.focus = index
-                    self._activate(index, rows)
+                    break
+            else:
+                if self._press_bar(position, len(rows)):
+                    continue
+                # The list (or anywhere on the panel): a tap or a drag, told
+                # apart when the finger lifts
+                self.press = {"start": position, "scroll": self.scroll, "moved": False}
+
+    # ---- Scrolling -----------------------------------------------------------------------------
+    def _motion_position(self, event):
+        if event.type == pygame.FINGERMOTION:
+            return event.x * self.screen_size[0], event.y * self.screen_size[1]
+        if event.type == pygame.MOUSEMOTION and event.buttons and event.buttons[0] \
+                and not getattr(event, "touch", False):
+            return event.pos
+        return None
+
+    def _release_position(self, event):
+        if event.type == pygame.FINGERUP:
+            return event.x * self.screen_size[0], event.y * self.screen_size[1]
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1 and not getattr(event, "touch", False):
+            return event.pos
+        return None
+
+    def _press_bar(self, position, count):
+        """A press on the side bar: an arrow (a row), the track (a page) or
+        the handle (dragged). Whether it was on the bar."""
+        if count <= self.fits or not self.track_rect.union(self.up_rect).union(self.down_rect).collidepoint(position):
+            return False
+        if self.up_rect.collidepoint(position):
+            self._scroll_to(round(self.scroll) - 1, count)
+        elif self.down_rect.collidepoint(position):
+            self._scroll_to(round(self.scroll) + 1, count)
+        elif self.thumb_rect.collidepoint(position):
+            self.press = {"start": position, "scroll": self.scroll, "moved": True, "thumb": True}
+        else:
+            page = max(1, self.fits - 1)
+            self._scroll_to(self.scroll + (page if position[1] > self.thumb_rect.centery else -page), count)
+        return True
+
+    def _drag(self, position, count):
+        press = self.press
+        if press is None:
+            return
+        dx, dy = position[0] - press["start"][0], position[1] - press["start"][1]
+        if press.get("thumb"):
+            # The handle follows the finger along the track
+            room = max(1, self.track_rect.height - self.thumb_rect.height)
+            self._scroll_to(press["scroll"] + dy * (count - self.fits) / room, count)
+            return
+        if abs(dx) > self.DRAG_PIXELS or abs(dy) > self.DRAG_PIXELS:
+            press["moved"] = True
+        if press["moved"] and abs(dy) >= abs(dx):
+            self._scroll_to(press["scroll"] - dy / self.row_height, count)
+
+    def _release(self, position, rows):
+        press, self.press = self.press, None
+        if press is None:
+            return
+        dx, dy = position[0] - press["start"][0], position[1] - press["start"][1]
+        if press["moved"]:
+            if abs(dx) > self.SWIPE_PIXELS and abs(dx) > abs(dy) * 2:
+                self._show_tab(self.tab + (-1 if dx > 0 else 1))  # a swipe: the next page
+            return
+        for index, rect in self.row_rects:
+            if rect.collidepoint(press["start"]):
+                self.focus = index
+                self._activate(index, rows)
+                return
+
+    def _scroll_to(self, first, count):
+        self.scroll = max(0.0, min(float(first), float(max(0, count - self.fits))))
+
+    def _show_focus(self, count):
+        """The keyboard's row is in view."""
+        if self.focus < self.scroll:
+            self._scroll_to(self.focus, count)
+        elif self.focus >= self.scroll + self.fits:
+            self._scroll_to(self.focus - self.fits + 1, count)
 
     def _show_tab(self, index):
         self.tab = index % len(self.tabs)
         self.focus = 0
+        self.scroll = 0.0
+        self.press = None
         self.message = ""
         self.row_rects = []
 
@@ -556,11 +662,18 @@ class StoryMenu:
         top = self.rect.top + 24 + self.title_font.get_height() + 12
         bottom = self.rect.bottom - 14 - self.small.get_height()
         fits = max(1, (bottom - top) // row_height)
-        first = max(0, min(self.focus - fits // 2, len(rows) - fits))
+        self.row_height, self.fits = row_height, fits
+        self.list_rect = pygame.Rect(self.rect.left + 10, top, self.rect.width - 20, bottom - top)
+        self._scroll_to(self.scroll, len(rows))
+        first = int(self.scroll)
+        top -= round((self.scroll - first) * row_height)  # (half a row, while dragging)
         self.row_rects = []
-        for index in range(first, min(len(rows), first + fits)):
+        screen.set_clip(self.list_rect)
+        for index in range(first, min(len(rows), first + fits + 1)):
             title, detail, picture, action = rows[index]
-            rect = pygame.Rect(self.rect.left + 14, top, self.rect.width - 28, row_height - 6)
+            rect = pygame.Rect(self.rect.left + 14, top,
+                               self.rect.width - 28 - (self._bar_width() + 8 if len(rows) > fits else 0),
+                               row_height - 6)
             if index == self.focus:
                 glow = pygame.Surface(rect.size, pygame.SRCALPHA)
                 glow.fill((255, 205, 60, 38))
@@ -579,16 +692,58 @@ class StoryMenu:
                 text = text[:-2]
             screen.blit(self.small.render(text if text == detail else text + "...", True, (170, 180, 200)),
                         (x, rect.top + 8 + self.font.get_height()))
-            self.row_rects.append((index, rect))
+            shown = rect.clip(self.list_rect)
+            if shown.height > row_height // 3:
+                self.row_rects.append((index, shown))
             top += row_height
+        screen.set_clip(None)
+        if len(rows) > fits:
+            self._draw_bar(screen, len(rows))
+        else:
+            self.up_rect = self.down_rect = self.track_rect = self.thumb_rect = pygame.Rect(0, 0, 0, 0)
         if not rows:
             text = "Your pocket is empty." if self.tabs[self.tab] == "Pocket" else "Nothing here yet."
             empty = self.font.render(text, True, (160, 165, 185))
             screen.blit(empty, (self.rect.left + 30, top + 10))
-        hint = self.message or ("Enter: choose   Left/Right: pages   Tab: close" if not self.shop
+        more = len(rows) > fits
+        hint = self.message or ((("Drag up or down for more   " if more else "")
+                                 + "Enter: choose   Left/Right: pages   Tab: close") if not self.shop
                                 else "Enter: buy   Tab: close")
         label = self.small.render(hint, True, (255, 220, 120) if self.message else (140, 145, 165))
         screen.blit(label, label.get_rect(midbottom=(self.rect.centerx, self.rect.bottom - 10)))
+
+    def _bar_width(self):
+        """Wide enough for a finger."""
+        return max(22, round(self.screen_size[1] * 0.045))
+
+    def _draw_bar(self, screen, count):
+        """The side bar: where in the list one is. ▲ and ▼ move a row, the
+        track a page; the handle can be dragged (the list too)."""
+        width = self._bar_width()
+        area = self.list_rect
+        left = area.right - width
+        self.up_rect = pygame.Rect(left, area.top, width, width)
+        self.down_rect = pygame.Rect(left, area.bottom - width, width, width)
+        self.track_rect = pygame.Rect(left, self.up_rect.bottom + 4, width,
+                                      max(1, self.down_rect.top - self.up_rect.bottom - 8))
+        track = self.track_rect
+        pygame.draw.rect(screen, (34, 38, 58), track, border_radius=width // 2)
+        pygame.draw.rect(screen, (90, 96, 126), track, 1, border_radius=width // 2)
+        length = max(width, round(track.height * self.fits / count))
+        top = track.top + round((track.height - length) * self.scroll / max(1, count - self.fits))
+        self.thumb_rect = pygame.Rect(left, top, width, length)
+        held = self.press is not None and self.press.get("moved")
+        pygame.draw.rect(screen, (255, 225, 120) if held else GOLD, self.thumb_rect.inflate(-4, 0),
+                         border_radius=width // 2)
+        at_top, at_bottom = self.scroll <= 0, self.scroll >= count - self.fits
+        for rect, up, dim in ((self.up_rect, True, at_top), (self.down_rect, False, at_bottom)):
+            pygame.draw.rect(screen, (46, 52, 78), rect, border_radius=6)
+            pygame.draw.rect(screen, (120, 126, 156) if dim else GOLD, rect, 2, border_radius=6)
+            third = width // 3
+            cx, cy = rect.center
+            points = [(cx - third, cy + third // 2), (cx + third, cy + third // 2), (cx, cy - third // 2)] if up \
+                else [(cx - third, cy - third // 2), (cx + third, cy - third // 2), (cx, cy + third // 2)]
+            pygame.draw.polygon(screen, (120, 126, 156) if dim else GOLD, points)
 
     def _picture(self, picture, size):
         if picture is None:
