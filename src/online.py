@@ -295,6 +295,10 @@ class OnlineMatch:
         game.map_manager.combat.on_technique = self._send_technique
         # This side: the player, then its allies (run by this game's AI)
         self.allies = [npc for npc in game.map_manager.get_map().npcs if npc.team == HEROES]
+        if fight is not None:
+            for ally in self.allies:
+                epic.start_in_form(ally, fight.ally_forms.get(ally.character_name))
+                epic.lock_form(ally)
         self.fighters = [self.player, *self.allies]
         self.result = None
         self.result_since = None

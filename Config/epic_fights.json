@@ -98,7 +98,7 @@
       "music": "buus-fury/battlefield-royale",
       "ally_forms": {
         "vegeta_log2": "ssj",
-        "trunks": "ssj"
+        "trunks_future": "ssj"
       },
       "face": "android13"
     },
@@ -112,7 +112,7 @@
         "vegeta_log2",
         "piccolo",
         "gohan_teen",
-        "trunks"
+        "trunks_future"
       ],
       "ally_forms": {
         "vegeta_log2": "ssj",
@@ -295,7 +295,7 @@
     {
       "id": "goku_black",
       "title": "Black's Rosé",
-      "subtitle": "Future Trunks, Vegeta and Vegito Blue vs Goku Black",
+      "subtitle": "Future Trunks and Vegito Blue vs Goku Black",
       "hero": "trunks_future",
       "form": "ssj",
       "allies": [

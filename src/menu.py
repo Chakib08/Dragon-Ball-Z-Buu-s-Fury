@@ -1029,7 +1029,7 @@ class Menu:
         top = 18 + title.get_height()
         buttons_height = max(48, int(height * 0.09))
         bottom = height - buttons_height - 24
-        row_height = max(54, int(height * 0.1))
+        row_height = max(66, int(height * 0.1))  # fits the title over the subtitle
         visible = max(1, (bottom - top) // (row_height + 6))
         self.epic_focus = max(0, min(self.epic_focus, len(fights) - 1))
         first = min(max(0, self.epic_focus - visible // 2), max(0, len(fights) - visible))
