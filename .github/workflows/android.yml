@@ -58,7 +58,17 @@ jobs:
       - name: Install Buildozer
         run: |
           python -m pip install --upgrade pip
-          python -m pip install buildozer Cython==0.29.36
+          python -m pip install buildozer==1.6.0 Cython==0.29.36
+
+      # buildozer installs the newest build-tools sdkmanager lists, release
+      # candidates included (38.0.0rc1 has no aidl: the build stops), and has
+      # no setting to pin them: skip the pre-releases. The grep fails the job
+      # if a new buildozer changes that code and the patch no longer applies.
+      - name: Skip pre-release Android build-tools
+        run: |
+          target=$(python -c "import buildozer.targets.android as m; print(m.__file__)")
+          sed -i "s/^            build_tools_versions.append(parse(version))\$/            if not parse(version).is_prerelease:\\n                build_tools_versions.append(parse(version))/" "$target"
+          grep -q "is_prerelease" "$target"
 
       - name: Download sprite sheets
         run: ./setup.sh
