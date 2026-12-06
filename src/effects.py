@@ -631,6 +631,8 @@ def build_effect(technique, sprites, caster, direction, damage, on_hit, spawn, o
     else:
         return None
     effect.origin_point = origin
+    # What it is when it meets another one (see CombatSystem._clash)
+    effect.kind = kind
     return effect
 
 

@@ -473,7 +473,7 @@ class StoryMenu:
         return [
             (story.person_name(hero.character_name), f"Level {progress.level}   {left}", ("face", hero.character_name),
              None),
-            (f"HP  {round(hero.hp)} / {hero.max_hp}", f"KI  {round(hero.ki)} / {hero.max_ki}", None, None),
+            (f"HP  {hero.shown_hp(hero.hp)} / {hero.shown_hp(hero.max_hp)}", f"KI  {round(hero.ki)} / {hero.max_ki}", None, None),
             ("Strength", f"x{progress.power_factor:.2f} from the level", None, None),
             ("Zeni", str(progress.zeni), "zeni", None),
             ("Story", f"Arc {progress.arc + 1} of {len(story.arcs())}: {progress.arc_data['title']}", None, None),

@@ -58,7 +58,12 @@ class OnlyThePlayersHitsTest(unittest.TestCase):
         self.assertEqual(combat.damage_numbers.numbers, [])
         before = enemy.hp
         combat._hit_target(enemy, 30, player.feet.center, attacker=player)
-        self.assertEqual([number[0] for number in combat.damage_numbers.numbers], [round(before - enemy.hp)])
+        # What it took, on the scale of the HP its stats show (3000 for an
+        # average fighter), not the game's own units
+        self.assertEqual([number[0] for number in combat.damage_numbers.numbers],
+                         [round((before - enemy.hp) * enemy.hp_scale)])
+        self.assertAlmostEqual(enemy.hp_scale, 3000 / enemy.MAX_HP, places=1)
+        self.assertEqual(player.shown_hp(player.max_hp), 3400)  # Goku, as his card says
 
 
 if __name__ == "__main__":

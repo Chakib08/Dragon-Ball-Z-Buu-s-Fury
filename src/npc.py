@@ -108,16 +108,16 @@ class NPC(Character):
         self.difficulty = difficulty
         # On top of the character's own stats (see stats.py)
         stats = self.stats
-        self.max_hp = round(self.MAX_HP * stats.hp * difficulty.hp)
+        self.max_hp = round(self.MAX_HP * stats.hp_factor * difficulty.hp)
         self.hp = self.max_hp
         self.attack_damage = self.ATTACK_DAMAGE * difficulty.damage
-        self.damage_taken = self.DAMAGE_TAKEN * difficulty.damage_taken / stats.defense
+        self.damage_taken = self.DAMAGE_TAKEN * difficulty.damage_taken / stats.defense_factor
         self.reaction_ms = difficulty.reaction_ms
         self.attack_cooldown_ms = self.ATTACK_COOLDOWN_MS * difficulty.attack_cooldown
         self.guard_after_hits = difficulty.guard_after_hits
         self.guard_ms = self.GUARD_MS if difficulty.guard_ms is None else difficulty.guard_ms
-        self.walk_speed = self.WALK_SPEED * stats.speed * difficulty.speed
-        self.run_speed = self.RUN_SPEED * stats.speed * difficulty.speed
+        self.walk_speed = self.WALK_SPEED * stats.speed_factor * difficulty.speed
+        self.run_speed = self.RUN_SPEED * stats.speed_factor * difficulty.speed
         # Share of HP left at which a Saiyan powers up (see SaiyanNPC)
         self.transform_at_hp = difficulty.power_up_at
         self.technique_every_ms = difficulty.technique_every_ms

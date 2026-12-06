@@ -60,7 +60,8 @@ GOKU_SSJ3_TECHNIQUES = {
 }
 GOHAN_TECHNIQUES = {
     "energy_blast": {"pose": [24, 25, 26], "fire_at": 1},
-    "kamehameha": {"pose": [18, 19, 20], "fire_at": 2},
+    # Hands cupped at the hip (held while it charges), then thrust out
+    "kamehameha": {"pose": [18, 18, 19, 20], "fire_at": 2},
     "ki_burst": {"pose": [31]},
 }
 VEGETA_TECHNIQUES = {
@@ -185,11 +186,12 @@ LOG2_ATTACK = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 16]
 
 
 def techniques(*entries):
-    """{technique id: pose spec} from (id, columns, fire_at[, row])."""
+    """{technique id: pose spec} from (id, columns, fire_at[, row]); the
+    columns the same for every direction, or {direction: columns}."""
     out = {}
     for entry in entries:
         technique_id, columns, fire_at = entry[:3]
-        spec = {"pose": list(columns)}
+        spec = {"pose": dict(columns) if isinstance(columns, dict) else list(columns)}
         if fire_at is not None:
             spec["fire_at"] = fire_at
         if len(entry) > 3:
@@ -206,7 +208,7 @@ ANDROID = dict(run=NO_RUN, attack=LOG2_ATTACK, hurt=[17, 18], block=19, special=
                techniques=techniques(("energy_blast", [21, 22, 20], 2), ("power_blitz", [21, 22, 20], 2),
                                      ("barrier", [21, 22, 23], None)))
 GOTEN = dict(hurt=[29, 30], block=28, special=[25, 26, 27], faint=[45, 46, 47, 48],
-             techniques=techniques(("energy_blast", [25, 26, 27], 1), ("kamehameha", [20, 21, 22, 23, 24], 4),
+             techniques=techniques(("energy_blast", [25, 26, 27], 1), ("kamehameha", [18, 18, 19, 20], 2),
                                    ("ki_burst", [24, 24], None)))
 KID_TRUNKS = dict(hurt=[25, 26], block=27, special=[21, 22, 23], faint=[39, 40, 41, 42],
                   techniques=techniques(("energy_blast", [21, 22, 23], 1), ("burning_attack", [43, 44, 45], 2),
@@ -256,7 +258,7 @@ ANDROID_13 = dict(cell=64, rows={"Down": 32, "Left": 32, "Right": 32, "Up": 32},
                                                         "Up": [45, 46, 46]}, "fire_at": 1},
                               "sos_bomb": {"pose": [65, 66, 67, 68, 70, 71], "fire_at": 4, "row": "Down"},
                               "ki_burst": {"pose": [55, 51, 47], "row": "Down"}})
-CELL_TECHNIQUES = (("energy_blast", [20, 21, 22], 1), ("kamehameha", [21, 22, 23], 2))
+CELL_TECHNIQUES = (("energy_blast", [20, 21, 22], 1), ("kamehameha", [21, 21, 22, 23], 2))
 
 # Future Gohan (LoG2, always a Super Saiyan, one arm): his front row has
 # only his idle and walk, so facing down he uses his side frames to act
@@ -282,7 +284,7 @@ TRUNKS_TEEN = dict(run=[6, 7, 8, 9], attack=list(range(10, 22)), hurt=[25, 26], 
 # guard, a pose for blasts, knocked out lying (no run: they walk faster)
 KRILLIN = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12], hurt=[13, 14], block=16,
                special=[11, 12, 12], faint=[25, 26, 27, 28],
-               techniques=techniques(("energy_blast", [11, 12, 12], 1), ("kamehameha", [11, 11, 12, 12], 2),
+               techniques=techniques(("energy_blast", [11, 12, 12], 1), ("kamehameha", [10, 10, 11, 12], 2),
                                      ("destructo_disc", [18, 20, 20], 2)))
 TIEN = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 10, 11, 11, 12, 12, 13], hurt=[17, 18], block=14,
             special=[15, 16, 16], faint=[30, 31, 32, [1056, 96, 32, 29]],
@@ -297,6 +299,7 @@ YAMCHA = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 10, 11, 11, 12, 12, 13], hur
 CELL_JR = dict(run=NO_RUN, attack=[6, 7, 7, 6, 8, 8, 6, 9, 9, 7, 8, 9], hurt=[6, 0], block=0,
                special=[6, 7, 7], techniques=techniques(("energy_blast", [6, 7, 7], 1),
                                                         ("kamehameha", [6, 6, 7, 7], 2)))
+CELL_JR["techniques"]["kamehameha"]["erase_swoosh"] = True
 # Frieza (final form) and Cooler (final form, a big 64 px sheet): the
 # Death Beam from a fingertip (column 11 / 12), a ball held up (19)
 FRIEZA = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 10, 12, 12, 15, 16, 17], hurt=[21, 22], block=23,
@@ -312,6 +315,7 @@ GOKU_END_OF_Z = dict(run=NO_RUN, attack=[6, 7, 7, 8, 8, 9, 10, 11, 11, 12, 12, 1
                      special=[6, 7, 7],
                      techniques=techniques(("energy_blast", [6, 7, 7], 1), ("kamehameha", [6, 6, 7, 7], 2),
                                            ("spirit_bomb", [18, 18, 18, 18], 3)))
+GOKU_END_OF_Z["techniques"]["kamehameha"]["erase_swoosh"] = True
 # Big LoG2 sheets: run 6-9, twelve strikes from 10, then their own moves;
 # their transformation is in the front row
 LOG2_STRIKES = list(range(10, 22))
@@ -419,7 +423,10 @@ NEW_SHEETS = [
     {"character": "gogeta", "form": "ssj", "hurt": [29, 30], "block": 28, "special": [22, 23, 24],
      "faint": [45, 46, 47, 48], "defuse": [47, 48],
      "techniques": techniques(("energy_blast", [22, 23, 24], 1),
-                              ("big_bang_kamehameha", [21, 22, 23, 24], 3),
+                              # Hands cupped at the hip, then thrust out (facing up, the second
+                              # thrust is a faded frame: the first is held)
+                              ("big_bang_kamehameha", {"Down": [18, 18, 19, 20], "Right": [18, 18, 19, 20],
+                                                       "Up": [18, 18, 19, 19]}, 2),
                               ("soul_punisher", [45, 46, 46], 2, "Down"))},
     # Cell: the transformation frames turn him into his next form (played
     # while he absorbs an android, see the "evolve" techniques)
@@ -432,7 +439,7 @@ NEW_SHEETS = [
     {"character": "cell_perfect", "form": "base", **BIG, "attack": list(range(6, 18)), "run": NO_RUN,
      "hurt": [24, 25], "block": 26, "special": [20, 21, 22], "faint": [32, 33, 34, 35],
      # His Super Kamehameha: a longer wind-up, hands cupped at his side
-     "techniques": techniques(*CELL_TECHNIQUES, ("super_kamehameha", [21, 21, 21, 22, 23, 23], 4),
+     "techniques": techniques(*CELL_TECHNIQUES, ("super_kamehameha", [21, 21, 21, 22, 23, 23], 3),
                               ("perfect_barrier", [26, 27], None))},
     # Majin Buu: walks on 1-4 (5 is his cape wrapped, not a step), guards
     # with 21, swings (6-9) then his flying tackle (16-17), raises his
@@ -582,7 +589,9 @@ VEGITO_BLUE = dict(
     special=[20, 21, 22], transform=[23, 24, 25, 26], defuse=[27, 28, 29, 30], faint=[26, 27, 27],
     techniques={
         "energy_blast": {"pose": [20, 21, 22], "fire_at": 1},
-        "final_kamehameha": {"pose": {"Down": [20, 21, 21, 22], "Right": [23, 23, 24, 25], "Up": [23, 23, 24, 24]},
+        # Hands at the hip (held while it charges), then thrust out (facing
+        # up, 24 is a faded frame: 23 is held)
+        "final_kamehameha": {"pose": {"Down": [20, 20, 21, 22], "Right": [20, 20, 24, 25], "Up": [20, 20, 23, 23]},
                              "fire_at": 2},
         # No sword on this sheet: his widest swings
         "spirit_sword": {"pose": {"Down": [9, 13, 15], "Right": [11, 14, 15], "Up": [10, 13, 14]}, "fire_at": 1},
@@ -591,12 +600,13 @@ VEGITO_BLUE = dict(
 next(s for s in NEW_SHEETS if s["character"] == "vegito" and s["form"] == "ssjb").update(VEGITO_BLUE)
 # His Final Kamehameha from his own sheets (the effects sheet's poses are
 # black-haired: a Super Saiyan went back to normal while firing): hands
-# cupped at his side, then thrust out, each pose held longer
+# cupped at his side (held while it charges), then both thrust out (facing
+# up, his one arm raised: 22 is a darkened flash frame), each pose held longer
 # (changed in place: both his forms' specs share it)
 _final_kamehameha = VEGITO["techniques"]["final_kamehameha"]
 _final_kamehameha.clear()
 _final_kamehameha.update({
-    "pose": {"Down": [23, 23, 23, 21, 22, 22], "Right": [18, 18, 18, 30, 31, 31], "Up": [18, 18, 18, 21, 22, 22]},
+    "pose": {"Down": [23, 23, 23, 30, 30, 30], "Right": [23, 23, 23, 30, 31, 31], "Up": [23, 23, 23, 21, 21, 21]},
     "fire_at": 3})
 next(s for s in NEW_SHEETS if s["character"] == "buu")["techniques"]["rage"]["pose_sheet"] = BUU_STEAM
 # Gogeta's Fusion Dance (Vegeta on the left, Goku on the right): the dance,
@@ -1039,6 +1049,35 @@ def spark_pixels(image, animation):
     return sparks
 
 
+def swoosh_pixels(image, box, background):
+    """[x, y] (in the box) of the swoosh of a strike drawn in a pose: the
+    pure white shapes of 5 pixels or more (an arc of the swing), and the
+    smaller ones mostly in the air (at least half of what is around them is
+    background: its ends, specks). The small highlights on the body (eyes,
+    gloves: a few pixels each, inside it) stay."""
+    x0, y0, width, height = box[:4]
+    white = {(x, y) for x in range(width) for y in range(height)
+             if tuple(image.get_at((x0 + x, y0 + y)))[:3] == (255, 255, 255)}
+    swoosh, seen = [], set()
+    for start in sorted(white):
+        if start in seen:
+            continue
+        group, todo = {start}, [start]
+        while todo:
+            x, y = todo.pop()
+            for spot in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                if spot in white and spot not in group:
+                    group.add(spot)
+                    todo.append(spot)
+        seen |= group
+        around = {(x + dx, y + dy) for x, y in group for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - group
+        around = [spot for spot in around if 0 <= spot[0] < width and 0 <= spot[1] < height]
+        in_air = sum(tuple(image.get_at((x0 + x, y0 + y)))[:3] == background for x, y in around)
+        if len(group) >= 5 or in_air * 2 >= len(around):
+            swoosh += [list(spot) for spot in sorted(group)]
+    return swoosh
+
+
 def body_frames(spec):
     """(name, column, row) of every frame of the form."""
     frames = [(f"IDLE {direction}", facing(spec.get("idle", 0), SOURCE_ROW[direction]), SOURCE_ROW[direction])
@@ -1136,6 +1175,12 @@ def build_form(spec):
         if flip_right or technique.get("right_flip"):
             boxes["right_flip"] = True
         poses[technique_id] = {key: boxes, **({"fire_at": technique["fire_at"]} if "fire_at" in technique else {})}
+        if technique.get("erase_swoosh"):
+            # Poses borrowed from a strike: without the arc of its swing
+            poses[technique_id]["erase"] = {
+                direction: [swoosh_pixels(sheet.image, b, sheet.background(c, row))
+                            for b, (c, row) in zip(direction_boxes, technique_cells(technique)[direction])]
+                for direction, direction_boxes in boxes.items() if direction != "right_flip"}
         elsewhere = technique.get("pose_sheet")
         if elsewhere:
             # Poses of some directions drawn on another sheet (with their
@@ -1154,7 +1199,7 @@ def old_background(character, form):
     return OLD_BACKGROUNDS[f"{character}_{form}"]
 
 
-POSE_KEYS = ("pose", "vanish", "fire_at", "right_flip", "sheet", "background", "pose_sheet")
+POSE_KEYS = ("pose", "vanish", "fire_at", "right_flip", "sheet", "background", "pose_sheet", "erase")
 
 
 def effects_only(form_data):

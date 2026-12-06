@@ -152,6 +152,30 @@ class TechniqueTests(unittest.TestCase):
         self.run_frames(player, enemy, combat)
         self.assertEqual(enemy.hp, enemy.max_hp)
 
+    def test_kamehameha_borrowed_from_a_strike_has_no_swoosh(self):
+        """Cell Jr and Goku (end of Z) have no Kamehameha drawn: their
+        thrust is a strike's, without the white arc of its swing."""
+        for name in ("cell_jr", "goku_end_of_z"):
+            player = Saiyan(0, 0, False, name)
+            kamehameha = next(t for t in player.techniques if t.id == "kamehameha")
+            for direction in ("Down", "Right", "Left", "Up"):
+                with self.subTest(character=name, direction=direction):
+                    thrust = player.frames(kamehameha.pose_macro(direction))[-1]
+                    white = {(x, y) for x in range(thrust.get_width()) for y in range(thrust.get_height())
+                             if tuple(thrust.get_at((x, y)))[:3] == (255, 255, 255)}
+                    # Highlights (a few pixels each) stay; no arc
+                    largest = 0
+                    while white:
+                        group, todo = set(), [white.pop()]
+                        while todo:
+                            x, y = todo.pop()
+                            group.add((x, y))
+                            near = {(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)} & white
+                            white -= near
+                            todo += near
+                        largest = max(largest, len(group))
+                    self.assertLess(largest, 5)
+
     def test_effects_are_sprites_of_the_right_kind(self):
         kinds = {"goku": [Projectile, Beam, None], "gohan": [Projectile, Beam, Burst],
                  "vegeta": [Projectile, Beam, Projectile]}
@@ -220,6 +244,49 @@ class TechniqueTests(unittest.TestCase):
         self.run_frames(player, enemy, combat)
         self.assertEqual(enemy.max_hp - enemy.hp, burned)
         self.assertLess(beam.caught[enemy][0], Beam.PULSES)
+
+    def clash(self, mine, theirs, gap=200):
+        """The player (Goku) and an enemy (Gohan) facing each other fire at
+        the same time: mine and theirs are technique kinds. Returns the
+        effects of each still out after a while, and both their HP lost."""
+        player, enemy, combat = self.fighters(gap=gap)
+        enemy.facing = "Left"
+        mine_effect = combat._release_by(player, next(t for t in player.techniques if t.kind == mine), "Right")
+        theirs_effect = combat._release_by(enemy, next(t for t in enemy.techniques if t.kind == theirs), "Left")
+        met = False
+        for _ in range(90):
+            self.now += 17
+            combat.update([], [], opponents=[enemy])
+            met = met or mine_effect.done or theirs_effect.done
+            if met:
+                break
+        return mine_effect, theirs_effect, player.max_hp - player.hp, enemy.max_hp - enemy.hp
+
+    def test_two_ki_blasts_cancel_each_other_out(self):
+        mine, theirs, player_lost, enemy_lost = self.clash("projectile", "projectile")
+        self.assertTrue(mine.done and theirs.done)
+        self.assertEqual((player_lost, enemy_lost), (0, 0))
+
+    def test_two_beams_cancel_each_other_out(self):
+        mine, theirs, player_lost, enemy_lost = self.clash("beam", "beam")
+        self.assertTrue(mine.done and theirs.done)
+        self.assertFalse(mine.caught or theirs.caught)
+        self.assertEqual((player_lost, enemy_lost), (0, 0))
+
+    def test_a_beam_goes_through_a_ki_blast(self):
+        beam, blast, player_lost, _ = self.clash("beam", "projectile")
+        self.assertTrue(blast.done)
+        self.assertFalse(beam.done)
+        self.assertEqual(player_lost, 0)
+
+    def test_ki_blasts_of_the_same_side_do_not_clash(self):
+        player, enemy, combat = self.fighters(gap=200, dy=200)
+        blast = next(t for t in player.techniques if t.kind == "projectile")
+        first = combat._release_by(player, blast, "Right")
+        second = combat._release_by(player, blast, "Right")
+        self.now += 17
+        combat.update([], [], opponents=[enemy])
+        self.assertFalse(first.done or second.done)
 
     def test_ki_burst_only_hits_close_enemies(self):
         for gap, hit in ((30, True), (90, False)):

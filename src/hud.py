@@ -72,7 +72,8 @@ class CombatHud:
     # ---- The player's bars --------------------------------------------------------
     def draw(self, screen):
         player = self.combat.player
-        self._draw_bar(screen, "HP", player.hp, player.max_hp, self.HP_COLOR, 20)
+        self._draw_bar(screen, "HP", player.hp, player.max_hp, self.HP_COLOR, 20,
+                       numbers=(player.shown_hp(player.hp), player.shown_hp(player.max_hp)))
         ki_color = self.SUPER_COLOR if player.powered_up else self.KI_COLOR
         self._draw_bar(screen, "KI", player.ki, player.max_ki, ki_color, 58)
         y = 88
@@ -100,7 +101,9 @@ class CombatHud:
             screen.blit(label, (62, y))
         self.draw_team_panels(screen)
 
-    def _draw_bar(self, screen, label, value, maximum, color, y, height=22, label_font=None):
+    def _draw_bar(self, screen, label, value, maximum, color, y, height=22, label_font=None, numbers=None):
+        """numbers: (left, out of), written on the bar (the player's HP as
+        its stats show it)."""
         x = 20
         bar_width = min(260, self.screen_size[0] // 3)
         bar_height = height
@@ -111,6 +114,14 @@ class CombatHud:
         fraction = max(0, min(1, value / maximum)) if maximum else 0
         pygame.draw.rect(screen, color, (bar_x, bar_y, round(bar_width * fraction), bar_height))
         pygame.draw.rect(screen, self.FRAME_COLOR, (bar_x, bar_y, bar_width, bar_height), 2)
+        if numbers is not None:
+            # Not cached: it changes with every hit
+            text = f"{max(0, numbers[0])} / {numbers[1]}"
+            shadow = self.name_font.render(text, True, (0, 0, 0))
+            written = self.name_font.render(text, True, (255, 255, 255))
+            spot = written.get_rect(center=(bar_x + bar_width // 2, bar_y + bar_height // 2))
+            screen.blit(shadow, spot.move(1, 1))
+            screen.blit(written, spot)
 
     def draw_charge(self, screen, to_screen_rect):
         """A small bar above the player while a technique charges."""

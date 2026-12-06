@@ -174,8 +174,11 @@ class HitCheck:
         self.max_damage = 0
         reaches = []
         for attacker in attackers:
-            strongest = max([CombatSystem.PLAYER_ATTACK_DAMAGE, *(t.damage for t in attacker.techniques)])
-            self.max_damage = max(self.max_damage, strongest * getattr(attacker, "power", 1.0)
+            # Its hardest punch or technique (they scale with attack and
+            # special attack each)
+            strongest = max([CombatSystem.PLAYER_ATTACK_DAMAGE * getattr(attacker, "power", 1.0),
+                             *(t.damage * getattr(attacker, "special_power", 1.0) for t in attacker.techniques)])
+            self.max_damage = max(self.max_damage, strongest
                                   * CombatSystem.SUPER_3_DAMAGE_MULTIPLIER * self.DAMAGE_SLACK)
             reaches.append(CombatSystem.ATTACK_RANGE + CombatSystem.body_reach(attacker) * 2)
             for technique in attacker.techniques:
@@ -244,7 +247,7 @@ class OnlineMatch:
         self.player = Saiyan(x, y, False, my_character)
         # Online share of each hit (kept if the player becomes someone else)
         self.player.base_damage_taken = self.DAMAGE_TAKEN
-        self.player.damage_taken = self.DAMAGE_TAKEN / self.player.stats.defense
+        self.player.damage_taken = self.DAMAGE_TAKEN / self.player.stats.defense_factor
         self.player.facing = facing
         self.player.face_idle()
         names = game.menu.character_names

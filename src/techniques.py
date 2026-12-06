@@ -24,6 +24,9 @@ sheet, the effects on "sheet" when given (with its "background" colour, or
     rings       a shockwave growing around the character
     grow        a ball growing in the hands before it flies
     vanish      teleport frames per direction (character -> gone)
+    erase       per direction, for each pose the [x, y] pixels (in its box)
+                left out: the arc of a strike's swing, for a pose borrowed
+                from a strike
 
 The poses are added to the form's frames as "Tech <id> <direction> <i>", so
 they play like any other animation and can be named to the other player in
@@ -115,16 +118,19 @@ class TechniqueForm:
         frames = data.get("pose") or data.get("vanish") or {}
         right_flip = frames.get("right_flip", False)
         other = data.get("pose_sheet") or {}
+        erase = data.get("erase") or {}
         for direction in DIRECTIONS:
             source = "Right" if direction == "Left" else direction
             boxes = frames.get(source, [])
+            spots = erase.get(source, [])
             elsewhere = source in other.get("directions", ())
             flip = (other.get("right_flip", False) if elsewhere else right_flip) and direction in ("Right", "Left")
             for index, box in enumerate(boxes):
                 self._register(f"Tech {technique_id} {direction} {index}", box, flip=flip,
-                               sheet=other if elsewhere else None)
+                               sheet=other if elsewhere else None,
+                               erase=spots[index] if index < len(spots) else None)
 
-    def _register(self, name, box, flip=False, sheet=None):
+    def _register(self, name, box, flip=False, sheet=None, erase=None):
         x, y, width, height = box[:4]
         frame = {"AnimationName": name, "x": x, "y": y, "Area Width": width, "Area Height": height,
                  "Size": {"Width": width, "Height": height}}
@@ -147,6 +153,8 @@ class TechniqueForm:
         frame["Background"] = {"R": r, "G": g, "B": b}
         if flip:
             frame["Flip"] = True
+        if erase:
+            frame["Erase"] = [tuple(spot) for spot in erase]
         self.sprite_form.frames_by_name.setdefault(name, frame)
 
     def _cell_background(self, x, y, width, height):

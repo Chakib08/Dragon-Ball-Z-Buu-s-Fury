@@ -15,7 +15,8 @@ import sfx
 from character import DIRECTION_VECTORS
 from contact import character_touches
 from damage_numbers import DamageNumbers
-from effects import Aura, ChargeGlow, Explosion, build_effect, effect_origin
+from contact import touches
+from effects import Aura, Beam, ChargeGlow, Explosion, Projectile, build_effect, effect_origin
 from evolution import Defusion, Evolution
 from hud import CombatHud
 from movement import free_from_walls, solid_bodies
@@ -244,9 +245,12 @@ class CombatSystem:
         self._hit_target(target, self.PLAYER_ATTACK_DAMAGE * self.damage_multiplier(player),
                          player.feet.center, attacker=player)
 
-    def damage_multiplier(self, attacker):
-        """The attacker's power (Config/stats.json), times its Super Saiyan bonus."""
-        return getattr(attacker, "power", 1.0) * self._super_multiplier(attacker)
+    def damage_multiplier(self, attacker, special=False):
+        """The attacker's attack (its punches and kicks) or, special, its
+        special attack (its techniques) from Config/stats.json, times its
+        Super Saiyan bonus."""
+        power = getattr(attacker, "special_power", 1.0) if special else getattr(attacker, "power", 1.0)
+        return power * self._super_multiplier(attacker)
 
     def _super_multiplier(self, attacker):
         if not attacker.powered_up:
@@ -540,7 +544,9 @@ class CombatSystem:
             # Red digits for the player's own hits only (never an ally's);
             # on another game's fighter (the story for 2 players), what was sent
             lost = (dealt or 0) if getattr(target, "remote_damage", False) else before - target.hp
-            self.damage_numbers.add(target, lost)
+            # As much as it took from the HP its stats show (3000 for an
+            # average fighter), not the game's own units
+            self.damage_numbers.add(target, lost * getattr(target, "hp_scale", 1.0))
 
     def _release(self, technique, direction, power=None):
         """The player's pose reached its firing frame (see _release_by)."""
@@ -553,7 +559,7 @@ class CombatSystem:
         difficulty.py)."""
         if user.hp <= 0:
             return None
-        damage = technique.damage * self.damage_multiplier(user)
+        damage = technique.damage * self.damage_multiplier(user, special=True)
         if user is not self.player:
             damage *= getattr(user, "technique_damage", 1.0)
         if power is not None:
@@ -628,6 +634,48 @@ class CombatSystem:
             effect.update_effect(victims)
             if effect.done:
                 self.effects.remove(effect)
+        self._clash()
+
+    # ---- Techniques meeting each other ----------------------------------------
+    @staticmethod
+    def _side(effect):
+        """Whose effect it is: a team, or the online opponent's."""
+        return "opponent" if getattr(effect, "from_opponent", False) else getattr(effect, "team", HEROES)
+
+    def _clash(self):
+        """Techniques of the two sides that meet. Two ki blasts cancel each
+        other out, two beams too (they blow up where they meet); a beam
+        goes through a ki blast, and so does a ki ball (a Big Bang Attack,
+        a Spirit Bomb); a ki ball and a beam, or two balls, cancel out."""
+        shots = [effect for effect in self.effects if isinstance(effect, (Projectile, Beam)) and not effect.done]
+        for index, first in enumerate(shots):
+            for second in shots[index + 1:]:
+                if first.done or second.done or self._side(first) == self._side(second):
+                    continue
+                if not touches(first.image, first.rect, second.image, second.rect, slack=0):
+                    continue
+                self._resolve_clash(first, second)
+
+    def _resolve_clash(self, first, second):
+        where = first.rect.clip(second.rect).center
+        weak = {effect for effect in (first, second) if getattr(effect, "kind", None) == "projectile"}
+        if len(weak) == 1:
+            # A ki blast against something bigger: only the blast is gone
+            losers = weak
+        else:
+            losers = {first, second}
+        for effect in losers:
+            if isinstance(effect, Projectile):
+                effect._explode(tuple(effect.center))
+            else:
+                effect.done = True
+        if losers == {first, second} and not weak:
+            # Two big ones: they blow up together where they met
+            size = max(48, min(first.rect.height, first.rect.width, second.rect.height, second.rect.width) * 2)
+            self.add_effect(Explosion(where, size=size))
+            sfx.play("explode")
+        else:
+            sfx.play("impact")
 
     @staticmethod
     def _place_feet(character, feet):
@@ -677,7 +725,7 @@ class CombatSystem:
             player.update()
         player.save_location()
         frames = player.frames(technique.pose_macro(player.facing))[::-1]
-        damage = technique.damage * self.damage_multiplier(player)
+        damage = technique.damage * self.damage_multiplier(player, special=True)
         if player is not self.player:
             damage *= getattr(player, "technique_damage", 1.0)
 

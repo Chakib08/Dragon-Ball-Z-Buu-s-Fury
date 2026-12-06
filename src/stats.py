@@ -1,13 +1,20 @@
 """Each character's own strength, whoever controls it (the player, an ally,
 an enemy, or the other player online).
 
-Config/stats.json gives every character four numbers, relative to an
-average fighter (1.0; Gohan is the reference):
+Config/stats.json gives every character six numbers, as the character
+screen shows them. An average fighter (Gohan is the reference) has
 
-    power    damage of its punches, kicks and techniques
-    hp       maximum HP
-    defense  how well it takes hits: damage taken is divided by it
-    speed    walking and running speed
+    hp       3000  its health
+    attack   100   damage of its punches and kicks
+    defense  100   how well it takes hits: damage taken is divided by it
+    special  100   damage of its special techniques (ki blasts, beams...)
+    ki       100   how much ki it holds (what its techniques cost from)
+    speed    100   walking and running speed
+
+and the others are as many times as strong as their numbers say: 3500 HP
+is 3500 / 3000 of an average fighter's health, attack 150 hits 1.5 times
+as hard. The game's own scale (Character.MAX_HP, the damage of a punch)
+stays the same; the numbers only say who is stronger.
 
 "power_ups" can say when a character controlled by the game (an ally or an
 enemy) transforms: each level with the share of HP left at which it does,
@@ -25,19 +32,64 @@ from dataclasses import dataclass
 
 from utils.config import Config
 
+# An average fighter's numbers
+AVERAGE_HP = 3000
+AVERAGE_RATING = 100
+
 
 @dataclass(frozen=True)
 class Stats:
-    power: float = 1.0
-    hp: float = 1.0
-    defense: float = 1.0
-    speed: float = 1.0
+    hp: int = AVERAGE_HP
+    attack: int = AVERAGE_RATING
+    defense: int = AVERAGE_RATING
+    special: int = AVERAGE_RATING
+    ki: int = AVERAGE_RATING
+    speed: int = AVERAGE_RATING
+
+    # How many times an average fighter's each one is
+    @property
+    def hp_factor(self):
+        return self.hp / AVERAGE_HP
+
+    @property
+    def attack_factor(self):
+        return self.attack / AVERAGE_RATING
+
+    @property
+    def defense_factor(self):
+        return self.defense / AVERAGE_RATING
+
+    @property
+    def special_factor(self):
+        return self.special / AVERAGE_RATING
+
+    @property
+    def ki_factor(self):
+        return self.ki / AVERAGE_RATING
+
+    @property
+    def speed_factor(self):
+        return self.speed / AVERAGE_RATING
 
 
 AVERAGE = Stats()
+FIELDS = ("hp", "attack", "defense", "special", "ki", "speed")
 
 _stats = None
 _power_ups = None
+
+
+def _entry(values):
+    """A character's Stats; a missing number is average, a broken one too."""
+    numbers = {}
+    for field in FIELDS:
+        try:
+            value = float(values[field])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if value > 0:
+            numbers[field] = round(value)
+    return Stats(**numbers)
 
 
 def _load():
@@ -49,7 +101,8 @@ def _load():
                 data = json.load(file)
         except (OSError, ValueError):
             data = {}
-        _stats = {name: Stats(**values) for name, values in data.get("characters", {}).items()}
+        characters = data.get("characters", {})
+        _stats = {name: _entry(values) for name, values in characters.items() if isinstance(values, dict)}
         _power_ups = {}
         for name, steps in data.get("power_ups", {}).items():
             try:

@@ -7,7 +7,7 @@ from movement import resolve_movement_collisions
 from techniques import load_techniques
 from utils import timing
 from utils.config import Config
-from stats import character_stats
+from stats import AVERAGE_HP, character_stats
 
 DIRECTION_VECTORS = {
     AnimationDirection.RIGHT.value: (1, 0),
@@ -93,7 +93,6 @@ class Character(pygame.sprite.Sprite):
 
         self._apply_stats()
         self.hp = self.max_hp
-        self.max_ki = self.MAX_KI
         self.ki = self.max_ki
         self.last_flinch_ms = None
         self._powered_up = False
@@ -125,16 +124,37 @@ class Character(pygame.sprite.Sprite):
         # A big body is deeper too, or others could stand right in it
         self.body_depth = max(self.BODY_DEPTH, round(self.body_width * self.BODY_DEPTH_SHARE))
 
+    @property
+    def hp_scale(self):
+        """The game counts health in its own small units (MAX_HP, twice as
+        many for an NPC); shown, it is on the scale of the stats (stats.py:
+        an average fighter has 3000 HP). Times this: a fighter at full health
+        shows its card's HP exactly (more, made stronger by a level or a
+        difficulty)."""
+        stats = getattr(self, "stats", None)
+        if stats is None:
+            return AVERAGE_HP / self.MAX_HP
+        return stats.hp / max(1, round(self.MAX_HP * stats.hp_factor))
+
+    def shown_hp(self, amount):
+        """An amount of health as the player sees it (see hp_scale)."""
+        return round(amount * self.hp_scale)
+
     def _apply_stats(self):
         """The character's own strength (Config/stats.json)."""
-        self.stats = character_stats(self.character_name)
-        self.power = self.stats.power
+        self.stats = stats = character_stats(self.character_name)
+        # Its punches and kicks, and its special techniques (CombatSystem)
+        self.power = stats.attack_factor
+        self.special_power = stats.special_factor
         # Its speeds (WALK_SPEED and RUN_SPEED are everyone's base)
-        self.walk_speed = self.WALK_SPEED * self.stats.speed
-        self.run_speed = self.RUN_SPEED * self.stats.speed
-        self.max_hp = round(self.MAX_HP * self.stats.hp)
+        self.walk_speed = self.WALK_SPEED * stats.speed_factor
+        self.run_speed = self.RUN_SPEED * stats.speed_factor
+        self.max_hp = round(self.MAX_HP * stats.hp_factor)
+        self.max_ki = round(self.MAX_KI * stats.ki_factor)
+        if getattr(self, "ki", None) is not None:
+            self.ki = min(self.ki, self.max_ki)
         # base_damage_taken: a mode's own share (online play), else the class's
-        self.damage_taken = getattr(self, "base_damage_taken", self.DAMAGE_TAKEN) / self.stats.defense
+        self.damage_taken = getattr(self, "base_damage_taken", self.DAMAGE_TAKEN) / stats.defense_factor
 
     def become(self, name):
         """Turn into another character on the spot (a Potara fusion, Cell

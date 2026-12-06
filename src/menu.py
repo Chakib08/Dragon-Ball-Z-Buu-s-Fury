@@ -658,10 +658,15 @@ class Menu:
         self.selected_character = self.character_names[(current_index + direction) % len(self.character_names)]
 
     # The four stats on a card: label, Stats field, bar colour
-    STAT_ROWS = (("POW", "power", (235, 95, 70)), ("HP", "hp", (80, 200, 100)),
-                 ("DEF", "defense", (90, 160, 240)), ("SPD", "speed", (245, 205, 70)))
-    # Stats go from about 0.9 to 1.3 (1.0: average): a bar shows this range
-    STAT_RANGE = (0.7, 1.4)
+    # The character's stats (stats.py) as numbers, each with a bar over the
+    # range they go over (an average fighter: 3000 HP, 100 for the others;
+    # the fusions and Broly near the top)
+    STAT_ROWS = (("HP", "hp", (80, 200, 100), (2000, 6000)),
+                 ("ATK", "attack", (235, 95, 70), (50, 190)),
+                 ("DEF", "defense", (90, 160, 240), (50, 160)),
+                 ("SP.ATK", "special", (200, 110, 235), (50, 190)),
+                 ("KI", "ki", (90, 220, 230), (50, 190)),
+                 ("SPD", "speed", (245, 205, 70), (60, 140)))
 
     # ---- Character screens -----------------------------------------------------
     # The portraits of everyone on the left (a grid), the one in focus on the
@@ -919,11 +924,10 @@ class Menu:
         y += max(32, walk_height) + 6
 
         stats = character_stats(name)
-        low, high = self.STAT_RANGE
-        label_width = small_font.size("POW ")[0]
-        value_width = small_font.size("130")[0] + 6
+        label_width = small_font.size("SP.ATK ")[0]
+        value_width = small_font.size("6000")[0] + 6
         bar_height = max(5, line // 2)
-        for stat_label, field, colour in self.STAT_ROWS:
+        for stat_label, field, colour, (low, high) in self.STAT_ROWS:
             value = getattr(stats, field)
             screen.blit(small_font.render(stat_label, True, (215, 215, 225)), (inner.left, y))
             bar = pygame.Rect(inner.left + label_width, y + (line - bar_height) // 2 - 1,
@@ -931,7 +935,7 @@ class Menu:
             pygame.draw.rect(screen, (30, 30, 40), bar, border_radius=3)
             share = max(0.05, min(1.0, (value - low) / (high - low)))
             pygame.draw.rect(screen, colour, (bar.x, bar.y, round(bar.width * share), bar.height), border_radius=3)
-            number = small_font.render(str(round(value * 100)), True, (255, 255, 255))
+            number = small_font.render(str(value), True, (255, 255, 255))
             screen.blit(number, number.get_rect(topright=(inner.right, y)))
             y += line
         if techniques:

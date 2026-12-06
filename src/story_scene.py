@@ -46,6 +46,7 @@ class StoryHero(Saiyan):
         super()._apply_stats()
         self.max_hp = round(self.max_hp * self.level_hp)
         self.power *= self.level_power
+        self.special_power *= self.level_power
 
     def grow(self, progress):
         """A new level: stronger, and healed."""
@@ -619,6 +620,7 @@ class Adventure:
         twin = SaiyanNPC(0, 0, False, self.hero.character_name, 0, [], team=HEROES)
         level = self.progress.power_factor
         foe.power = twin.power
+        foe.special_power = twin.special_power
         foe.attack_damage = times * twin.attack_damage * level
         foe.technique_damage = times * getattr(twin, "technique_damage", 1.0) * level
         foe.max_hp = round(times * self.hero.max_hp)
