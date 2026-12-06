@@ -163,8 +163,9 @@ class HitCheck:
     # Room for rounding and for positions that arrive a little late
     DAMAGE_SLACK = 1.25
     REACH_MARGIN = 80
-    # Several effects can land in the same second (a punch, a ki blast...)
-    MAX_HITS_PER_SECOND = 8
+    # Several effects can land in the same second (a punch, a ki blast...),
+    # and a beam burns everyone it crosses in several hits (effects.Beam)
+    MAX_HITS_PER_SECOND = 14
 
     def __init__(self, attackers):
         """attackers: the opponent's fighters (the player and its allies)."""

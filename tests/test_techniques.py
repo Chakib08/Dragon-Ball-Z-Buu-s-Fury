@@ -55,7 +55,7 @@ EXPECTED = {
     "kid_trunks": ["Energy Blast", "Burning Attack", "Ki Burst", "Fusion Dance"],
     "gotenks": ["Energy Blast", "Super Ghost Kamikaze Attack", "Galactic Donut"],
     "gohan_great_saiyaman": ["Energy Blast", "Kamehameha", "Ki Burst"],
-    "vegito": ["Energy Blast", "Final Kamehameha", "Spirit Sword"],
+    "vegito": ["Energy Blast", "Final Kamehameha", "Spirit Sword", "Big Bang Attack"],
     "gogeta": ["Energy Blast", "Big Bang Kamehameha", "Soul Punisher"],
     "cell_imperfect": ["Energy Blast", "Kamehameha", "Absorb Android 17"],
     "cell_semi_perfect": ["Energy Blast", "Kamehameha", "Absorb Android 18"],
@@ -178,19 +178,48 @@ class TechniqueTests(unittest.TestCase):
                     self.run_frames(player, enemy, combat)
                     self.assertLess(enemy.hp, enemy.max_hp)
 
-    def test_beam_stops_on_the_enemy_with_its_impact(self):
+    def test_beam_goes_through_the_enemies_and_burns_them_a_little_at_a_time(self):
+        player, enemy, combat = self.fighters()
+        _, behind, _ = self.fighters(gap=130)
+        self.use(combat, 1)
+        beam, losses = None, {enemy: 0, behind: 0}
+        hp = {enemy: enemy.hp, behind: behind.hp}
+        for _ in range(300):
+            self.now += 17
+            player.update_action()
+            combat.update([], [], opponents=[enemy, behind])
+            beam = beam or next((e for e in combat.effects if isinstance(e, Beam)), None)
+            for target in losses:
+                if target.hp < hp[target]:
+                    losses[target] += 1
+                    hp[target] = target.hp
+        self.assertTrue(beam.hit)
+        # Not stopped by the first one: it reached its full length...
+        self.assertEqual(beam.length, beam.max_range)
+        # ...and burned both, in several hits each
+        for target in (enemy, behind):
+            self.assertGreater(losses[target], 1)
+            self.assertLess(target.hp, target.max_hp)
+        self.assertTrue(beam.done)
+
+    def test_a_fighter_out_of_the_beam_in_time_is_spared_the_rest(self):
         player, enemy, combat = self.fighters()
         self.use(combat, 1)
         beam = None
-        for _ in range(250):
+        for _ in range(300):
             self.now += 17
             player.update_action()
             combat.update([], [], opponents=[enemy])
             beam = beam or next((e for e in combat.effects if isinstance(e, Beam)), None)
-            if beam is not None and beam.hit:
+            if beam is not None and beam.caught:
                 break
-        self.assertTrue(beam.hit)
-        self.assertLess(beam.length, beam.max_range)
+        burned = enemy.max_hp - enemy.hp
+        self.assertGreater(burned, 0)
+        enemy.position[1] += 120  # out of its way
+        enemy.update()
+        self.run_frames(player, enemy, combat)
+        self.assertEqual(enemy.max_hp - enemy.hp, burned)
+        self.assertLess(beam.caught[enemy][0], Beam.PULSES)
 
     def test_ki_burst_only_hits_close_enemies(self):
         for gap, hit in ((30, True), (90, False)):

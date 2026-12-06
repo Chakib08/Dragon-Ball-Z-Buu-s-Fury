@@ -565,7 +565,7 @@ class LegendaryTests(EpicCase):
         self.assertEqual((game.character.character_name, game.character.form), ("goku_log2", "ssj"))
         npcs = game.map_manager.get_map().npcs
         allies = {npc.character_name: npc.form for npc in npcs if npc.team == HEROES}
-        self.assertEqual(allies, {"vegeta_log2": "ssj", "piccolo": "base", "gohan_teen": "ssj", "trunks": "ssj"})
+        self.assertEqual(allies, {"vegeta_log2": "ssj", "piccolo": "base", "gohan_teen": "ssj", "trunks_future": "ssj"})
         broly = next(npc for npc in npcs if npc.team != HEROES)
         self.assertEqual(broly.character_name, "broly")
         # Four times as strong as the Z Warriors beside the player

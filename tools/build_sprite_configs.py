@@ -66,7 +66,9 @@ GOHAN_TECHNIQUES = {
 VEGETA_TECHNIQUES = {
     "energy_blast": {"pose": [25, 26, 27], "fire_at": 1},
     "final_flash": {"pose": [21, 21, 24, 24], "fire_at": 2},
-    "big_bang": {"pose": {"Down": [19, 19], "Right": [19, 19], "Up": [18, 19]}, "fire_at": 1},
+    # Big Bang Attack (as his effects sheet shows it): the arm thrust out,
+    # then the palm lights up and the ball leaves it
+    "big_bang": {"pose": [18, 18, 19, 19], "fire_at": 2},
 }
 TRUNKS_TECHNIQUES = {
     "energy_blast": {"pose": [29, 30, 31], "fire_at": 1},
@@ -222,7 +224,9 @@ SAIYAMAN = dict(hurt=[28, 29], block=27, special=[24, 25, 26], faint=[44, 45, 46
 # Guard: 23, the forearm up in front of the face (26 is a hit, leaning back)
 VEGITO = dict(hurt=[24, 25], block=23, special=[20, 21, 22], faint=[40, 41, 42, 43],
               techniques=techniques(("energy_blast", [20, 21, 22], 1), ("final_kamehameha", [21, 21, 22, 22], 4),
-                                    ("spirit_sword", [30, 31, 32], 6)))
+                                    ("spirit_sword", [30, 31, 32], 6),
+                                    # Big Bang Attack: the hand drawn back, then the arm out, palm open
+                                    ("big_bang", [18, 18, 21, 22, 22], 3)))
 # Androids 16, 19 and 20 (Legacy of Goku 2): no run, the punches and
 # kicks from column 6, a guard, a hand held out for their blasts
 ANDROID_16 = dict(run=NO_RUN, attack=[10, 10, 11, 11, 12, 12, 13, 13, 10, 11, 12, 13], hurt=[15, 16],
@@ -331,7 +335,7 @@ TRUNKS_FUTURE = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[36, 37], block
                                            ("sword_slash", [23, 24, 27, 33, 34, 35], None)))
 VEGETA_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[35, 36], block=37, special=[28, 29, 29],
                    faint=[51, 52, 53, 54],
-                   techniques=techniques(("energy_blast", [28, 29, 29], 1), ("big_bang", [27, 28, 29], 2),
+                   techniques=techniques(("energy_blast", [28, 29, 29], 1), ("big_bang", [28, 28, 29, 30, 30], 3),
                                          ("final_flash", [30, 31, 32, 33], 2)))
 # Goku Black: no grid, each frame in a box of its own (detect_cells), rows
 # front / right / left / back and one of his moves ("Extra": Kamehameha,
@@ -582,6 +586,7 @@ VEGITO_BLUE = dict(
                              "fire_at": 2},
         # No sword on this sheet: his widest swings
         "spirit_sword": {"pose": {"Down": [9, 13, 15], "Right": [11, 14, 15], "Up": [10, 13, 14]}, "fire_at": 1},
+        "big_bang": {"pose": [20, 20, 21, 22, 22], "fire_at": 3},
     })
 next(s for s in NEW_SHEETS if s["character"] == "vegito" and s["form"] == "ssjb").update(VEGITO_BLUE)
 # His Final Kamehameha from his own sheets (the effects sheet's poses are
@@ -677,7 +682,8 @@ NEW_CHARACTER_SPECIALS = {
                # The blade is in his poses (VEGITO_SWORD): the cut itself
                # shows nothing more (blank cells of his sheet), it only hits
                "spirit_sword": ("Spirit Sword", "burst",
-                                ("sheet", VEGITO_FX, BF_BLUE, {"rings": [[390, 4, 16, 16]] * 4}))},
+                                ("sheet", VEGITO_FX, BF_BLUE, {"rings": [[390, 4, 16, 16]] * 4})),
+               "big_bang": ("Big Bang Attack", "ball", ("borrow", "big_bang"), SIGNATURE)},
     "gogeta": {"energy_blast": ENERGY_BLAST,
                "big_bang_kamehameha": ("Big Bang Kamehameha", "beam", ("borrow", "gohan_beam"), SIGNATURE),
                "soul_punisher": ("Soul Punisher", "ball", ("borrow", "big_bang"))},

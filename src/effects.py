@@ -351,7 +351,18 @@ class Projectile(Effect):
 
 
 class Beam(Effect):
-    """A Kamehameha-style beam growing from the hands until it hits."""
+    """A Kamehameha-style beam growing from the hands to its full reach. It
+    goes through the fighters in its way: each one it crosses takes its
+    damage a little at a time (PULSES hits, one every PULSE_TICKS) for as
+    long as it stays in the beam, so stepping out of it in time spares the
+    rest. The beam lasts until everyone it caught has taken every pulse."""
+
+    PULSES = 5
+    PULSE_TICKS = 8
+    # Each pulse pushes the fighter back along the beam a little, the last
+    # one hard (they are thrown out of it)
+    PULSE_PUSH = 0.35
+    LAST_PUSH = 2.0
 
     def __init__(self, pieces, origin, direction, speed, max_range, damage, on_hit, hold_ticks, orient):
         super().__init__()
@@ -366,8 +377,13 @@ class Beam(Effect):
         self.hold_ticks = hold_ticks
         self.orient = orient
         self.length = 0
+        # Whether it caught anyone; whether its head is on someone now (the
+        # impact frames are drawn); whether it reached its full length
         self.hit = False
+        self.head_on_target = False
         self.stopped = False
+        # Who it caught: {fighter: [pulses dealt, ticks until the next]}
+        self.caught = {}
         self._composed = None
         self._compose()
 
@@ -376,13 +392,14 @@ class Beam(Effect):
         grows a few pixels a frame, and its head animates every few ticks):
         drawing, scaling and turning it is the costly part."""
         frame = self.frame_number()
-        state = (int(self.length), self.hit, frame)
+        impact = self.head_on_target and bool(self.pieces.get("impacts"))
+        state = (int(self.length), impact, frame)
         if state == self._composed:
             return
         self._composed = state
         starts = self.pieces.get("starts")
         start = starts[frame % len(starts)] if starts else self.pieces.get("start")
-        heads = self.pieces["impacts"] if self.hit and self.pieces.get("impacts") else self.pieces["heads"]
+        heads = self.pieces["impacts"] if impact else self.pieces["heads"]
         head = heads[frame % len(heads)]
         bodies = self.pieces["bodies"]
         body = bodies[frame % len(bodies)]
@@ -419,26 +436,47 @@ class Beam(Effect):
         else:
             self.rect = self.image.get_rect(midbottom=(ox, oy))
 
+    def _head_width(self):
+        return self.pieces["heads"][0].get_width()
+
+    def _along(self, target):
+        """How far along the beam target's middle is."""
+        cx, cy = target.rect.center
+        return (cx - self.origin[0]) * self.direction[0] + (cy - self.origin[1]) * self.direction[1]
+
     def update_effect(self, targets):
+        ticks = timing.ticks()
         self.tick()
         if not self.stopped:
-            self.length = min(self.max_range, self.length + self.speed * timing.ticks())
-            self._compose()
-            hits = [target for target in self._alive(targets) if effect_touches(self, target)]
-            if hits:
-                target = min(hits, key=lambda t: math.dist(self.origin, t.rect.center))
-                if self.on_hit is not None:
-                    self.on_hit(target, self.damage, self.origin, 2.0)
-                self.hit = True
-                self.stopped = True
-                self.length = max(1, math.dist(self.origin, target.rect.center))
-            elif self.length >= self.max_range:
-                self.stopped = True
-            self._compose()  # nothing to do unless it just hit
-            return
-        self.hold_ticks -= timing.ticks()
+            self.length = min(self.max_range, self.length + self.speed * ticks)
+            self.stopped = self.length >= self.max_range
         self._compose()
-        if self.hold_ticks <= 0:
+        inside = [target for target in self._alive(targets) if effect_touches(self, target)]
+        self.head_on_target = any(self._along(target) >= self.length - self._head_width() for target in inside)
+        for target in inside:
+            state = self.caught.get(target)
+            if state is None:
+                # Just caught: the first pulse lands at once
+                state = self.caught[target] = [0, 0]
+                self.hit = True
+            if state[0] >= self.PULSES:
+                continue
+            state[1] -= ticks
+            if state[1] <= 0:
+                state[0] += 1
+                state[1] += self.PULSE_TICKS
+                if self.on_hit is not None:
+                    last = state[0] >= self.PULSES
+                    self.on_hit(target, self.damage / self.PULSES, self.origin,
+                                self.LAST_PUSH if last else self.PULSE_PUSH)
+        self._compose()  # the impact head, if it just reached someone
+        if not self.stopped:
+            return
+        self.hold_ticks -= ticks
+        # It stays until its hold is over and everyone still in it has taken
+        # every pulse
+        burning = any(self.caught[target][0] < self.PULSES for target in inside)
+        if self.hold_ticks <= 0 and not burning:
             self.done = True
 
 
