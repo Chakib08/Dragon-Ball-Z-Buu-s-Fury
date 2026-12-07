@@ -1245,6 +1245,56 @@ SPIRIT_BOMB_POSES = {"base": [[410, 672, 25, 32], [440, 672, 25, 32], [440, 672,
                      "ssj": [[24, 1922, 16, 31]] * 4}
 OWN_EFFECTS = ("spirit_bomb",)
 
+# Every Kamehameha looks like Goku's: his beam (and its charge in the
+# hands) of the same level, base, Super Saiyan or Super Saiyan 3; the
+# poses stay each one's own. Vegito's Final Kamehameha and Goku Black's
+# black one have beams of their own.
+KAMEHAMEHAS = ("kamehameha", "super_kamehameha", "big_bang_kamehameha")
+
+
+def goku_kamehameha():
+    """{goku's form: its Kamehameha's effects, with the sheet they are on}."""
+    path = os.path.join(ROOT, "Config", "characters", "goku", "specials.json")
+    with open(path, encoding="utf-8") as file:
+        technique = next(t for t in json.load(file)["techniques"] if t["id"] == "kamehameha")
+    effects = {}
+    for form, data in technique["forms"].items():
+        entry = effects_only(data)
+        if "sheet" not in data:
+            # On his own sheet of that form, on its background colour
+            with open(os.path.join(ROOT, "Config", "characters", "goku", f"{form}.json"), encoding="utf-8") as file:
+                config = json.load(file)
+            background = config["Animations"][0]["Background"]
+            entry["sheet"] = config["Image path"]
+            entry["background"] = [background["R"], background["G"], background["B"]]
+        else:
+            entry["sheet"], entry["background"] = data["sheet"], data["background"]
+        effects[form] = entry
+    return effects
+
+
+def unify_kamehameha():
+    """Give every character's Kamehameha Goku's effects (KAMEHAMEHAS)."""
+    goku = goku_kamehameha()
+    for name in sorted(os.listdir(os.path.join(ROOT, "Config", "characters"))):
+        path = os.path.join(ROOT, "Config", "characters", name, "specials.json")
+        if name == "goku" or not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as file:
+            specials = json.load(file)
+        changed = False
+        for technique in specials["techniques"]:
+            if technique["id"] not in KAMEHAMEHAS:
+                continue
+            for form, data in technique["forms"].items():
+                # Super Saiyan 2 (and Blue...) look like his Super Saiyan
+                source = goku.get(form) or (goku["base"] if form == "base" else goku["ssj"])
+                technique["forms"][form] = {**source, **{k: v for k, v in data.items()
+                                                         if k in POSE_KEYS and k not in ("sheet", "background")}}
+                changed = True
+        if changed:
+            write_specials(name, specials)
+
 
 def add_spirit_bomb(form_poses):
     """Goku's Spirit Bomb in his specials.json (form_poses: his built forms'
@@ -1300,6 +1350,7 @@ def main():
         else:
             update_specials(character, form_poses, effects_by_character[character])
     add_spirit_bomb(poses_by_character.get("goku", {}))
+    unify_kamehameha()
     print("specials updated")
 
 

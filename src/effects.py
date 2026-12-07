@@ -300,10 +300,26 @@ class ChargeGlow(Effect):
 
 
 class Projectile(Effect):
-    """An energy blast or ki ball flying straight until it hits."""
+    """An energy blast or ki ball flying straight until it hits.
+
+    A ki blast explodes on the first fighter it touches. A ki ball (burn=True:
+    a Big Bang Attack, a Spirit Bomb) does not: it lodges against the
+    fighter (drifting slowly after it when pushed away) and swells, burns every fighter it
+    touches (PULSES hits of PULSE_SHARE of its damage, one every PULSE_TICKS)
+    and then blows up, hitting everyone in the blast for the rest
+    (LAST_SHARE) with a big push."""
+
+    PULSES = 4
+    PULSE_TICKS = 8
+    PULSE_SHARE = 0.15
+    LAST_SHARE = 1.0 - PULSES * PULSE_SHARE
+    PULSE_PUSH = 0.3
+    LAST_PUSH = 2.5
+    DRIFT = 0.25      # share of its speed it keeps while burning
+    SWELL = 0.6       # how much bigger it is when it blows up
 
     def __init__(self, frames, hit_frames, origin, direction, speed, max_range, damage, on_hit,
-                 grow_frames=(), spawn=None):
+                 grow_frames=(), spawn=None, burn=False):
         super().__init__()
         self.frames = frames
         self.hit_frames = hit_frames
@@ -316,11 +332,26 @@ class Projectile(Effect):
         self.damage = damage
         self.on_hit = on_hit
         self.spawn = spawn  # called with new effects (the spark)
+        self.burn = burn
+        self.stopped = False          # a ball lodged against a fighter
+        self.burn_ticks = 0
+        self.caught = {}              # fighter -> [hits taken, tick of the next one]
         self._set_image(self.grow_frames[0] if self.grow_frames else frames[0])
 
     def _set_image(self, image):
         self.image = image
         self.rect = image.get_rect(center=(round(self.center[0]), round(self.center[1])))
+
+    def _move(self, share=1.0):
+        step = self.speed * share * timing.ticks()
+        self.center[0] += self.direction[0] * step
+        self.center[1] += self.direction[1] * step
+        self.travelled += step
+
+    def _sized(self, image, factor):
+        if abs(factor - 1.0) < 0.02:
+            return image
+        return scale_frame(image, factor)
 
     def update_effect(self, targets):
         self.tick()
@@ -329,20 +360,67 @@ class Projectile(Effect):
             # A ki ball grows in the hands before it flies
             self._set_image(self.grow_frames[growing])
             return
-        step = self.speed * timing.ticks()
-        self.center[0] += self.direction[0] * step
-        self.center[1] += self.direction[1] * step
-        self.travelled += step
-        index = self.frame_number() % len(self.frames)
-        self._set_image(self.frames[index])
+        if self.stopped:
+            self._burn(targets)
+            return
+        self._move()
+        frame = self.frames[self.frame_number() % len(self.frames)]
+        if self.burn:
+            # It shimmers as it flies
+            frame = self._sized(frame, 1.0 + 0.08 * math.sin(self.ticks * 0.6))
+        self._set_image(frame)
         for target in self._alive(targets):
             if effect_touches(self, target):
+                if self.burn:
+                    self.stopped = True
+                    self._burn(targets)
+                    return
                 if self.on_hit is not None:
                     self.on_hit(target, self.damage, tuple(self.center), 1.5)
                 self._explode(target.rect.center)
                 return
         if self.travelled >= self.max_range:
-            self._explode(tuple(self.center))
+            if self.burn:
+                self._blow_up(targets)
+            else:
+                self._explode(tuple(self.center))
+
+    def _burn(self, targets):
+        """Lodged against a fighter: drift on, swell, burn, then blow up."""
+        self.burn_ticks += timing.ticks()
+        span = self.PULSES * self.PULSE_TICKS
+        if not any(effect_touches(self, target) for target in self._alive(targets)):
+            # Following the fighter it pushes back
+            self._move(self.DRIFT)
+        share = min(1.0, self.burn_ticks / span)
+        frame = self.frames[self.frame_number() % len(self.frames)]
+        self._set_image(self._sized(frame, 1.0 + self.SWELL * share + 0.06 * math.sin(self.ticks * 1.2)))
+        for target in self._alive(targets):
+            if not effect_touches(self, target):
+                continue
+            state = self.caught.setdefault(target, [0, self.burn_ticks])
+            while state[0] < self.PULSES and self.burn_ticks >= state[1]:
+                state[0] += 1
+                state[1] += self.PULSE_TICKS
+                if self.on_hit is not None:
+                    self.on_hit(target, self.damage * self.PULSE_SHARE, tuple(self.center), self.PULSE_PUSH)
+        if self.burn_ticks >= span:
+            self._blow_up(targets)
+
+    def _blow_up(self, targets):
+        """The ball's end: a big blast hitting everyone in it."""
+        size = max(self.rect.width, self.rect.height)
+        blast = self.rect.inflate(size // 2, size // 2)
+        if self.on_hit is not None:
+            for target in self._alive(targets):
+                if target in self.caught or blast.colliderect(target.rect):
+                    self.on_hit(target, self.damage * self.LAST_SHARE, tuple(self.center), self.LAST_PUSH)
+        self.done = True
+        if self.spawn is not None:
+            center = (round(self.center[0]), round(self.center[1]))
+            if self.hit_frames:
+                self.spawn(Spark([self._sized(f, 1.5) for f in self.hit_frames], center))
+            self.spawn(Explosion(center, size=max(64, size * 2)))
 
     def _explode(self, center):
         self.done = True
@@ -608,7 +686,7 @@ def build_effect(technique, sprites, caster, direction, damage, on_hit, spawn, o
         grow = [scale_frame(f, scale) for f in sprites.cuts("grow")] if power is None else ()
         effect = Projectile(frames, [scale_frame(f, scale) for f in sprites.cuts("hit")], origin,
                             direction, stats["speed"], stats["range"], damage, on_hit,
-                            grow_frames=grow, spawn=spawn)
+                            grow_frames=grow, spawn=spawn, burn=kind == "ball")
     elif kind == "beam":
         pieces = beam_pieces(sprites)
         if scale != 1.0:

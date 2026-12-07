@@ -245,6 +245,45 @@ class TechniqueTests(unittest.TestCase):
         self.assertEqual(enemy.max_hp - enemy.hp, burned)
         self.assertLess(beam.caught[enemy][0], Beam.PULSES)
 
+    def test_a_ki_ball_burns_the_enemy_then_blows_up(self):
+        from effects import Explosion
+        for name, index in (("vegeta", 2), ("goku", 3)):
+            with self.subTest(name=name):
+                player, enemy, combat = self.fighters(name, gap=110)
+                technique = player.techniques[index]
+                self.assertEqual(technique.kind, "ball")
+                ball = combat._release_by(player, technique, "Right")
+                self.assertTrue(ball.burn)
+                hits, hp, lodged, exploded = 0, enemy.hp, False, False
+                for _ in range(400):
+                    self.now += 17
+                    combat.update([], [], opponents=[enemy])
+                    lodged = lodged or ball.stopped
+                    exploded = exploded or any(isinstance(e, Explosion) for e in combat.effects)
+                    if enemy.hp < hp:
+                        hits += 1
+                        hp = enemy.hp
+                    if ball.done and not combat.effects:
+                        break
+                self.assertTrue(lodged)
+                self.assertTrue(ball.done)
+                self.assertTrue(exploded)
+                # Burned a little at a time, then the blast: not all at once
+                self.assertGreater(hits, Projectile.PULSES - 1)
+
+    def test_a_ki_blast_still_explodes_at_once(self):
+        player, enemy, combat = self.fighters(gap=110)
+        blast = combat._release_by(player, next(t for t in player.techniques if t.kind == "projectile"), "Right")
+        self.assertFalse(blast.burn)
+        for _ in range(200):
+            self.now += 17
+            combat.update([], [], opponents=[enemy])
+            if blast.done:
+                break
+        self.assertTrue(blast.done)
+        self.assertFalse(blast.stopped)
+        self.assertLess(enemy.hp, enemy.max_hp)
+
     def clash(self, mine, theirs, gap=200):
         """The player (Goku) and an enemy (Gohan) facing each other fire at
         the same time: mine and theirs are technique kinds. Returns the

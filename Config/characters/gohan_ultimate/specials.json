@@ -111,36 +111,42 @@
           "beam": {
             "full": [
               [
-                235,
-                408,
-                38,
+                259,
+                427,
+                36,
                 14
               ],
               [
-                235,
-                429,
-                38,
+                259,
+                448,
+                36,
                 14
               ]
             ],
-            "tail": 8,
+            "tail": 6,
             "head": 14
           },
           "charge": [
             [
-              116,
-              415,
+              108,
+              431,
+              6,
+              6
+            ],
+            [
+              136,
+              429,
               10,
               10
             ],
             [
-              129,
-              413,
+              118,
+              427,
               14,
               14
             ]
           ],
-          "sheet": "Graphics/assets/effects/gohan_base.png",
+          "sheet": "Graphics/assets/goku/base.png",
           "background": [
             0,
             156,
