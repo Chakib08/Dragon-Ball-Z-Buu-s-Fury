@@ -138,6 +138,9 @@ class NPC(Character):
         """Decisions the NPC takes on its own during a fight."""
 
     def take_damage(self, amount, source=None, push=1.0):
+        if amount > 0:
+            # Hit, from however far: it goes after its foes from then on
+            self.provoked = True
         if not self.blocking:
             now = pygame.time.get_ticks()
             in_a_row = self.last_hit_ms is not None and now - self.last_hit_ms <= self.COMBO_WINDOW_MS
@@ -232,8 +235,8 @@ class NPC(Character):
 
     def move_npc(self):
         """Walk the patrol path, independently of what the player is doing."""
-        if self.is_defeated or self.combat_engaged or not self.points:
-            return
+        if self.is_defeated or self.combat_engaged or not self.points or getattr(self, "passive", False):
+            return  # a training partner stands still (training.py)
 
         # Stand still while touching the player (so he can be talked to)
         if self.speed == 0:

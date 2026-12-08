@@ -54,7 +54,8 @@ class NpcBrain:
     AGGRO_RANGE = 180
     # An ally walks back to the player when he is farther than this
     FOLLOW_DISTANCE = 40
-    # Time an NPC leaves a target it found no path to
+    # Time an NPC goes straight at a foe it found no path to, before it
+    # searches again
     UNREACHABLE_MS = 3000
     # Frames (at 60 FPS) without moving before an NPC looks for a path
     STUCK_FRAMES = 4
@@ -87,18 +88,27 @@ class NpcBrain:
         """The fighters npc's side fights."""
         return self.combat.targets if npc.team == HEROES else self.combat.heroes
 
+    def aggro_range(self, npc):
+        """How near a foe must be for npc to go for it. An enemy of a fight
+        (arcade, Epic Fights, a quest's foe, online) goes for its foes
+        wherever they are; a wild one of the story's world only when they
+        come near, until it is hit (from however far): then it chases too.
+        An ally fights near itself or the player."""
+        if npc.team != HEROES and (not getattr(npc, "wild", False) or getattr(npc, "provoked", False)):
+            return math.inf
+        return getattr(npc, "aggro_range", self.AGGRO_RANGE)
+
     def choose_target(self, npc, now):
         """The closest foe still standing within reach of the fight (for an
-        ally: near itself or near the player), or None."""
-        if now < npc.unreachable_until:
-            return None
+        ally: near itself or near the player), or None. A foe it found no
+        way to is still its target: it keeps coming (see move_toward)."""
         near = [npc.feet.center]
         if npc.team == HEROES:
             near.append(self.combat.player.feet.center)  # protects the player too
+        reach = self.aggro_range(npc)
         candidates = [
             foe for foe in self.foes_of(npc)
-            if foe.hp > 0 and min(math.dist(point, foe.feet.center) for point in near)
-            <= getattr(npc, "aggro_range", self.AGGRO_RANGE)
+            if foe.hp > 0 and min(math.dist(point, foe.feet.center) for point in near) <= reach
         ]
         return min(candidates, key=lambda foe: self._target_score(npc, foe), default=None)
 
@@ -460,6 +470,11 @@ class NpcBrain:
                 self.step_toward(npc, pathfinding.cell_center(npc.chase_path[0]), collisions)
                 return
 
+        if pygame.time.get_ticks() < getattr(npc, "unreachable_until", 0):
+            # No way found a moment ago: straight at it (sliding along the
+            # wall), never standing there; it looks again afterwards
+            self.step_toward(npc, target, collisions)
+            return
         starting_position = tuple(npc.position)
         self.step_toward(npc, target, collisions)
         if math.dist(starting_position, npc.position) < 0.01:
@@ -474,8 +489,8 @@ class NpcBrain:
             if npc.chase_path:
                 self.step_toward(npc, pathfinding.cell_center(npc.chase_path[0]), collisions)
             elif hasattr(npc, "unreachable_until"):
-                # No way there (across water, behind a wall): instead of
-                # pushing against the obstacle forever, leave it for a while
+                # No way there (across water, behind a wall): no searching
+                # again for a while (it is costly), it keeps coming straight
                 npc.unreachable_until = pygame.time.get_ticks() + self.UNREACHABLE_MS
 
     def find_path(self, npc, target, collisions):

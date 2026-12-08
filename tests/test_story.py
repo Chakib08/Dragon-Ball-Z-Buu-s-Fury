@@ -433,12 +433,25 @@ class PlayTests(StoryCase):
         self.frame(2)
         self.step_to(adventure, "gohan_future")
         adventure.talk()
-        # Gohan sees the smoke: they fly to the city, and land there
-        self.run_until(lambda: adventure.world.current_map == "west_city" and adventure.cutscene is not None
-                       and adventure.cutscene.current is not None and adventure.cutscene.current[0] == "move_hero")
-        high = self.game.character.feet.bottom
-        self.run_until(lambda: adventure.fight is not None)
-        self.assertGreater(self.game.character.feet.bottom, high + 100)  # (landed)
+        # Nobody flies off or lands between two places: the screen goes
+        # black, and they are there
+        seen = {"moves": [], "fades": []}
+
+        def watching(done):
+            def check():
+                cutscene = adventure.cutscene
+                if cutscene is not None and cutscene.current is not None and cutscene.current[0] == "move_hero":
+                    seen["moves"].append(adventure.world.current_map)
+                if adventure.fade is not None and adventure.fade["to"] and \
+                        (not seen["fades"] or seen["fades"][-1] != adventure.fade["colour"]):
+                    seen["fades"].append(adventure.fade["colour"])
+                return done()
+            return check
+
+        # Gohan sees the smoke: black, and they are in the city
+        self.run_until(watching(lambda: adventure.world.current_map == "west_city"))
+        self.assertIn((0, 0, 0), seen["fades"])
+        self.run_until(watching(lambda: adventure.fight is not None))
         self.assertEqual([ally.character_name for ally in adventure.fight.allies], ["gohan_future"])
         self.assertEqual(self.game.character.super_levels, [])
         self.assertEqual(adventure.fight.step["survive"], 90)
@@ -455,22 +468,30 @@ class PlayTests(StoryCase):
         self.run_until(lambda: self.game.character.character_name == "gohan_future")
         self.run_until(lambda: self.game.character.action is not None
                        and self.game.character.action["name"] == "knocked_out")
-        # Trunks wakes up, gets up and flies off
-        self.run_until(lambda: self.game.character.character_name == "trunks_teen")
-        self.run_until(lambda: self.game.character.action is not None
-                       and self.game.character.action["name"] == "rising")
-        # ...and finds him in the ruins of Gingertown, landing next to him
-        self.run_until(lambda: adventure.world.current_map == "ginger_town" and adventure.cutscene is not None
-                       and "gohan_future" in adventure.cutscene.actors)
+        # Trunks wakes up, gets up and goes
+        self.run_until(watching(lambda: self.game.character.character_name == "trunks_teen"))
+        self.run_until(watching(lambda: self.game.character.action is not None
+                                and self.game.character.action["name"] == "rising"))
+        # ...and finds him in the ruins of Gingertown: next to him when the
+        # screen clears
+        self.run_until(watching(lambda: adventure.world.current_map == "ginger_town" and adventure.cutscene is not None
+                                and "gohan_future" in adventure.cutscene.actors))
         gohan = adventure.cutscene.actors["gohan_future"]
         self.assertEqual(self.game.character.character_name, "trunks_teen")
+        self.run_until(watching(lambda: adventure.fade is None))
+        self.assertLess(math.dist(self.game.character.feet.center, gohan.feet.center), 70)
+        self.assertEqual(seen["moves"], [])  # nobody flew
+        seen["fades"].clear()
         # He hits the ground in anger
-        self.run_until(lambda: self.game.character.action is not None and self.game.character.action["name"] == "pose")
+        self.run_until(watching(lambda: self.game.character.action is not None
+                                and self.game.character.action["name"] == "pose"))
         self.assertEqual(self.game.character.action["frames"], self.game.character.frames("Anger"))
         # His own transformation: crying over Gohan, then golden
         self.assertEqual(self.game.character.frame_count("Transform"), 6)
-        self.run_until(lambda: self.game.character.action is not None
-                       and self.game.character.action["name"] == "transform")
+        self.run_until(watching(lambda: self.game.character.action is not None
+                                and self.game.character.action["name"] == "transform"))
+        # Flashes of white as he transforms
+        self.assertIn((255, 255, 255), seen["fades"])
         self.run_until(lambda: self.game.character.form == "ssj")
         self.assertIs(gohan.image, gohan.playing["frames"][-1])  # lying there
         self.assertEqual(self.game.character.character_name, "trunks_teen")
@@ -515,13 +536,34 @@ class PlayTests(StoryCase):
         cold = adventure.cutscene.actors["king_cold"]
         self.run_until(lambda: "king_cold" not in adventure.cutscene.actors)
         self.assertNotIn(cold, adventure.world.get_map().folk)
-        # Goku lands, and Trunks talks to him away from the others
-        self.run_until(lambda: adventure.progress.step == 5)
-        goku = next(person for person in adventure.world.get_map().folk if person.who == "goku_yardrat")
+        # Goku lands. Trunks becomes a Super Saiyan, Goku too, and Goku
+        # blocks his Sword Slash
+        self.run_until(lambda: adventure.cutscene is not None and "goku_log2" in adventure.cutscene.actors)
+        self.run_until(lambda: self.game.character.form == "ssj")
+        parried = []
+
+        def parry():
+            cutscene = adventure.cutscene
+            if cutscene is not None and cutscene.current is not None and cutscene.current[0] == "parry":
+                attacker, defender = cutscene.current[1]
+                parried.append((attacker, defender.who, defender.animator.form,
+                                defender.playing and defender.playing.get("macro"),
+                                self.game.character.action and self.game.character.action["frames"]))
+            return adventure.progress.step == 5
+        hp = self.game.character.hp
+        self.run_until(parry)
+        attacker, who, form, macro, frames = parried[0]
+        self.assertIs(attacker, self.game.character)
+        self.assertEqual((who, form), ("goku_log2", "ssj"))
+        self.assertTrue(macro.startswith("Block"))
+        self.assertEqual(frames, self.game.character.frames(f"Tech sword_slash {self.game.character.facing}"))
+        self.assertEqual(self.game.character.hp, hp)  # nobody is hurt
+        # Then they talk, away from the others
+        goku = next(person for person in adventure.world.get_map().folk if person.who == "goku_log2")
         others = [person for person in adventure.world.get_map().folk if person.who in ("piccolo", "vegeta_log2")]
         for person in others:
             self.assertGreater(abs(person.feet.centerx - goku.feet.centerx), 150)
-        self.step_to(adventure, "goku_yardrat")
+        self.step_to(adventure, "goku_log2")
         adventure.talk()
         self.settle()
         self.step_to(adventure, "bulma")
@@ -665,6 +707,25 @@ class PlayTests(StoryCase):
         self.frame(5)
         self.assertFalse(adventure.world.transitioning)
         self.assertTrue(all(reason for _, _, reason in adventure.destinations()))
+
+    def test_frieza_is_fought_in_the_middle_of_the_village_not_by_the_ship(self):
+        # Every fight on Namek's village map is in its middle...
+        fights = [step for step in story.arcs()[0]["steps"] if step["do"] == "fight" and step["map"] == "new_namek"]
+        self.assertEqual(len(fights), 7)
+        self.assertTrue(all(step.get("at") == [450, 1465] for step in fights))
+        # ...where the hero and Frieza are, far from the ship he came by
+        adventure = self.at(0, 5, "new_namek")
+        self.frame(2)
+        self.settle()
+        self.assertIsNotNone(adventure.fight)
+        game_map = adventure.world.get_map()
+        middle = game_map.local_point((450, 1465))
+        ship = game_map.local_point((375, 1870))
+        feet = adventure.hero.feet.midbottom
+        self.assertLess(math.dist(feet, middle), 40)
+        self.assertGreater(math.dist(feet, ship), 300)
+        for foe in adventure.fight.foes:
+            self.assertGreater(math.dist(foe.feet.midbottom, ship), 250)
 
     def test_knocked_out_one_tries_again(self):
         adventure = self.at(0, 5, "new_namek")

@@ -20,6 +20,10 @@ watches. Config/story.json, an act:
                                     either may be the hero
     ["strike", who, target]         who punches target (either may be the
                                     hero), who is hurt
+    ["parry", who, target, technique]
+                                    who attacks with that technique's pose
+                                    (Trunks' Sword Slash) and target blocks
+                                    it: nobody is hurt
     ["fall", who]                   it is knocked out: falls, and lies there
                                     (the hero too, until it rises or the
                                     scene is over)
@@ -30,8 +34,11 @@ watches. Config/story.json, an act:
                                     until the scene is over)
     ["land", "hero", who, [dx, dy]] the hero flies down next to who (or
                                     where it stands, without who)
+    ["place", "hero", who, [dx, dy]] the hero is there at once, next to who
+                                    (no flying: behind a black screen)
     ["fly", "hero", [x, y]]         the hero flies to that point of the map
     ["run", "hero", [x, y]]         ...runs there
+    ["run", "hero", who, [dx, dy]]  ...runs up to who (Trunks rushing Goku)
     ["hide", "hero"]                the hero is gone (into a ship)
     ["fade", colour, seconds]       the screen turns black or white, and
                                     stays so (across steps) until:
@@ -60,6 +67,8 @@ POSE_CLOCK_SPEED = 12
 BLAST_SECONDS = 0.5
 # A punch: the striker's pose, then the hit
 STRIKE_SECONDS = 0.4
+# A blocked attack: the attacker's pose, then the clash
+PARRY_SECONDS = 0.6
 # A flash (Explosion: 7 frames of 4 ticks) is over before anyone speaks:
 # while they do, the world is frozen, and it would hide who is there
 FLASH_SECONDS = 0.5
@@ -200,6 +209,8 @@ class Cutscene:
                 self.left = seconds
         elif kind in ("blast", "strike"):
             self._attack(kind, args[0], args[1])
+        elif kind == "parry":
+            self._parry(args[0], args[1], args[2] if len(args) > 2 else None)
         elif kind == "fall" and args[0] == "hero":
             self._knock_out_hero()
         elif kind == "fall":
@@ -234,9 +245,26 @@ class Cutscene:
             self._show_hero()
             self._place_hero((target[0], target[1] - FLY_HEIGHT))
             self._move_hero(target, "fly")
+        elif kind == "place":
+            near = self._actor(args[1]) if len(args) > 1 and args[1] else None
+            offset = args[2] if len(args) > 2 else (0, 0)
+            feet = near.feet.midbottom if near is not None else hero.feet.midbottom
+            self._show_hero()
+            self._place_hero((feet[0] + offset[0], feet[1] + offset[1]))
+            if near is not None:
+                hero.facing = self._hero_direction(near)
+            hero.face_idle()
         elif kind in ("fly", "run"):
             self._show_hero()
-            self._move_hero(tuple(args[1]), kind)
+            if isinstance(args[1], str):
+                # Up to someone: next to it (offset from its feet)
+                near = self._actor(args[1])
+                offset = args[2] if len(args) > 2 else (0, 0)
+                if near is not None:
+                    feet = near.feet.midbottom
+                    self._move_hero((feet[0] + offset[0], feet[1] + offset[1]), kind)
+            else:
+                self._move_hero(tuple(args[1]), kind)
         elif kind == "hide":
             self._hide_hero()
         elif kind in ("fade", "unfade"):
@@ -280,6 +308,29 @@ class Cutscene:
                     target.play(target.pose_frames(macro)[:1], POSE_TICKS, macro=macro)
                 self.current, self.left = ("wait", None), FLASH_SECONDS
                 return False
+        elif kind == "parry":
+            self.left -= seconds
+            if self.left > 0:
+                return False
+            attacker, defender = data
+            if attacker is hero:
+                hero.action = None
+                hero.face_idle()
+            else:
+                attacker.play(None)
+            sfx.play("block")
+            self._flash(defender, 20)
+            self.current, self.left = ("hold_block", defender), FLASH_SECONDS
+            return False
+        elif kind == "hold_block":
+            self.left -= seconds
+            if self.left > 0:
+                return False
+            if data is hero:
+                hero.stop_block()
+                hero.face_idle()
+            else:
+                data.play(None)
         elif kind == "lift":
             actor, speed = data
             self.left -= seconds
@@ -428,6 +479,38 @@ class Cutscene:
         self.current = (kind, (attacker, target_name))
         self.left = BLAST_SECONDS if kind == "blast" else STRIKE_SECONDS
 
+    def _parry(self, attacker_name, defender_name, technique=None):
+        """attacker swings (a technique's pose, else a punch), defender
+        guards: the blow is blocked."""
+        attacker, defender = self._actor(attacker_name), self._actor(defender_name)
+        if attacker is None or defender is None:
+            return
+        hero = self.adventure.hero
+        if attacker is hero:
+            hero.facing = self._hero_direction(defender)
+            frames = (hero.frames(f"Tech {technique} {hero.facing}") if technique else []) or \
+                hero.frames(f"Attack {hero.facing}")[:6]
+            if frames:
+                hero._play("parry", frames, POSE_CLOCK_SPEED, hold_ticks=POSE_TICKS * 2)
+        else:
+            attacker.face(defender.feet.center)
+            macro = f"Tech {technique} {attacker.facing}" if technique else ""
+            frames = attacker.pose_frames(macro) if macro else []
+            if not frames:
+                macro = f"Attack {attacker.facing}"
+                frames = attacker.pose_frames(macro)[:6]
+            attacker.play(frames, POSE_TICKS, macro=macro)
+        if defender is hero:
+            hero.facing = self._hero_direction(attacker)
+            hero.start_block()
+        else:
+            defender.face(attacker.feet.center)
+            macro = f"Block {defender.facing}"
+            defender.play(defender.pose_frames(macro), POSE_TICKS, loop=True, macro=macro)
+        sfx.play("sword" if technique and "sword" in technique else "melee")
+        self.current = ("parry", (attacker, defender))
+        self.left = PARRY_SECONDS
+
     def _knock_out_hero(self):
         """The hero falls, and lies there until it rises or the scene is
         over (its knock-out frames, held: the world keeps showing them)."""
@@ -479,7 +562,8 @@ class Cutscene:
         hero = self.adventure.hero
         self._show_hero()
         hero.scripted = False
-        if hero.action is not None and hero.action["name"] in ("knocked_out", "scene_move", "pose", "rising"):
+        if hero.action is not None and hero.action["name"] in ("knocked_out", "scene_move", "pose", "rising",
+                                                                "parry"):
             hero.action = None  # (up again: the next step may need it)
             hero.face_idle()
         if self.on_done:

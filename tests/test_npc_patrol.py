@@ -1,3 +1,4 @@
+import math
 import os
 import unittest
 from unittest.mock import patch
@@ -46,6 +47,7 @@ class NpcPatrolTests(unittest.TestCase):
 
     def move_player_far_away(self):
         self.player.position = [650, 60]
+        self.player.update()
         self.player.save_location()
 
     def path_bounds(self):
@@ -60,6 +62,7 @@ class NpcPatrolTests(unittest.TestCase):
         self.assertTrue(min_x <= x <= max_x and min_y <= y <= max_y, (x, y))
 
     def test_npc_patrols_by_itself_when_player_stands_still_far_away(self):
+        self.npc.wild = True  # a wild one of the story's world: it patrols
         self.move_player_far_away()
         visited = set()
         for _ in range(1500):
@@ -70,6 +73,7 @@ class NpcPatrolTests(unittest.TestCase):
         self.assertEqual(visited, set(range(len(self.npc.points))))
 
     def test_npc_patrol_does_not_depend_on_the_player_moving(self):
+        self.npc.wild = True  # a wild one of the story's world: it patrols
         self.move_player_far_away()
         self.step(5)
         before = tuple(self.npc.position)
@@ -77,6 +81,7 @@ class NpcPatrolTests(unittest.TestCase):
         self.assertNotEqual(tuple(self.npc.position), before)
 
     def test_npc_never_leaves_the_map_when_player_is_far(self):
+        self.npc.wild = True  # a wild one of the story's world: it patrols
         self.move_player_far_away()
         for _ in range(3000):
             self.step()
@@ -84,6 +89,7 @@ class NpcPatrolTests(unittest.TestCase):
         self.assertIn(self.npc, self.maps.get_group().sprites())
 
     def test_npc_returns_to_its_path_after_a_chase(self):
+        self.npc.wild = True  # a wild one of the story's world: it patrols
         # Player close: the NPC leaves its path to chase him
         self.step(200)
         self.assertTrue(self.npc.combat_engaged)
@@ -104,6 +110,26 @@ class NpcPatrolTests(unittest.TestCase):
         self.assertFalse(self.npc.combat_engaged)
         self.step(600)
         self.assert_on_patrol_path()
+
+    def test_an_enemy_of_a_fight_comes_for_the_player_wherever_he_is(self):
+        self.move_player_far_away()
+        start = math.dist(self.npc.feet.center, self.player.feet.center)
+        for _ in range(900):
+            self.step()
+            if self.npc.combat_engaged and math.dist(self.npc.feet.center, self.player.feet.center) < 60:
+                break
+        self.assertTrue(self.npc.combat_engaged)
+        self.assertLess(math.dist(self.npc.feet.center, self.player.feet.center), start / 2)
+
+    def test_a_wild_enemy_hit_from_afar_chases_the_player(self):
+        self.npc.wild = True
+        self.move_player_far_away()
+        self.step(5)
+        self.assertFalse(self.npc.combat_engaged)
+        self.npc.take_damage(1)
+        self.step(40)  # its flinch, then it goes
+        self.assertTrue(self.npc.combat_engaged)
+        self.assertIs(self.npc.target, self.player)
 
     def test_resume_patrol_targets_the_closest_waypoint(self):
         self.npc.position = [

@@ -86,10 +86,21 @@ class TrainingFightTests(unittest.TestCase):
         partner.position = [game.character.position[0] + 30, game.character.position[1]]
         partner.update()
         hp = game.character.hp
-        for _ in range(120):
+        where = tuple(partner.position)
+        for _ in range(300):
             game.loop_once([])
         self.assertIsNone(partner.target)
         self.assertEqual(game.character.hp, hp)
+        # Not walking its patrol route either
+        self.assertEqual(tuple(partner.position), where)
+
+    def test_far_away_it_still_stands_still(self):
+        game = self.game()
+        partner = self.partners(game)[0]
+        where = tuple(partner.position)
+        for _ in range(300):
+            game.loop_once([])
+        self.assertEqual(tuple(partner.position), where)
 
     def test_the_button_and_b_make_it_fight_back(self):
         game = self.game()
