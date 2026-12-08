@@ -203,7 +203,7 @@ class GamepadInGameTests(unittest.TestCase):
     def test_the_whole_menu_works_with_the_controller(self):
         menu = self.game.menu
         self.tap("down")
-        self.assertEqual(Menu.MAIN_ITEMS[menu.selected_item][0], "online")
+        self.assertEqual(Menu.MAIN_ITEMS[menu.selected_item][0], "training")
         self.tap("up")
         self.tap("a")
         self.assertEqual(menu.state, State.CHARACTER_SELECT)

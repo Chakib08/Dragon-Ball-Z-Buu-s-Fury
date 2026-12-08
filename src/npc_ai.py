@@ -134,6 +134,14 @@ class NpcBrain:
             busy = False
         if pushed or busy:
             return
+        if getattr(npc, "passive", False):
+            # Training: it stands still and takes the hits
+            npc.target = None
+            npc.combat_engaged = False
+            if npc.blocking:
+                npc.stop_block()
+            npc.face_idle()
+            return
         # A blast or beam coming: out of its way first (in a fight or not)
         if self.dodge(npc, collisions):
             return

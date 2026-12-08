@@ -399,6 +399,11 @@ class Character(pygame.sprite.Sprite):
             amount = self.hp
         alive = self.hp > 0
         self.hp = max(0, self.hp - amount)
+        if alive and self.hp <= 0 and getattr(self, "undying", False):
+            # Training: never knocked out, its health fills up again
+            self.hp = self.max_hp
+            sfx.play("powerup")
+            alive = False
         if amount > 0:
             if alive and self.hp <= 0:
                 sfx.play("ko")

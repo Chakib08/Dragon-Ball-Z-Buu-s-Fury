@@ -544,6 +544,8 @@ class CombatSystem:
             # Red digits for the player's own hits only (never an ally's);
             # on another game's fighter (the story for 2 players), what was sent
             lost = (dealt or 0) if getattr(target, "remote_damage", False) else before - target.hp
+            if lost < 0:
+                lost = before  # training: it took the rest, then filled up again
             # As much as it took from the HP its stats show (3000 for an
             # average fighter), not the game's own units
             self.damage_numbers.add(target, lost * getattr(target, "hp_scale", 1.0))

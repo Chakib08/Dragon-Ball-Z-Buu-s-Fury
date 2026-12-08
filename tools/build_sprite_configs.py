@@ -211,7 +211,11 @@ GOTEN = dict(hurt=[29, 30], block=28, special=[25, 26, 27], faint=[45, 46, 47, 4
              techniques=techniques(("energy_blast", [25, 26, 27], 1), ("kamehameha", [18, 18, 19, 20], 2),
                                    ("ki_burst", [24, 24], None)))
 KID_TRUNKS = dict(hurt=[25, 26], block=27, special=[21, 22, 23], faint=[39, 40, 41, 42],
-                  techniques=techniques(("energy_blast", [21, 22, 23], 1), ("burning_attack", [43, 44, 45], 2),
+                  # Only the side row draws the Burning Attack: facing front or
+                  # back, his ki blast poses (the cells there are blank or idle)
+                  techniques=techniques(("energy_blast", [21, 22, 23], 1),
+                                        ("burning_attack", {"Down": [21, 22, 23], "Right": [43, 44, 45],
+                                                            "Up": [21, 22, 23]}, 2),
                                         ("ki_burst", [24, 24], None)))
 GOTENKS = dict(hurt=[22, 23], block=24, special=[19, 20, 21], faint=[39, 40, 41, 42],
                techniques=techniques(("energy_blast", [19, 20, 21], 1),
@@ -231,10 +235,19 @@ VEGITO = dict(hurt=[24, 25], block=23, special=[20, 21, 22], faint=[40, 41, 42, 
                                     ("big_bang", [18, 18, 21, 22, 22], 3)))
 # Androids 16, 19 and 20 (Legacy of Goku 2): no run, the punches and
 # kicks from column 6, a guard, a hand held out for their blasts
+# His sheet draws no moves facing back (its Up row stops after the walk):
+# those of the front row instead. Its ki pose (20) is only drawn from the
+# side (the front row's cell 20 is a small framed head): facing front or
+# back, his arm thrust out (10)
+ANDROID_16_KI = {"Down": [10, 10, 10], "Right": [20, 10, 10], "Up": [10, 10, 10]}
 ANDROID_16 = dict(run=NO_RUN, attack=[10, 10, 11, 11, 12, 12, 13, 13, 10, 11, 12, 13], hurt=[15, 16],
-                  block=14, special=[20, 10, 10], faint=[15, 16, 17, [608, 32, 32, 22]], faint_row="Down",
-                  techniques=techniques(("energy_blast", [20, 10, 10], 1), ("hells_flash", [20, 20, 10, 10], 2),
-                                        ("ki_burst", [17, 18], None)))
+                  block=14, special=ANDROID_16_KI, faint=[15, 16, 17, [608, 32, 32, 22]], faint_row="Down",
+                  action_rows={"Up": "Down"},
+                  techniques={technique_id: {**spec, "rows": {"Up": "Down"}} for technique_id, spec in techniques(
+                      ("energy_blast", ANDROID_16_KI, 1),
+                      ("hells_flash", {"Down": [10, 10, 10, 10], "Right": [20, 20, 10, 10], "Up": [10, 10, 10, 10]}, 2),
+                      # The front row's cell 18 is blank: powering up there is 17 held
+                      ("ki_burst", {"Down": [17, 17], "Right": [17, 18], "Up": [17, 17]}, None)).items()})
 GERO_ANDROID = dict(run=NO_RUN, attack=LOG2_ATTACK[:-1] + [17], hurt=[21, 22], block=18, special=[19, 20, 20],
                     techniques=techniques(("eye_laser", [23, 23, 24], 1), ("photon_wave", [19, 20, 20], 2),
                                           ("energy_absorption", [19, 18], None)))
@@ -395,9 +408,14 @@ NEW_SHEETS = [
     {"character": "android16", "form": "base", **ANDROID_16},
     {"character": "android19", "form": "base", **GERO_ANDROID},
     {"character": "android20", "form": "base", **GERO_ANDROID},
-    {"character": "goten", "form": "base", "transform": [52, 52, 53, 54, 55, 56], "fuse": [57, 58], **GOTEN},
+    # His sheet draws no fusion facing back: the side one instead
+    {"character": "goten", "form": "base", "transform": [52, 52, 53, 54, 55, 56], "fuse": [57, 58],
+     "fuse_rows": {"Up": "Right"}, **GOTEN},
     {"character": "goten", "form": "ssj", **{**GOTEN, "faint": [41, 42, 43, 44]}},
-    {"character": "kid_trunks", "form": "base", "transform": [48, 48, 49, 50, 51], "fuse": [51, 52], **KID_TRUNKS},
+    # His sheet draws the fusion only from the side: facing front or back
+    # too (the front row's cells there are his Super Saiyan pose and a blank)
+    {"character": "kid_trunks", "form": "base", "transform": [48, 48, 49, 50, 51], "fuse": [51, 52],
+     "fuse_rows": {"Down": "Right", "Up": "Right"}, **KID_TRUNKS},
     {"character": "kid_trunks", "form": "ssj", **{**KID_TRUNKS, "faint": [35, 36, 37, 38]}},
     # Gotenks is always a Super Saiyan; his SSJ sheet turns him into SSJ3.
     # Before he splits (the fusion's time is up) his hair goes back to black
@@ -1099,8 +1117,11 @@ def body_frames(spec):
     frames += [(f"Transform {i}", c, "Down") for i, c in enumerate(spec.get("transform", []))]
     # A fusion: glowing as it merges (per direction), and the fused
     # character powering down before it splits again (facing front)
+    # (taken from another row when its own has none: "fuse_rows")
+    fuse_rows = spec.get("fuse_rows", {})
     for direction in DIRECTIONS:
-        frames += [(f"Fuse {direction} {i}", c, SOURCE_ROW[direction]) for i, c in enumerate(spec.get("fuse", []))]
+        row = fuse_rows.get(SOURCE_ROW[direction], SOURCE_ROW[direction])
+        frames += [(f"Fuse {direction} {i}", c, row) for i, c in enumerate(spec.get("fuse", []))]
     frames += [(f"Defuse {i}", c, "Down") for i, c in enumerate(spec.get("defuse", []))]
     return frames
 

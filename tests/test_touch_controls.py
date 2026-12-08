@@ -448,7 +448,7 @@ class TouchControlsTests(unittest.TestCase):
     def test_main_menu_has_the_modes_in_order(self):
         menu, _ = self.main_menu()
         self.assertEqual([item for item, _, _ in Menu.MAIN_ITEMS],
-                         ["story", "story2", "epic", "arcade", "online", "options", "credits"])
+                         ["story", "story2", "epic", "arcade", "training", "online", "options", "credits"])
         self.assertEqual(Menu.MAIN_ITEMS[menu.selected_item][0], "arcade")  # highlighted at first
         rects = [menu.item_rects[item] for item, _, _ in Menu.MAIN_ITEMS]
         for index, rect in enumerate(rects):
@@ -494,11 +494,11 @@ class TouchControlsTests(unittest.TestCase):
         run([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN)])
         run([])
         # The new entry is on its way, the old one going back
-        self.assertTrue(0 < menu.item_glide["online"] < 1)
+        self.assertTrue(0 < menu.item_glide["training"] < 1)
         self.assertTrue(0 < menu.item_glide["arcade"] < 1)
         for _ in range(30):
             run([])
-        self.assertEqual(menu.item_glide["online"], 1.0)
+        self.assertEqual(menu.item_glide["training"], 1.0)
         self.assertEqual(menu.item_glide["arcade"], 0.0)
 
     def test_arcade_online_and_options_open_their_screens(self):
@@ -514,7 +514,7 @@ class TouchControlsTests(unittest.TestCase):
 
     def test_keyboard_and_mouse_move_the_highlight(self):
         menu, run = self.main_menu()
-        run([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN)] * 4)  # wraps around
+        run([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN)] * 5)  # wraps around
         self.assertEqual(Menu.MAIN_ITEMS[menu.selected_item][0], "story")
         run([pygame.event.Event(pygame.MOUSEMOTION, pos=menu.item_rects["options"].center, rel=(0, 0), buttons=(0, 0, 0))])
         self.assertEqual(Menu.MAIN_ITEMS[menu.selected_item][0], "options")

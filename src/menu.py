@@ -51,6 +51,8 @@ class Menu:
                                              "partner (Vegeta beside Gohan...)"),
         ("epic", "Epic Fights", "The story's great battles: Cell Games, Kid Buu... alone or online"),
         ("arcade", "Arcade Mode", "Pick your team and fight: from 1v1 up to 4v4"),
+        ("training", "Training Mode", "Train against a partner that never goes down; make it fight back "
+                                      "when you want"),
         ("online", "Online Mode", "1v1 against another player on a lobby server"),
         ("options", "Options", "Controls and settings"),
         ("credits", "Credits", "Thanks to SpYn and everyone whose sprites and sounds the game uses"),
@@ -104,6 +106,8 @@ class Menu:
         self.story = False
         self.story_coop = False
         self.epic_online = False
+        # Training Mode: the player and one sparring partner (training.py)
+        self.training = False
         self.epic_focus = 0
         self.epic_rows = {}
         self.epic_buttons = {}
@@ -288,6 +292,7 @@ class Menu:
     # ---- Main menu ----------------------------------------------------------------
     def choose(self, item):
         """Open a main menu entry."""
+        self.training = item == "training"
         if item == "story":
             if story.playable():
                 self.online = False
@@ -317,6 +322,12 @@ class Menu:
                 self.notice_until = pygame.time.get_ticks() + self.NOTICE_MS
         elif item == "arcade":
             self.online = False
+            self.training = False
+            self.state = State.CHARACTER_SELECT
+        elif item == "training":
+            self.online = False
+            self.epic = None
+            self.training = True
             self.state = State.CHARACTER_SELECT
         elif item == "online":
             self.open_online()
@@ -580,7 +591,7 @@ class Menu:
         if self.state == State.MAP_SELECT:
             self.state = State.ALLY_SELECT if self.online else State.ENEMY_SELECT
         elif self.state == State.ENEMY_SELECT:
-            self.state = State.ALLY_SELECT
+            self.state = State.CHARACTER_SELECT if self.training else State.ALLY_SELECT
         elif self.state == State.ALLY_SELECT:
             self.state = State.CHARACTER_SELECT
         elif self.state == State.CHARACTER_SELECT and self.online:
@@ -591,6 +602,7 @@ class Menu:
                 pygame.key.stop_text_input()
             self.state = State.START
             self.online = False
+            self.training = False
 
     def _draw_back_button(self, screen, resolution):
         """Top-left: the way back on a touch screen (there is no Esc key)."""
@@ -624,13 +636,19 @@ class Menu:
         if character_name in self.selected_allies:
             self.selected_allies.remove(character_name)
         self.focus = self.character_names.index(character_name)
+        if self.training:
+            # No allies in training: straight on to the partner
+            self.selected_allies = []
+            self.focus = self.character_names.index(self.selected_enemy or self.character_names[0])
+            self.state = State.ENEMY_SELECT
+            return
         self.state = State.ALLY_SELECT
 
     def _toggle(self, character_name, enemies):
         """Pick or unpick a card. Past the most a side can have, the first
         picked one makes room."""
         if enemies:
-            chosen, limit = self.selected_enemies, MAX_ENEMIES
+            chosen, limit = self.selected_enemies, (1 if self.training else MAX_ENEMIES)
         else:
             if character_name == self.selected_character:
                 return  # already in the fight, as the player
@@ -676,6 +694,7 @@ class Menu:
         None: "Choose your character",
         "allies": "Choose your allies (optional)",
         "enemies": "Choose your opponents",
+        "training": "Choose your training partner",
         "online allies": "Your allies for team matches (optional)",
     }
     PICKING = {State.CHARACTER_SELECT: None, State.ALLY_SELECT: "allies", State.ENEMY_SELECT: "enemies"}
@@ -820,6 +839,8 @@ class Menu:
             self.focus = names.index(self.selected_character)
         big_font, small_font, hint_font = self._fonts_for(height)
         title_key = "online allies" if picking == "allies" and self.online else picking
+        if picking == "enemies" and self.training:
+            title_key = "training"
         title = big_font.render(self.SCREEN_TITLES[title_key], True, (255, 230, 120))
         screen.blit(title, title.get_rect(center=(width / 2, height * 0.07)))
         self._draw_back_button(screen, resolution)
@@ -836,7 +857,7 @@ class Menu:
             hint = ("A: choose   B: back" if self.gamepad_hints
                     else "Tap to see a character, tap again to choose   (arrows + Enter)")
         else:
-            limit = MAX_ALLIES if picking == "allies" else MAX_ENEMIES
+            limit = MAX_ALLIES if picking == "allies" else (1 if self.training else MAX_ENEMIES)
             hint = (f"X: pick (up to {limit})   A: go on   B: back" if self.gamepad_hints
                     else f"Tap or Space to pick (up to {limit}), Enter to go on, Esc: back")
         text = hint_font.render(hint, True, (255, 255, 255))

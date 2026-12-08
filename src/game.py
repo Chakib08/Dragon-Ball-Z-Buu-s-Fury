@@ -15,6 +15,7 @@ import settings as user_settings
 from map import DEFAULT_ENEMY, MapManager
 from npc import HEROES
 import epic
+import training
 import sfx
 import smoke
 from menu import Menu, State
@@ -392,6 +393,11 @@ class Game:
         self.result = None
         self.release_input()
         fight = getattr(self.menu, "epic", None)
+        training_mode = getattr(self.menu, "training", False) and fight is None
+        if training_mode:
+            # One sparring partner, no allies
+            self.menu.selected_enemies = self.menu.selected_enemies[:1] or [DEFAULT_ENEMY]
+            self.menu.selected_allies = []
         if fight is not None:
             self.menu.selected_character = fight.hero
             self.menu.selected_allies = list(fight.allies)
@@ -422,8 +428,12 @@ class Game:
                 if os.path.exists(music):
                     self.map_manager.get_map().music = music
                     self.map_manager.current_music = music
+        partners = []
+        if training_mode:
+            partners = [npc for npc in self.map_manager.get_map().npcs if npc.team != HEROES]
+            training.prepare(self.character, partners)
         self.play_music(self.map_manager.current_music)
-        self.scenes["story"].begin(fight)
+        self.scenes["story"].begin(fight, training=partners if training_mode else None)
         self.scene = "story"
         smoke.report("fight started")
 
@@ -474,6 +484,8 @@ class Game:
         """"defeat" once the player's knock-out animation is over, "victory"
         once every enemy's is, else None. An Epic Fight's quest too: an ally
         to protect knocked out loses it, holding out long enough wins it."""
+        if getattr(self.scenes.get("story"), "training", None) is not None:
+            return None  # training goes on until the player leaves
         if self.character.faint_finished:
             return "defeat"
         world = self.map_manager.maps.get("map")
@@ -508,6 +520,7 @@ class Game:
             self.scenes["adventure"].play.leave()
         self.result = None
         self.menu.epic = None
+        self.menu.training = False
         self.net.close()
         self.lobby = None
         self.match = None

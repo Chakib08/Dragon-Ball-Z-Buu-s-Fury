@@ -19,6 +19,7 @@ from utils import timing
 from menu import State
 from result_screen import ResultScreen
 from story_scene import StoryPlay
+from training import TrainingPanel
 
 # What the controller's buttons stand for on each kind of screen (see
 # gamepad.py): presses become the keys the screens already understand
@@ -100,10 +101,14 @@ class StoryScene(Scene):
         self.banner = None
         self.celebration = None
         self.quest_panel = None
+        # Training Mode's "Fight back" button (training.py), else None
+        self.training = None
 
-    def begin(self, fight=None):
-        """A fight starts: an Epic Fight shows its versus card first."""
+    def begin(self, fight=None, training=None):
+        """A fight starts: an Epic Fight shows its versus card first.
+        training: the sparring partners in Training Mode, else None."""
         self.result = None
+        self.training = TrainingPanel(self.game.resolution, training) if training is not None else None
         self.banner = None
         self.celebration = None
         self.intro = EpicIntro(self.game.resolution, fight) if fight is not None else None
@@ -129,7 +134,12 @@ class StoryScene(Scene):
                 game.release_input()
             return
         if self.result is None:
+            if self.training is not None and not paused:
+                # A tap on its button is not a punch
+                events = self.training.process(events)
             game.play_frame(events, paused)
+            if self.training is not None:
+                self.training.draw(game.screen)
             if not paused:
                 # The fight's time (an Epic Fight's "survive" quest)
                 game.quest_elapsed_ms += timing.ticks() * 1000 / timing.REFERENCE_FPS
@@ -182,6 +192,8 @@ class StoryScene(Scene):
             game.back_to_menu()
 
     def resize(self, size):
+        if self.training is not None:
+            self.training.resize(size)
         if self.quest_panel is not None:
             self.quest_panel = QuestPanel(size, self.quest_panel.fight)
         if self.result is not None:

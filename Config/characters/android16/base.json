@@ -420,7 +420,7 @@
     },
     {
       "AnimationName": "Special Down 0",
-      "x": 640,
+      "x": 320,
       "y": 32,
       "Area Width": 32,
       "Area Height": 32,
@@ -429,9 +429,9 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
@@ -1445,7 +1445,7 @@
     {
       "AnimationName": "Attack Up 0",
       "x": 320,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1453,15 +1453,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Attack Up 1",
       "x": 320,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1469,15 +1469,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Attack Up 2",
       "x": 352,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1485,15 +1485,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {
       "AnimationName": "Attack Up 3",
       "x": 352,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1501,15 +1501,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {
       "AnimationName": "Attack Up 4",
       "x": 384,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1517,15 +1517,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Attack Up 5",
       "x": 384,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1533,15 +1533,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Attack Up 6",
       "x": 416,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1549,15 +1549,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {
       "AnimationName": "Attack Up 7",
       "x": 416,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1565,15 +1565,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {
       "AnimationName": "Attack Up 8",
       "x": 320,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1581,15 +1581,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Attack Up 9",
       "x": 352,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1597,15 +1597,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {
       "AnimationName": "Attack Up 10",
       "x": 384,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1613,15 +1613,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Attack Up 11",
       "x": 416,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1629,15 +1629,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {
       "AnimationName": "Hurt Up 0",
       "x": 480,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1645,15 +1645,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {
       "AnimationName": "Hurt Up 1",
       "x": 512,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1661,15 +1661,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Special Up 0",
-      "x": 640,
-      "y": 128,
+      "x": 320,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1677,15 +1677,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Special Up 1",
       "x": 320,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1693,15 +1693,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Special Up 2",
       "x": 320,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1709,15 +1709,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
       "AnimationName": "Block Up 0",
       "x": 448,
-      "y": 128,
+      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1725,9 +1725,9 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {

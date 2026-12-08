@@ -1877,7 +1877,7 @@
     {
       "AnimationName": "Fuse Down 0",
       "x": 1632,
-      "y": 32,
+      "y": 96,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1893,7 +1893,7 @@
     {
       "AnimationName": "Fuse Down 1",
       "x": 1664,
-      "y": 32,
+      "y": 96,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1901,9 +1901,9 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     },
     {
@@ -1973,7 +1973,7 @@
     {
       "AnimationName": "Fuse Up 0",
       "x": 1632,
-      "y": 128,
+      "y": 96,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1981,15 +1981,15 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 52,
+        "G": 188,
+        "B": 136
       }
     },
     {
       "AnimationName": "Fuse Up 1",
       "x": 1664,
-      "y": 128,
+      "y": 96,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {
@@ -1997,9 +1997,9 @@
         "Height": 32
       },
       "Background": {
-        "R": 35,
-        "G": 127,
-        "B": 90
+        "R": 71,
+        "G": 255,
+        "B": 187
       }
     }
   ]
