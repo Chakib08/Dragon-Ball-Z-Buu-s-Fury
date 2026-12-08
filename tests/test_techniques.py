@@ -307,7 +307,12 @@ class TechniqueTests(unittest.TestCase):
         self.assertEqual((player_lost, enemy_lost), (0, 0))
 
     def test_two_beams_cancel_each_other_out(self):
-        mine, theirs, player_lost, enemy_lost = self.clash("beam", "beam")
+        from effects import Explosion
+        with patch.object(CombatSystem, "add_effect", autospec=True,
+                          side_effect=CombatSystem.add_effect) as added:
+            mine, theirs, player_lost, enemy_lost = self.clash("beam", "beam")
+        # They cancel out without blowing up
+        self.assertFalse(any(isinstance(call.args[1], Explosion) for call in added.call_args_list))
         self.assertTrue(mine.done and theirs.done)
         self.assertFalse(mine.caught or theirs.caught)
         self.assertEqual((player_lost, enemy_lost), (0, 0))

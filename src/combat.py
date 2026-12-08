@@ -644,7 +644,7 @@ class CombatSystem:
 
     def _clash(self):
         """Techniques of the two sides that meet. Two ki blasts cancel each
-        other out, two beams too (they blow up where they meet); a beam
+        other out, two beams too (they just fade out, no blast); a beam
         goes through a ki blast, and so does a ki ball (a Big Bang Attack,
         a Spirit Bomb); a ki ball and a beam, or two balls, cancel out."""
         shots = [effect for effect in self.effects if isinstance(effect, (Projectile, Beam)) and not effect.done]
@@ -669,8 +669,9 @@ class CombatSystem:
                 effect._explode(tuple(effect.center))
             else:
                 effect.done = True
-        if losers == {first, second} and not weak:
-            # Two big ones: they blow up together where they met
+        beams = all(isinstance(effect, Beam) for effect in (first, second))
+        if losers == {first, second} and not weak and not beams:
+            # A ki ball and something big: they blow up together where they met
             size = max(48, min(first.rect.height, first.rect.width, second.rect.height, second.rect.width) * 2)
             self.add_effect(Explosion(where, size=size))
             sfx.play("explode")
