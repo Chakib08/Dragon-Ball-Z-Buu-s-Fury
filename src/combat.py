@@ -22,6 +22,7 @@ from hud import CombatHud
 from movement import free_from_walls, solid_bodies
 from npc import HEROES
 from npc_ai import NpcBrain, direction_to, forward_lateral
+from utils import timing
 
 
 class CombatSystem:
@@ -649,20 +650,49 @@ class CombatSystem:
 
     def _clash(self):
         """Techniques of the two sides that meet. Two ki blasts cancel each
-        other out, two beams too (they just fade out, no blast); a beam
-        goes through a ki blast, and so does a ki ball (a Big Bang Attack,
-        a Spirit Bomb); a ki ball and a beam, or two balls, cancel out."""
+        other out; two beams lock head against head where they met, sparks
+        flying, each until its time is over (Beam.clash_with); a beam goes
+        through a ki blast, and so does a ki ball (a Big Bang Attack, a
+        Spirit Bomb); a ki ball and a beam, or two balls, cancel out."""
         shots = [effect for effect in self.effects if isinstance(effect, (Projectile, Beam)) and not effect.done]
+        self._beam_struggles(shots)
         for index, first in enumerate(shots):
             for second in shots[index + 1:]:
                 if first.done or second.done or self._side(first) == self._side(second):
                     continue
+                if isinstance(first, Beam) and first.clashing is second:
+                    continue  # already locked
                 if not touches(first.image, first.rect, second.image, second.rect, slack=0):
                     continue
                 self._resolve_clash(first, second)
 
+    # Ticks between two bursts of sparks where two beams push on each other
+    STRUGGLE_SPARK_TICKS = 6
+
+    def _beam_struggles(self, shots):
+        """Sparks where two locked beams meet, now and then."""
+        for beam in shots:
+            other = getattr(beam, "clashing", None)
+            if not isinstance(beam, Beam) or other is None or other.done or id(beam) > id(other):
+                continue  # (each pair once)
+            beam.struggle_ticks = getattr(beam, "struggle_ticks", 0) - timing.ticks()
+            if beam.struggle_ticks <= 0:
+                beam.struggle_ticks = self.STRUGGLE_SPARK_TICKS
+                where = beam.rect.clip(other.rect).center if beam.rect.colliderect(other.rect) else beam.rect.center
+                size = max(20, round(min(beam.rect.height, beam.rect.width, other.rect.height, other.rect.width) * 1.2))
+                self.add_effect(Explosion(where, size=size))
+                sfx.play("impact")
+
     def _resolve_clash(self, first, second):
         where = first.rect.clip(second.rect).center
+        if isinstance(first, Beam) and isinstance(second, Beam):
+            # A beam struggle: both hold where they met, until each is over
+            first.clash_with(second)
+            second.clash_with(first)
+            size = max(32, min(first.rect.height, first.rect.width, second.rect.height, second.rect.width) * 2)
+            self.add_effect(Explosion(where, size=size))
+            sfx.play("explode")
+            return
         weak = {effect for effect in (first, second) if getattr(effect, "kind", None) == "projectile"}
         if len(weak) == 1:
             # A ki blast against something bigger: only the blast is gone
@@ -674,8 +704,7 @@ class CombatSystem:
                 effect._explode(tuple(effect.center))
             else:
                 effect.done = True
-        beams = all(isinstance(effect, Beam) for effect in (first, second))
-        if losers == {first, second} and not weak and not beams:
+        if losers == {first, second} and not weak:
             # A ki ball and something big: they blow up together where they met
             size = max(48, min(first.rect.height, first.rect.width, second.rect.height, second.rect.width) * 2)
             self.add_effect(Explosion(where, size=size))

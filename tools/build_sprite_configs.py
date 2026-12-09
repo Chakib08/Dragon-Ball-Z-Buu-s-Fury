@@ -136,11 +136,11 @@ SHEETS = [
     },
     {
         # Super Trunks (Ascended Super Saiyan): his SSJ sheet redrawn, same
-        # columns; powers up from SSJ on his own frames (power stance, arms
-        # raised), so base -> SSJ keeps the base sheet's
+        # columns. He transforms as into a Super Saiyan (no frames of his
+        # own: the base sheet's, see saiyan.transform)
         "character": "trunks", "form": "ssj2",
-        "hurt": [36, 41], "block": 38, "special": [29, 30, 31],
-        "transform": [54, 54, 53, 53, 54, 53],
+        # (his redrawn 41 is a power stance, arms raised: not hurt)
+        "hurt": [36, 37], "block": 38, "special": [29, 30, 31],
         "techniques": TRUNKS_TECHNIQUES,
     },
     {
@@ -411,8 +411,9 @@ NEW_SHEETS = [
     {"character": "vegeta_log2", "form": "base", "transform": [57, 58, 59, 60], **VEGETA_LOG2},
     {"character": "vegeta_log2", "form": "ssj", **VEGETA_LOG2},
     # Super Vegeta (Ascended Super Saiyan): his SSJ sheet redrawn, same
-    # columns; powers up on his own frames (power stance, arms raised)
-    {"character": "vegeta_log2", "form": "ssj2", "transform": [53, 53, 52, 52, 53, 52], **VEGETA_LOG2},
+    # columns; he transforms as into a Super Saiyan (the base sheet's
+    # frames, see saiyan.transform)
+    {"character": "vegeta_log2", "form": "ssj2", **VEGETA_LOG2},
     # Majin Vegeta: Buu's Fury SSJ Vegeta's layout, the Majin M on his
     # forehead; only this form (always a Super Saiyan, see roster.json)
     {"character": "majin_vegeta", "form": "ssj", "hurt": [29, 30], "block": 28, "special": [25, 26, 27],

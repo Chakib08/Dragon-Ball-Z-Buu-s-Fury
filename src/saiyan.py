@@ -51,10 +51,25 @@ class SuperSaiyanMixin:
             return False
 
         # The level's own transformation sprites when its sheet has them
-        # (SSJ3), else the ones of the current form (base -> SSJ)
+        # (SSJ3, Super Vegeta), else the ones of the current form (base ->
+        # SSJ)
         on_done = lambda: self._become_super(target)
         if self.forms[target].frame_count("Transform"):
+            if not self.is_super and self.frame_count("Transform"):
+                # Those are drawn already a Super Saiyan, powering up
+                # further: from base, first its own (the hair turning gold),
+                # then theirs
+                return self._transform_through(target, on_done)
             self.set_form(target)
+        elif self.is_super and not self.frame_count("Transform"):
+            # A Super Saiyan going further, neither sheet with frames of its
+            # own (Super Vegeta, Super Trunks): the same transformation as
+            # into a Super Saiyan, from where the hair is golden already
+            frames = self._golden_transform_frames()
+            if frames:
+                self._play("transform", frames, self.TRANSFORM_CLOCK_SPEED,
+                           hold_ticks=self.TRANSFORM_HOLD_TICKS, on_done=on_done)
+                return True
         if not self.start_action(
             "transform",
             "Transform",
@@ -65,6 +80,26 @@ class SuperSaiyanMixin:
             # No transformation sprites: change form right away
             on_done()
             self.face_idle()
+        return True
+
+    def _golden_transform_frames(self):
+        """The second half of the base sheet's transformation (base -> SSJ):
+        its frames once the hair has turned golden."""
+        base = self.forms.get(self.BASE_FORM)
+        count = base.frame_count("Transform") if base is not None else 0
+        return [base.image(f"Transform {index}") for index in range(count // 2, count)]
+
+    def _transform_through(self, target, on_done):
+        """From base straight to a higher level: the base sheet's
+        transformation, then the level's own (see transform)."""
+        def then():
+            self.set_form(target)
+            if not self.start_action("transform", "Transform", self.TRANSFORM_CLOCK_SPEED,
+                                     hold_ticks=self.TRANSFORM_HOLD_TICKS, on_done=on_done):
+                on_done()
+                self.face_idle()
+
+        self.start_action("transform", "Transform", self.TRANSFORM_CLOCK_SPEED, on_done=then)
         return True
 
     def _become_super(self, form=None):

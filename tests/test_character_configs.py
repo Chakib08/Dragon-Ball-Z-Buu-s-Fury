@@ -93,6 +93,19 @@ class CharacterConfigTests(unittest.TestCase):
                     self.assertNotEqual(pygame.image.tobytes(shown_left, "RGBA"),
                                         pygame.image.tobytes(form.image(right), "RGBA"))
 
+    def test_super_trunks_flinches_when_hurt_instead_of_powering_up(self):
+        """His Super Trunks sheet is his SSJ one redrawn, but its cell 41
+        (hands on his head, hurt, on the SSJ sheet) is a power stance there:
+        hurt, he recoils (36, 37) as on the other sheets."""
+        path = os.path.join(Config.CONFIG_DIR, "trunks", "ssj2.json")
+        if not os.path.exists(path):
+            self.skipTest("Super Trunks not installed")
+        with open(path, encoding="utf-8") as file:
+            frames = {frame["AnimationName"]: frame for frame in json.load(file)["Animations"]}
+        for direction in DIRECTIONS:
+            columns = [frames[f"Hurt {direction} {index}"]["x"] // 32 for index in range(2)]
+            self.assertEqual(columns, [36, 37], direction)
+
     def test_frames_stay_inside_their_sheet(self):
         for name in ROSTER:
             for form_name, form in Animator(name).forms.items():

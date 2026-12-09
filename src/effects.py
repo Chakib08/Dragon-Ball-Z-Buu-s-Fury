@@ -433,7 +433,11 @@ class Beam(Effect):
     goes through the fighters in its way: each one it crosses takes its
     damage a little at a time (PULSES hits, one every PULSE_TICKS) for as
     long as it stays in the beam, so stepping out of it in time spares the
-    rest. The beam lasts until everyone it caught has taken every pulse."""
+    rest. The beam lasts until everyone it caught has taken every pulse.
+
+    Against another beam (clash_with): both stop where they met, head
+    against head, and push on until each one's time is over; neither goes
+    through. The one left goes on growing, for what is left of its time."""
 
     PULSES = 5
     PULSE_TICKS = 8
@@ -462,6 +466,10 @@ class Beam(Effect):
         self.stopped = False
         # Who it caught: {fighter: [pulses dealt, ticks until the next]}
         self.caught = {}
+        # The beam it is locked against (a beam struggle), or None; and
+        # whether it was ever (its time then runs on, even growing again)
+        self.clashing = None
+        self.struggled = False
         self._composed = None
         self._compose()
 
@@ -522,15 +530,30 @@ class Beam(Effect):
         cx, cy = target.rect.center
         return (cx - self.origin[0]) * self.direction[0] + (cy - self.origin[1]) * self.direction[1]
 
+    def clash_with(self, other):
+        """Locked against another beam where they met: no further. It
+        lasts as long as it would have: the time it had left to grow on to
+        its full reach, then its hold."""
+        if not self.struggled and self.speed > 0:
+            self.hold_ticks += max(0.0, self.max_range - self.length) / self.speed
+        self.clashing = other
+        self.struggled = True
+
     def update_effect(self, targets):
         ticks = timing.ticks()
         self.tick()
-        if not self.stopped:
+        if self.clashing is not None and self.clashing.done:
+            # The other one is over: on it goes
+            self.clashing = None
+            self.stopped = self.length >= self.max_range
+        if not self.stopped and self.clashing is None:
             self.length = min(self.max_range, self.length + self.speed * ticks)
             self.stopped = self.length >= self.max_range
         self._compose()
         inside = [target for target in self._alive(targets) if effect_touches(self, target)]
-        self.head_on_target = any(self._along(target) >= self.length - self._head_width() for target in inside)
+        # (head against head in a struggle: its impact frames)
+        self.head_on_target = self.clashing is not None or \
+            any(self._along(target) >= self.length - self._head_width() for target in inside)
         for target in inside:
             state = self.caught.get(target)
             if state is None:
@@ -548,7 +571,7 @@ class Beam(Effect):
                     self.on_hit(target, self.damage / self.PULSES, self.origin,
                                 self.LAST_PUSH if last else self.PULSE_PUSH)
         self._compose()  # the impact head, if it just reached someone
-        if not self.stopped:
+        if not self.stopped and not self.struggled:
             return
         self.hold_ticks -= ticks
         # It stays until its hold is over and everyone still in it has taken

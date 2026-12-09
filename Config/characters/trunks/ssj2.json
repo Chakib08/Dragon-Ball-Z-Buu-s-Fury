@@ -404,7 +404,7 @@
     },
     {
       "AnimationName": "Hurt Down 1",
-      "x": 1312,
+      "x": 1184,
       "y": 32,
       "Area Width": 32,
       "Area Height": 32,
@@ -820,7 +820,7 @@
     },
     {
       "AnimationName": "Hurt Right 1",
-      "x": 1312,
+      "x": 1184,
       "y": 96,
       "Area Width": 32,
       "Area Height": 32,
@@ -1236,7 +1236,7 @@
     },
     {
       "AnimationName": "Hurt Left 1",
-      "x": 1312,
+      "x": 1184,
       "y": 96,
       "Area Width": 32,
       "Area Height": 32,
@@ -1652,7 +1652,7 @@
     },
     {
       "AnimationName": "Hurt Up 1",
-      "x": 1312,
+      "x": 1184,
       "y": 128,
       "Area Width": 32,
       "Area Height": 32,
@@ -1718,102 +1718,6 @@
       "AnimationName": "Block Up 0",
       "x": 1216,
       "y": 128,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 52,
-        "G": 188,
-        "B": 136
-      }
-    },
-    {
-      "AnimationName": "Transform 0",
-      "x": 1728,
-      "y": 32,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 71,
-        "G": 255,
-        "B": 187
-      }
-    },
-    {
-      "AnimationName": "Transform 1",
-      "x": 1728,
-      "y": 32,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 71,
-        "G": 255,
-        "B": 187
-      }
-    },
-    {
-      "AnimationName": "Transform 2",
-      "x": 1696,
-      "y": 32,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 52,
-        "G": 188,
-        "B": 136
-      }
-    },
-    {
-      "AnimationName": "Transform 3",
-      "x": 1696,
-      "y": 32,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 52,
-        "G": 188,
-        "B": 136
-      }
-    },
-    {
-      "AnimationName": "Transform 4",
-      "x": 1728,
-      "y": 32,
-      "Area Width": 32,
-      "Area Height": 32,
-      "Size": {
-        "Width": 32,
-        "Height": 32
-      },
-      "Background": {
-        "R": 71,
-        "G": 255,
-        "B": 187
-      }
-    },
-    {
-      "AnimationName": "Transform 5",
-      "x": 1696,
-      "y": 32,
       "Area Width": 32,
       "Area Height": 32,
       "Size": {

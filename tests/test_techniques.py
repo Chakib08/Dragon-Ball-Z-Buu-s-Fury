@@ -307,16 +307,60 @@ class TechniqueTests(unittest.TestCase):
         self.assertTrue(mine.done and theirs.done)
         self.assertEqual((player_lost, enemy_lost), (0, 0))
 
-    def test_two_beams_cancel_each_other_out(self):
+    def beam_struggle(self, gap=200):
+        """The player (Goku) and an enemy (Gohan) facing each other fire
+        their beams at once: (player, enemy, combat, mine, theirs)."""
+        player, enemy, combat = self.fighters(gap=gap)
+        enemy.facing = "Left"
+        mine = combat._release_by(player, next(t for t in player.techniques if t.kind == "beam"), "Right")
+        theirs = combat._release_by(enemy, next(t for t in enemy.techniques if t.kind == "beam"), "Left")
+        return player, enemy, combat, mine, theirs
+
+    def test_two_beams_push_on_each_other_until_both_are_over(self):
         from effects import Explosion
+        player, enemy, combat, mine, theirs = self.beam_struggle()
+        sparks, locked_lengths, frames = 0, None, 0
         with patch.object(CombatSystem, "add_effect", autospec=True,
                           side_effect=CombatSystem.add_effect) as added:
-            mine, theirs, player_lost, enemy_lost = self.clash("beam", "beam")
-        # They cancel out without blowing up
-        self.assertFalse(any(isinstance(call.args[1], Explosion) for call in added.call_args_list))
+            for frames in range(1, 600):
+                self.now += 17
+                combat.update([], [], opponents=[enemy])
+                if mine.clashing is theirs and locked_lengths is None:
+                    locked_lengths = (mine.length, theirs.length)
+                elif locked_lengths is not None and not (mine.done or theirs.done):
+                    # Head against head: neither gets any further
+                    self.assertEqual((mine.length, theirs.length), locked_lengths)
+                    self.assertFalse(mine.done or theirs.done)
+                if mine.done and theirs.done:
+                    break
+            sparks = sum(isinstance(call.args[1], Explosion) for call in added.call_args_list)
+        self.assertIsNotNone(locked_lengths)
         self.assertTrue(mine.done and theirs.done)
+        # Not cancelled at once: they pushed on for their whole time
+        self.assertGreater(frames, 40)
+        self.assertGreater(sparks, 3)
+        # Neither got through to the other side
         self.assertFalse(mine.caught or theirs.caught)
-        self.assertEqual((player_lost, enemy_lost), (0, 0))
+        self.assertEqual((player.hp, enemy.hp), (player.max_hp, enemy.max_hp))
+
+    def test_the_beam_left_goes_on_when_the_other_is_over(self):
+        player, enemy, combat, mine, theirs = self.beam_struggle()
+        for _ in range(200):
+            self.now += 17
+            combat.update([], [], opponents=[enemy])
+            if mine.clashing is theirs:
+                break
+        self.assertIs(mine.clashing, theirs)
+        locked = mine.length
+        theirs.done = True  # (Gohan's ends first)
+        for _ in range(300):
+            self.now += 17
+            combat.update([], [], opponents=[enemy])
+            if mine.done:
+                break
+        self.assertIsNone(mine.clashing)
+        self.assertGreater(mine.length, locked)
+        self.assertLess(enemy.hp, enemy.max_hp)
 
     def test_a_beam_goes_through_a_ki_blast(self):
         beam, blast, player_lost, _ = self.clash("beam", "projectile")

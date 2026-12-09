@@ -365,6 +365,58 @@ class CombatTests(unittest.TestCase):
         self.run_action(self.player)
         self.assertEqual(self.player.form, "ssj3")
 
+    @staticmethod
+    def transformation(fighter):
+        """The frames fighter's transformation shows, to its end."""
+        shown = [fighter.image]
+        while fighter.update_action():
+            if shown[-1] is not fighter.image:
+                shown.append(fighter.image)
+        return shown
+
+    def test_from_base_straight_to_ssj3_turns_super_saiyan_first(self):
+        """SSJ3's own power-up frames are drawn already golden: from base,
+        the base sheet's transformation plays first, then theirs."""
+        goku = Saiyan(100, 100, False, "goku")
+        goku.ki = goku.max_ki
+        goku.selected_level = goku.super_levels.index("ssj3")
+        self.assertTrue(goku.transform())
+        self.assertEqual(goku.form, "base")
+        self.assertEqual(goku.action["frames"], goku.frames("Transform"))
+        forms = []
+        while goku.update_action():
+            if not forms or forms[-1] != goku.form:
+                forms.append(goku.form)
+        self.assertEqual(forms, ["base", "ssj3"])
+        self.assertEqual(goku.form, "ssj3")
+
+    def test_super_vegeta_and_super_trunks_transform_as_into_a_super_saiyan(self):
+        for name in ("vegeta_log2", "trunks"):
+            with self.subTest(name=name):
+                fighter = Saiyan(100, 100, False, name)
+                base_transform = fighter.frames("Transform")
+                self.assertTrue(base_transform)
+                # From base: the very same frames as into a Super Saiyan...
+                fighter.ki = fighter.max_ki
+                fighter.selected_level = fighter.super_levels.index("ssj2")
+                self.assertTrue(fighter.transform())
+                self.assertEqual(fighter.action["frames"], base_transform)
+                self.transformation(fighter)
+                self.assertEqual(fighter.form, "ssj2")
+                # ...and from SSJ, their golden half (never black-haired)
+                fighter = Saiyan(100, 100, False, name)
+                fighter.ki = fighter.max_ki
+                fighter.transform()
+                self.transformation(fighter)
+                self.assertEqual(fighter.form, "ssj")
+                fighter.selected_level = fighter.super_levels.index("ssj2")
+                fighter.ki = fighter.max_ki
+                self.assertTrue(fighter.transform())
+                self.assertEqual(fighter.action["name"], "transform")
+                self.assertEqual(fighter.action["frames"], base_transform[len(base_transform) // 2:])
+                self.transformation(fighter)
+                self.assertEqual(fighter.form, "ssj2")
+
     def test_ssj3_needs_more_ki(self):
         self.player.cycle_level(1)
         self.player.ki = self.player.TRANSFORM_MIN_KI["ssj3"] - 1
