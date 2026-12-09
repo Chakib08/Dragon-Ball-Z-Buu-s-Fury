@@ -106,6 +106,22 @@ class CharacterConfigTests(unittest.TestCase):
             columns = [frames[f"Hurt {direction} {index}"]["x"] // 32 for index in range(2)]
             self.assertEqual(columns, [36, 37], direction)
 
+    def test_nothing_spills_into_vegeta_log2s_frames_from_the_cell_above(self):
+        """His sheets' shadows (and boots) touch the cell below: running
+        right or left, a black line above his head, unless erased."""
+        from saiyan import Saiyan
+        try:
+            vegeta = Saiyan(0, 0, False, "vegeta_log2")
+        except (FileNotFoundError, pygame.error):
+            self.skipTest("Vegeta (Legacy of Goku II) not installed")
+        for form, animator in vegeta.forms.items():
+            for name in animator.frames_by_name:
+                image = animator.image(name)
+                key = image.get_colorkey()
+                stray = [x for x in range(image.get_width())
+                         if image.get_at((x, 0)) != key and image.get_at((x, 1)) == key]
+                self.assertEqual(stray, [], f"{form} {name} {animator.frames_by_name[name]}")
+
     def test_frames_stay_inside_their_sheet(self):
         for name in ROSTER:
             for form_name, form in Animator(name).forms.items():

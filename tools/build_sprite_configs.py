@@ -359,8 +359,10 @@ TRUNKS_FUTURE = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[36, 37], block
                      faint=[52, 53, 54, 55],
                      techniques=techniques(("energy_blast", [29, 30, 31], 1), ("burning_attack", [30, 31, 31], 1),
                                            ("sword_slash", [23, 24, 27, 33, 34, 35], None)))
+# (erase_spill: the shadow of the frames above his run right / left
+# spills a black line into their top pixel row)
 VEGETA_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[35, 36], block=37, special=[28, 29, 29],
-                   faint=[51, 52, 53, 54],
+                   faint=[51, 52, 53, 54], erase_spill=True,
                    techniques=techniques(("energy_blast", [28, 29, 29], 1), ("big_bang", [28, 28, 29, 30, 30], 3),
                                          ("final_flash", [30, 31, 32, 33], 2)))
 # Goku Black: no grid, each frame in a box of its own (detect_cells), rows
@@ -1087,6 +1089,19 @@ def spark_pixels(image, animation):
     return sparks
 
 
+def spill_pixels(image, animation):
+    """[x, y] (in the frame) of what spills into its top pixel row from the
+    cell above (the shadow under its feet): drawn there, with nothing of
+    the body right under it."""
+    x0, y0, width = (animation[key] for key in ("x", "y", "Area Width"))
+    background = tuple(animation["Background"][key] for key in "RGB")
+    if animation["Area Height"] < 2:
+        return []
+    return [[x, 0] for x in range(width)
+            if tuple(image.get_at((x0 + x, y0)))[:3] != background
+            and tuple(image.get_at((x0 + x, y0 + 1)))[:3] == background]
+
+
 def swoosh_pixels(image, box, background):
     """[x, y] (in the box) of the swoosh of a strike drawn in a pose: the
     pure white shapes of 5 pixels or more (an arc of the swing), and the
@@ -1191,6 +1206,11 @@ def build_form(spec):
             spots = spark_pixels(sheet.image, animation)
             if spots:
                 animation["Erase"] = spots
+        if spec.get("erase_spill"):
+            spots = [spot for spot in spill_pixels(sheet.image, animation)
+                     if spot not in animation.get("Erase", [])]
+            if spots:
+                animation["Erase"] = animation.get("Erase", []) + spots
     # Knock-out frames outside the grid, given as boxes
     for i, b in enumerate(spec.get("faint", [])):
         if not isinstance(b, int):
@@ -1216,12 +1236,21 @@ def build_form(spec):
         if flip_right or technique.get("right_flip"):
             boxes["right_flip"] = True
         poses[technique_id] = {key: boxes, **({"fire_at": technique["fire_at"]} if "fire_at" in technique else {})}
-        if technique.get("erase_swoosh"):
-            # Poses borrowed from a strike: without the arc of its swing
-            poses[technique_id]["erase"] = {
-                direction: [swoosh_pixels(sheet.image, b, sheet.background(c, row))
+        if technique.get("erase_swoosh") or spec.get("erase_spill"):
+            def erased(b, c, row):
+                background = sheet.background(c, row)
+                # Poses borrowed from a strike: without the arc of its swing
+                spots = swoosh_pixels(sheet.image, b, background) if technique.get("erase_swoosh") else []
+                if spec.get("erase_spill"):
+                    cell = frame("", b, background)
+                    spots += [spot for spot in spill_pixels(sheet.image, cell) if spot not in spots]
+                return spots
+            erase = {
+                direction: [erased(b, c, row)
                             for b, (c, row) in zip(direction_boxes, technique_cells(technique)[direction])]
                 for direction, direction_boxes in boxes.items() if direction != "right_flip"}
+            if any(any(spots) for spots in erase.values()):
+                poses[technique_id]["erase"] = erase
         elsewhere = technique.get("pose_sheet")
         if elsewhere:
             # Poses of some directions drawn on another sheet (with their

@@ -32,7 +32,13 @@
         "R": 71,
         "G": 255,
         "B": 187
-      }
+      },
+      "Erase": [
+        [
+          10,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "IDLE Left",
@@ -48,7 +54,13 @@
         "R": 71,
         "G": 255,
         "B": 187
-      }
+      },
+      "Erase": [
+        [
+          10,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "IDLE Up",
@@ -512,7 +524,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          11,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Walk Right 2",
@@ -544,7 +562,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          11,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Run Right 0",
@@ -640,7 +664,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          10,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Attack Right 2",
@@ -704,7 +734,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          10,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Attack Right 6",
@@ -736,7 +772,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          12,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Attack Right 8",
@@ -928,7 +970,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          11,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Walk Left 2",
@@ -960,7 +1008,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          11,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Run Left 0",
@@ -1056,7 +1110,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          10,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Attack Left 2",
@@ -1120,7 +1180,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          10,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Attack Left 6",
@@ -1152,7 +1218,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          12,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Attack Left 8",
@@ -1488,7 +1560,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          15,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Attack Up 3",
@@ -1664,7 +1742,13 @@
         "R": 52,
         "G": 188,
         "B": 136
-      }
+      },
+      "Erase": [
+        [
+          12,
+          0
+        ]
+      ]
     },
     {
       "AnimationName": "Special Up 0",

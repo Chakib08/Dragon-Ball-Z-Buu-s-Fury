@@ -792,21 +792,48 @@ class Menu:
             )
         return fitted
 
+    # (body height a character is drawn at, in the sheet's pixels, below
+    # which it is scaled as if this tall: a short one, Kid Trunks, stays
+    # a little shorter)
+    WALK_BODY_HEIGHT = 30
+
     def _walk_frames(self, character_name, max_width, max_height):
-        """Its "Walk Down" frames, scaled up by a whole factor to fit (big
-        characters stay bigger), cached."""
+        """Its "Walk Down" frames, cut to the body and scaled for it to be
+        max_height tall (pixel art: no smoothing), whatever the size of the
+        boxes it is drawn in (Goku's, Cell's twice as big): everyone walks
+        at the same height. Cached."""
         key = ("walk", character_name, max_width, max_height)
         frames = self._fitted_previews.get(key)
         if frames is None:
             animator = Animator(character_name)
             raw = animator.frames("Walk Down") or [animator.image]
-            width = max(frame.get_width() for frame in raw)
-            height = max(frame.get_height() for frame in raw)
-            factor = max(1, min(max_width // max(1, width), max_height // max(1, height)))
+            # On one canvas (frames of different sizes: centred, feet at the
+            # bottom, as in a fight), then where the body is across them all
+            # (one cut for every frame: its feet stay where they are)
+            canvas = (max(frame.get_width() for frame in raw), max(frame.get_height() for frame in raw))
+            placed = []
+            for frame in raw:
+                image = pygame.Surface(canvas, pygame.SRCALPHA)
+                image.blit(frame, frame.get_rect(midbottom=(canvas[0] // 2, canvas[1])))
+                placed.append(image)
+            raw = placed
+            body = raw[0].get_bounding_rect().unionall([frame.get_bounding_rect() for frame in raw[1:]])
+            if not body.width or not body.height:
+                body = raw[0].get_rect()
+            scale = min(max_height / max(self.WALK_BODY_HEIGHT, body.height), max_width / body.width)
+            size = (max(1, round(body.width * scale)), max(1, round(body.height * scale)))
             frames = self._fitted_previews[key] = [
-                pygame.transform.scale(frame, (frame.get_width() * factor, frame.get_height() * factor))
-                for frame in raw]
+                pygame.transform.scale(frame.subsurface(body), size) for frame in raw]
         return frames
+
+    def _walk_room(self, line):
+        """Height of the lines under the walking character for whoever lists
+        the most techniques: the same room for everyone (cached)."""
+        key = ("walk_room", line)
+        if key not in self._fitted_previews:
+            most = max((len(self._technique_names(name)) for name in self.character_names), default=0)
+            self._fitted_previews[key] = line * (1 + most) if most else 0
+        return self._fitted_previews[key]
 
     def _technique_names(self, character_name):
         key = ("techniques", character_name)
@@ -937,7 +964,8 @@ class Menu:
         line = small_font.get_linesize()
         techniques = self._technique_names(name)
         stats_height = line * len(self.STAT_ROWS)
-        techniques_height = line * (1 + len(techniques)) if techniques else 0
+        # (the same for everyone: they all walk at the same height)
+        techniques_height = self._walk_room(line)
         walk_height = inner.bottom - y - stats_height - techniques_height - button_height - 24
         frames = self._walk_frames(name, inner.width, max(32, walk_height))
         frame = frames[(pygame.time.get_ticks() // self.WALK_FRAME_MS) % len(frames)]
