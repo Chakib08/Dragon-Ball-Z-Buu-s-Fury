@@ -144,7 +144,8 @@ class CombatSystem:
             sfx.play("explode")
     def _update_auras(self):
         """A fighter starting a Super Saiyan transformation (or powering up
-        when it is always one) gets the golden aura, with its sound."""
+        when it is always one, or entering the fight as one for good) gets
+        the golden aura, with its sound."""
         auras, powered = self.auras, self.was_powered
         for fighter in self.fighters:
             key = id(fighter)
@@ -154,7 +155,9 @@ class CombatSystem:
                 aura = None
             action = fighter.action
             transforming = action is not None and action["name"] == "transform"
-            was_powered, was_transforming = powered.get(key, (fighter.powered_up, False))
+            # A Super Saiyan for good (Majin Vegeta) flares up as the fight starts
+            first = (fighter.powered_up and not roster.stays_super(fighter.character_name), False)
+            was_powered, was_transforming = powered.get(key, first)
             powered[key] = (fighter.powered_up, transforming)
             starting = transforming and not was_transforming
             # Not at the end of a transformation, which had its aura already

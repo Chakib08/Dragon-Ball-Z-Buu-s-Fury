@@ -8,6 +8,7 @@
     "goku_log2": {"hp": 3300, "attack": 115, "defense": 105, "special": 118, "ki": 115, "speed": 105},
     "goku_end_of_z": {"hp": 3150, "attack": 110, "defense": 100, "special": 115, "ki": 110, "speed": 110},
     "vegeta_log2": {"hp": 3150, "attack": 115, "defense": 105, "special": 110, "ki": 110, "speed": 105},
+    "majin_vegeta": {"hp": 3500, "attack": 130, "defense": 110, "special": 122, "ki": 120, "speed": 108},
     "gohan_teen": {"hp": 3000, "attack": 105, "defense": 100, "special": 118, "ki": 110, "speed": 110},
     "gohan_ultimate": {"hp": 3500, "attack": 130, "defense": 110, "special": 130, "ki": 125, "speed": 110},
     "gohan_great_saiyaman": {"hp": 3000, "attack": 100, "defense": 100, "special": 100, "ki": 100, "speed": 100},
@@ -56,5 +57,5 @@
     "wild_bandit": {"hp": 600, "attack": 70, "defense": 90, "special": 70, "ki": 60, "speed": 100},
     "wild_thug": {"hp": 780, "attack": 80, "defense": 100, "special": 80, "ki": 60, "speed": 90}
   },
-  "power_ups": {"goku": [["ssj", 0.7], ["ssj3", 0.5]], "gotenks": [["ssj", 0.7], ["ssj3", 0.5]], "goku_log2": [["ssj", 0.7]], "vegeta_log2": [["ssj", 0.7]], "trunks_future": [["ssj", 0.7]], "gohan_teen": [["ssj", 0.7], ["ssj2", 0.45]], "gohan_great_saiyaman": [["ssj", 0.7]], "goku_black": [["ssj", 0.6]], "goten": [["ssj", 0.7]], "kid_trunks": [["ssj", 0.7]], "trunks": [["ssj", 0.7]]}
+  "power_ups": {"goku": [["ssj", 0.7], ["ssj3", 0.5]], "gotenks": [["ssj", 0.7], ["ssj3", 0.5]], "goku_log2": [["ssj", 0.7]], "vegeta_log2": [["ssj", 0.7], ["ssj2", 0.45]], "trunks_future": [["ssj", 0.7]], "gohan_teen": [["ssj", 0.7], ["ssj2", 0.45]], "gohan_great_saiyaman": [["ssj", 0.7]], "goku_black": [["ssj", 0.6]], "goten": [["ssj", 0.7]], "kid_trunks": [["ssj", 0.7]], "trunks": [["ssj", 0.7], ["ssj2", 0.45]]}
 }

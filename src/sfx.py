@@ -26,7 +26,7 @@ LEVELS = {"miss": 0.5, "cursor": 0.6, "aura": 0.8, "explode": 0.8, "kaboom": 0.8
 # Characters' voices (Dragon Ball GT Transformation clips): who shouts
 VOICES = {
     "goku": "adultgoku", "goku_log2": "adultgoku", "goku_end_of_z": "adultgoku", "goku_black": "adultgoku",
-    "vegeta": "vegeta", "vegeta_log2": "vegeta",
+    "vegeta": "vegeta", "vegeta_log2": "vegeta", "majin_vegeta": "vegeta",
     "trunks": "trunks", "trunks_future": "trunks",
     "piccolo": "piccolo",
     "goten": "kidgoku", "kid_trunks": "kidgoku", "gotenks": "kidgoku",

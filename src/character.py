@@ -1,5 +1,6 @@
 import pygame
 
+import roster
 import sfx
 from animation import AnimationDirection, AnimationType, Animator
 from contact import most_reaching
@@ -85,6 +86,9 @@ class Character(pygame.sprite.Sprite):
     def __init__(self, pos_x, pos_y, name):
         super().__init__()
         self.animator = Animator(name)
+        if roster.stays_super(name):
+            # A Super Saiyan for good (Majin Vegeta): see can_revert
+            self.stays_super = True
         self.speed = 0
         self.position = [pos_x, pos_y]
         self.old_position = self.position.copy()

@@ -48,6 +48,7 @@ EXPECTED = {
     "goku_log2": ["Energy Blast", "Kamehameha", "Spirit Bomb", "Instant Transmission"],
     "trunks_future": ["Energy Blast", "Burning Attack", "Sword Slash"],
     "vegeta_log2": ["Energy Blast", "Big Bang Attack", "Final Flash"],
+    "majin_vegeta": ["Energy Blast", "Big Bang Attack", "Final Flash"],
     "goku_black": ["Energy Blast", "Black Kamehameha", "Rosé Ki Sphere", "Instant Transmission"],
     "gohan_future": ["Energy Blast", "Masenko", "Ki Burst"],
     "trunks_teen": ["Energy Blast", "Burning Attack", "Ki Burst"],

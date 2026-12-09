@@ -21,7 +21,7 @@ Install pip if it's not already installed and install the requirements using pip
 Download the sprite sheets (they are not stored in this repository):
 `$ GH_TOKEN=<token> ./setup.sh`
 
-- The characters (Gohan, Vegeta and Trunks in base and Super Saiyan, Broly, Goku SSJ3) and the effects of Trunks' and Broly's techniques come from the private [dbz-assets](https://github.com/Chakib08/dbz-assets) repository. `GH_TOKEN` is a GitHub token that can read it, e.g. a fine-grained token with read-only **Contents** access to that repository. The script downloads its `assets.zip`, or the whole repository as an archive when there is no `assets.zip`.
+- The characters (Gohan, Vegeta and Trunks in base and Super Saiyan, Super Vegeta and Super Trunks, Majin Vegeta, Broly, Goku SSJ3) and the effects of Trunks' and Broly's techniques come from the private [dbz-assets](https://github.com/Chakib08/dbz-assets) repository. `GH_TOKEN` is a GitHub token that can read it, e.g. a fine-grained token with read-only **Contents** access to that repository. The script downloads its `assets.zip`, or the whole repository as an archive when there is no `assets.zip`.
 - Goku base and SSJ, and the effects of the special techniques (blasts, beams, impacts, the SSJ3 aura), come from spritedatabase.net. The sheets used only for effects go in `Graphics/assets/effects/`.
 
 It needs `curl`, and `unzip` or `python3`. Files already downloaded are skipped; use `./setup.sh --force` to download them again. An older setup with spritedatabase sheets where the new ones go is moved over automatically.

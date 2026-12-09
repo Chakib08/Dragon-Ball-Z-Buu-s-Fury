@@ -2,7 +2,8 @@
 character screens, the name shown for each, and the name of a power-up form
 when it is not a Super Saiyan one (Piccolo without his weights). Also who
 has the Super Saiyan aura when powering up ("aura": the Saiyans and Cell),
-and whose power-up costs no ki over time ("ki_drain": false).
+whose power-up costs no ki over time ("ki_drain": false), and who is a
+Super Saiyan for good ("stays_super": Majin Vegeta).
 
 Only the characters whose sprite sheets are installed are offered (setup.sh
 downloads them), so a missing sheet never breaks a screen.
@@ -65,6 +66,12 @@ def has_aura(name):
 def drains_ki(name):
     """Whether its power-up forms burn its ki (Super Saiyans do)."""
     return bool(_entry(name).get("ki_drain", True))
+
+
+def stays_super(name):
+    """Whether it is a Super Saiyan for good ("stays_super": Majin Vegeta):
+    never back to base, its ki never burnt, the Super Saiyan bonuses on."""
+    return bool(_entry(name).get("stays_super", False))
 
 
 def level_name(name, form, default):

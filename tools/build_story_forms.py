@@ -353,6 +353,9 @@ def teen_trunks_transform():
 # their Super Saiyan sheet
 FLY = {"goku_log2": 1472, "vegeta_log2": 1376, "gohan_teen": 1344, "piccolo": 1344, "trunks_future": 1408}
 FLY_ROWS = {"Down": 32, "Right": 96, "Left": 96, "Up": 128}
+# Forms flying on those frames: base and SSJ, and Super Vegeta's sheet
+# (vegeta_log2/ssj2.json: his SSJ sheet redrawn, the same layout)
+FLY_FORMS = {"vegeta_log2": ("base.json", "ssj.json", "ssj2.json")}
 # Teen Trunks on his knees, hitting the ground (over Gohan's body)
 TEEN_ANGER = [960, 992, 960, 992]
 
@@ -400,7 +403,7 @@ def main():
     write("frieza_mecha", "specials.json", techniques({"base": poses}))
     write("king_cold", "base.json", king_cold(cold))
     for name in FLY:
-        for file_name in ("base.json", "ssj.json"):
+        for file_name in FLY_FORMS.get(name, ("base.json", "ssj.json")):
             if os.path.exists(os.path.join(ROOT, "Config", "characters", name, file_name)):
                 write(name, file_name, with_flight(name, file_name))
     print("Wrote", ", ".join([*FORMS, "frieza_final", "krillin_namek", "trunks_teen (ssj, transform)", "frieza_mecha",

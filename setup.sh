@@ -48,6 +48,8 @@ REPO_ASSETS=(
     "vegeta-bf/ssj.png                 Graphics/assets/vegeta/ssj.png"
     "trunks-future-armor/base.png      Graphics/assets/trunks/base.png"
     "trunks-future-armor/ssj.png       Graphics/assets/trunks/ssj.png"
+    # Super Trunks (Ascended Super Saiyan): his second level, in the ssj2 slot
+    "trunks-future-armor/super.png     Graphics/assets/trunks/ssj2.png"
     "broly/base.png                    Graphics/assets/broly/base.png"
     "piccolo/base.png                  Graphics/assets/piccolo/base.png"
     # Piccolo without his weighted clothes: his power-up form
@@ -85,6 +87,10 @@ REPO_ASSETS=(
     "trunks-future/ssj.png             Graphics/assets/trunks_future/ssj.png"
     "vegeta-log2/base.png              Graphics/assets/vegeta_log2/base.png"
     "vegeta-log2/ssj.png               Graphics/assets/vegeta_log2/ssj.png"
+    # Super Vegeta (Ascended Super Saiyan): his second level, in the ssj2 slot
+    "vegeta-log2/super.png             Graphics/assets/vegeta_log2/ssj2.png"
+    # Majin Vegeta: a Super Saiyan only (he never goes back to base)
+    "majin-vegeta-bf/ssj.png           Graphics/assets/majin_vegeta/ssj.png"
     "yamcha/base.png                   Graphics/assets/yamcha/base.png"
     "goten/base.png                    Graphics/assets/goten/base.png"
     "goten/ssj.png                     Graphics/assets/goten/ssj.png"
