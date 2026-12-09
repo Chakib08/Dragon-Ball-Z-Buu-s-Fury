@@ -585,6 +585,85 @@ class PlayTests(StoryCase):
         self.assertEqual(adventure.fight.foes[0].character_name, "android19")
         self.assertEqual(self.game.character.character_name, "vegeta_log2")
 
+    def hero_is(self):
+        return self.game.character.character_name, self.game.character.form
+
+    def fight_is(self, step, foe, hero):
+        """Wait for the fight of that step (its foe), and who the player is
+        in it."""
+        adventure = self.play.adventure
+        self.run_until(lambda: adventure.progress.step == step and adventure.fight is not None
+                       and adventure.fight.foes[0].character_name == foe and not adventure.busy)
+        self.frame(2)
+        self.assertEqual(self.hero_is(), hero)
+        return adventure.fight
+
+    def test_super_vegeta_then_super_trunks_then_tien_against_cell(self):
+        arc = next(index for index, data in enumerate(story.arcs()) if data["id"] == "semi")
+        adventure = self.at(arc, 3, "ti_big")
+        adventure.begun = None
+        adventure.begin_step()
+        # Super Vegeta beats Semi-Perfect Cell... and lets him become perfect
+        fight = self.fight_is(3, "cell_semi_perfect", ("vegeta_log2", "ssj2"))
+        fight.foes[0].hp = 1
+        # Trunks tries to stop him
+        fight = self.fight_is(4, "cell_semi_perfect", ("trunks", "ssj"))
+        fight.foes[0].hp = 1
+        # Super Trunks holds out against Perfect Cell...
+        fight = self.fight_is(5, "cell_perfect", ("trunks", "ssj2"))
+        self.assertIn("survive", fight.step)
+        self.game.character.hp = self.game.character.max_hp = 10 ** 6
+        fight.elapsed = fight.step["survive"] - 0.1
+        # ...then Tien, who cannot win: he only has to last
+        fight = self.fight_is(6, "cell_perfect", ("tien", "base"))
+        self.assertIn("survive", fight.step)
+        cell = fight.foes[0]
+        self.assertGreater(cell.max_hp, 2 * self.game.character.max_hp)
+        self.game.character.hp = self.game.character.max_hp = 10 ** 6
+        fight.elapsed = fight.step["survive"] - 0.1
+        self.run_until(lambda: adventure.progress.arc == arc + 1)
+
+    def test_goku_fights_cell_first_and_gives_up(self):
+        arc = next(index for index, data in enumerate(story.arcs()) if data["id"] == "games")
+        adventure = self.at(arc, 6, "cell_games")
+        adventure.begun = None
+        adventure.begin_step()
+        fight = self.fight_is(7, "cell_perfect", ("goku_log2", "ssj"))
+        lines = [line for _, line in fight.step["after"]]
+        self.assertIn("give up", " ".join(lines))
+        fight.foes[0].hp = 1
+        # Then Gohan, against the Cell Juniors
+        self.fight_is(8, "cell_jr", ("gohan_teen", "ssj"))
+
+    def test_majin_vegeta_knocks_goku_out_from_behind_in_the_desert(self):
+        arc = next(index for index, data in enumerate(story.arcs()) if data["id"] == "majin")
+        adventure = self.at(arc, 3, "bab_core")
+        adventure.begun = None
+        adventure.begin_step()
+        # Babidi sends them to the desert
+        fight = self.fight_is(4, "goku", ("majin_vegeta", "ssj"))
+        self.assertEqual(adventure.world.current_map, "diablo_desert")
+        fight.foes[0].hp = 1
+        self.run_until(lambda: adventure.cutscene is not None and "goku" in adventure.cutscene.actors)
+        goku = adventure.cutscene.actors["goku"]
+        hero = self.game.character
+        struck = []
+
+        def strike():
+            cutscene = adventure.cutscene
+            if cutscene is not None and cutscene.current is not None and cutscene.current[0] == "strike":
+                # Goku has his back to him: he looks away from Vegeta
+                side = "Left" if hero.feet.centerx > goku.feet.centerx else "Right"
+                struck.append((goku.facing, side, cutscene.current[1][0] is hero))
+            return bool(struck)
+        self.run_until(strike)
+        facing, side, by_hero = struck[0]
+        self.assertTrue(by_hero)
+        self.assertEqual(facing, side)
+        # He falls, knocked out; Vegeta goes to face Buu alone
+        self.run_until(lambda: goku.playing is not None and goku.playing["frames"] == goku.pose_frames("Faint"))
+        self.fight_is(6, "buu", ("majin_vegeta", "ssj"))
+
     def test_whoever_a_quest_sends_to_is_there_at_every_talk_step(self):
         adventure = self.open()
         adventure.card = None

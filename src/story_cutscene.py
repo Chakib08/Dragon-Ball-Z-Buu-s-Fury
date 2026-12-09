@@ -8,6 +8,9 @@ watches. Config/story.json, an act:
                                     flies down and lands) or "here" (it is
                                     there: someone lying on the ground)
     ["face", who, other]            who turns to other ("hero" is the hero)
+    ["turn", who, direction]        who turns that way ("Left"...): its back
+                                    to someone (Goku, before Majin Vegeta
+                                    knocks him out)
     ["say", [[who, line], ...]]     lines said (the world waits)
     ["wait", seconds]
     ["pose", who, macro, seconds]   its frames "<macro> 0..n" (looped; the
@@ -26,7 +29,8 @@ watches. Config/story.json, an act:
                                     it: nobody is hurt
     ["fall", who]                   it is knocked out: falls, and lies there
                                     (the hero too, until it rises or the
-                                    scene is over)
+                                    scene is over); a Super Saiyan back to
+                                    normal, if only then it has those frames
     ["rise", "hero"]                the hero gets up
     ["explode", who]                it blows up, and is gone
     ["power_up", form]              the hero transforms (aura, shout)
@@ -179,6 +183,15 @@ class Cutscene:
                     actor.face_idle()
                 else:
                     actor.face(other.feet.center)
+        elif kind == "turn":
+            actor = self._actor(args[0])
+            if actor is hero:
+                hero.facing = args[1]
+                hero.face_idle()
+            elif actor is not None:
+                actor.facing = args[1]
+                actor.walking, actor.goal = 0.0, None
+                actor.image = actor._image()
         elif kind == "say":
             self.adventure.say(args[0])
         elif kind == "wait":
@@ -216,6 +229,12 @@ class Cutscene:
         elif kind == "fall":
             actor = self._actor(args[0])
             if actor is not None:
+                animator = actor.animator
+                if not actor.pose_frames("Faint") and animator is not None and animator.form != "base" \
+                        and "base" in animator.forms and animator.forms["base"].frame_count("Faint"):
+                    # Knocked out, a Super Saiyan is one no more (Goku, his
+                    # SSJ sheet without knock-out frames)
+                    animator.set_form("base")
                 macro = "Faint" if actor.pose_frames("Faint") else f"Hurt {actor.facing}"
                 frames = actor.pose_frames(macro)
                 actor.play(frames, POSE_TICKS * 2, macro=macro)
