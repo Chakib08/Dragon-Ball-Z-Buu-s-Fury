@@ -457,6 +457,23 @@ class QuestTests(EpicCase):
         self.assertIn("spirit_bomb", [t.id for t in game.character.techniques])
         self.assertTrue(game.character.has_animation("Tech spirit_bomb Right 0"))
 
+    def test_majin_vegeta_beats_buu_in_the_desert_with_his_final_explosion_only(self):
+        fight = epic.by_id("majin_vegeta")
+        self.assertEqual((fight.hero, fight.waves, fight.arena), ("majin_vegeta", [["buu"]], "diablo_desert"))
+        self.assertEqual(fight.quest.finisher, "final_explosion")
+        game = self.game("majin_vegeta")
+        self.assertEqual((game.character.character_name, game.character.form), ("majin_vegeta", "ssj"))
+        self.assertEqual(game.map_manager.world_file, "diablo_desert")
+        self.assertIn("final_explosion", [t.id for t in game.character.techniques])
+        combat = game.map_manager.combat
+        buu = next(npc for npc in game.map_manager.get_map().npcs if npc.team != HEROES)
+        self.assertEqual(buu.character_name, "buu")
+        combat._hit_target(buu, 100_000, buu.feet.center, 1.0, "big_bang")
+        self.assertEqual(buu.hp, 1)
+        self.assertIsNone(game.story_outcome())
+        combat._hit_target(buu, 100_000, buu.feet.center, 1.0, "final_explosion")
+        self.assertEqual(buu.hp, 0)
+
     def test_vegeta_falling_loses_the_kid_buu_fight(self):
         game = self.game("kid_buu")
         vegeta = next(npc for npc in game.map_manager.get_map().npcs if npc.character_name == "vegeta")

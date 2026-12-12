@@ -211,7 +211,13 @@ class ScriptTests(StoryCase):
         for name, owner, step in every_step():
             if step.get("finisher"):
                 with self.subTest(step=name):
-                    hero = StoryHero(owner["hero"], story.Progress(), owner.get("forms"))
+                    # Who the hero is by then: the arc's, or whom an earlier
+                    # step made him (Vegeta turned Majin Vegeta by Babidi)
+                    who, forms = owner["hero"], owner.get("forms")
+                    for earlier in owner["steps"][:owner["steps"].index(step)]:
+                        become = earlier.get("become") or {}
+                        who, forms = become.get("hero", who), become.get("forms", forms)
+                    hero = StoryHero(who, story.Progress(), forms)
                     self.assertIn(step["finisher"], [technique.id for technique in hero.techniques])
 
 
@@ -663,6 +669,32 @@ class PlayTests(StoryCase):
         # He falls, knocked out; Vegeta goes to face Buu alone
         self.run_until(lambda: goku.playing is not None and goku.playing["frames"] == goku.pose_frames("Faint"))
         self.fight_is(6, "buu", ("majin_vegeta", "ssj"))
+
+    def test_majin_vegeta_finishes_buu_with_his_final_explosion_and_buu_comes_back(self):
+        arc = next(index for index, data in enumerate(story.arcs()) if data["id"] == "majin")
+        adventure = self.open()
+        progress = adventure.progress
+        # As Babidi made him (the arc's step 3)
+        progress.arc, progress.step, progress.count = arc, 6, 0
+        progress.hero, progress.form, progress.forms = "majin_vegeta", "ssj", ["ssj"]
+        adventure.dialogs.clear()
+        adventure.card = None
+        adventure.build("diablo_desert")
+        fight = self.fight_is(6, "buu", ("majin_vegeta", "ssj"))
+        buu = fight.foes[0]
+        self.assertEqual(buu.finisher, "final_explosion")
+        combat = self.game.map_manager.combat
+        # Nothing else beats him
+        combat._hit_target(buu, 100_000, buu.feet.center, 1.0, "final_flash")
+        self.assertGreater(buu.hp, 0)
+        combat._hit_target(buu, 100_000, buu.feet.center, 1.0, "final_explosion")
+        self.assertEqual(buu.hp, 0)
+        # Then he is down for good, and Buu pulls himself back together
+        self.run_until(lambda: adventure.cutscene is not None and "buu" in adventure.cutscene.actors)
+        hero = self.game.character
+        # Lying there, his own knock-out frames: his hair gone black
+        self.assertEqual(hero.action["name"], "knocked_out")
+        self.assertEqual(len(hero.action["frames"]), 4)
 
     def test_whoever_a_quest_sends_to_is_there_at_every_talk_step(self):
         adventure = self.open()

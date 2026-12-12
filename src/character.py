@@ -415,9 +415,12 @@ class Character(pygame.sprite.Sprite):
                 sfx.play("block")
             else:
                 sfx.play("melee" if push <= 1.0 else "impact")
-        if amount > 0 and source is not None:
+        # Nothing stops some actions (Majin Vegeta's Final Explosion): hurt,
+        # but neither pushed nor flinching
+        steadfast = self.action is not None and self.action.get("steadfast") and self.hp > 0
+        if amount > 0 and source is not None and not steadfast:
             self.push_from(source, push)
-        if amount > 0 and self.hp > 0 and not self.blocking:
+        if amount > 0 and self.hp > 0 and not self.blocking and not steadfast:
             self._flinch()
         return amount
 

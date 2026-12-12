@@ -52,6 +52,9 @@ STATS = {
     "teleport": {"cost": 12, "damage": 35, "cooldown_ms": 1000, "reach": 200},
     "burst": {"cost": 15, "damage": 45, "cooldown_ms": 1200, "radius": 46, "push": 4},
     "ball": {"cost": 20, "damage": 85, "cooldown_ms": 1500, "speed": 4, "range": 200},
+    # Blowing up everything one has around oneself (Majin Vegeta's Final
+    # Explosion): charged while the button is held, it leaves the user on 1 HP
+    "explode": {"cost": 40, "damage": 240, "cooldown_ms": 8000, "radius": 120},
     # Turns the user into another character: a Potara fusion, Cell
     # absorbing an android (see evolution.py)
     "evolve": {"cost": 40, "damage": 0, "cooldown_ms": 0},

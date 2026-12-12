@@ -16,7 +16,7 @@ from character import DIRECTION_VECTORS
 from contact import character_touches
 from damage_numbers import DamageNumbers
 from contact import touches
-from effects import Aura, Beam, ChargeGlow, Explosion, Projectile, build_effect, effect_origin
+from effects import Aura, Beam, ChargeGlow, Explosion, ExplosionCharge, Projectile, build_effect, effect_origin
 from evolution import Defusion, Evolution
 from hud import CombatHud
 from movement import free_from_walls, solid_bodies
@@ -455,7 +455,10 @@ class CombatSystem:
     on_evolve = None
 
     # ---- Charging (beams and ki balls) ------------------------------------------
-    CHARGEABLE = ("beam", "ball")
+    CHARGEABLE = ("beam", "ball", "explode")
+    # Ticks the last frame of a released technique's pose is held: a beam
+    # while it flies out, a Final Explosion while it blows up
+    RELEASE_HOLD_TICKS = {"beam": 40, "explode": 50}
     # Time to charge fully (a technique's own "charge_ms" overrides it); the
     # technique is released by itself then
     CHARGE_MS = 1500
@@ -479,10 +482,18 @@ class CombatSystem:
         charge_frames = frames[:fire_at] or frames[:1]
         fire_frames = frames[fire_at:] or frames[-1:]
         player._play("charging", charge_frames, player.SPECIAL_CLOCK_SPEED, hold_ticks=10 ** 9)
-        sfx.play("beam-charge" if technique.kind == "beam" else "charge")
-        glow_frames = sprites.cuts("charge") or sprites.cuts("grow")
-        glow = ChargeGlow(glow_frames, player, technique.effect_scale, above=technique.above,
-                          at_head=technique.glow_at == "head") if glow_frames else None
+        if technique.kind == "explode":
+            # Everything he has, gathering around him (no ball in the hands);
+            # a hit hurts him but stops nothing (see Character.take_damage)
+            player.action["steadfast"] = True
+            sfx.play("aura")
+            glow = ExplosionCharge(player)
+            glow = None if glow.done else glow
+        else:
+            sfx.play("beam-charge" if technique.kind == "beam" else "charge")
+            glow_frames = sprites.cuts("charge") or sprites.cuts("grow")
+            glow = ChargeGlow(glow_frames, player, technique.effect_scale, above=technique.above,
+                              at_head=technique.glow_at == "head") if glow_frames else None
         if glow is not None:
             self.add_effect(glow)
         self.charge = {"technique": technique, "direction": facing, "start_ms": now,
@@ -506,9 +517,11 @@ class CombatSystem:
         player = self.player
         player._play(
             "special", charge["fire_frames"], player.SPECIAL_CLOCK_SPEED,
-            hold_ticks=40 if technique.kind == "beam" else 8,
+            hold_ticks=self.RELEASE_HOLD_TICKS.get(technique.kind, 8),
             on_frame=(0, lambda: self._release(technique, direction, power)),
         )
+        if technique.kind == "explode":
+            player.action["steadfast"] = True  # blowing up, whatever hits him
 
     @staticmethod
     def charge_level_of(charge):
@@ -576,6 +589,8 @@ class CombatSystem:
                               self.add_effect, power=power)
         if effect is not None:
             effect.team = user.team
+            if technique.kind == "explode":
+                self._spent_by_explosion(user)
             self.technique_sound(user, technique)
             self.add_effect(effect)
             if self.on_technique is not None and (user.team == HEROES or self.share_techniques):
@@ -583,17 +598,23 @@ class CombatSystem:
         return effect
 
     @staticmethod
+    def _spent_by_explosion(user):
+        """A Final Explosion takes everything the user has: 1 HP left (as
+        the HP bar shows it), however much it had."""
+        user.hp = min(user.hp, 1 / max(1e-9, getattr(user, "hp_scale", 1.0)))
+
+    @staticmethod
     def technique_sound(user, technique):
         """The sound of a technique leaving the hands; the signature ones
         (bigger than usual) and the balls with a shout."""
         big = technique.effect_scale > 1
-        name = {"projectile": "blast", "ball": "ball", "burst": "burst",
+        name = {"projectile": "blast", "ball": "ball", "burst": "burst", "explode": "kaboom",
                 "beam": "super-beam" if big else "beam-fire"}.get(technique.kind)
         if technique.kind == "burst" and "sword" in technique.id:
             name = "sword"
         if name:
             sfx.play(name)
-        if big or technique.kind == "ball":
+        if big or technique.kind in ("ball", "explode"):
             sfx.shout(user.character_name, 0.9)
 
     def show_opponent_technique(self, opponent, technique_id, direction, origin, power=None):

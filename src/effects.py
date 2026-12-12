@@ -257,6 +257,123 @@ class Aura(Effect):
         return self._offset
 
 
+class ExplosionCharge(Aura):
+    """Majin Vegeta gathering everything he has for his Final Explosion:
+    the golden flames around him, swelling as the charge grows (level, 0 to
+    1), flickering faster, with white sparks crackling in them."""
+
+    FADE_TICKS = 10
+
+    def __init__(self, fighter):
+        self.level = 0.0
+        super().__init__(fighter, action="charging", at_least=0)
+
+    def update_effect(self, targets):
+        self.FRAME_TICKS = max(2, round(5 - 3 * self.level))
+        super().update_effect(targets)
+        if self.done:
+            return
+        # Bigger as it charges (up to twice the usual flames), from the feet
+        grow = 1 + self.level
+        base = self.image
+        width, height = base.get_width(), base.get_height()
+        image = pygame.transform.scale(base, (round(width * grow), round(height * grow)))
+        image.set_colorkey(base.get_colorkey())
+        if base.get_alpha() is not None:
+            image.set_alpha(base.get_alpha())
+        # Sparks: a few white pixels, more as it charges
+        crackle = int(self.ticks) * 7919
+        for index in range(2 + round(6 * self.level)):
+            x = (crackle + index * 104729) % max(1, image.get_width())
+            y = (crackle // 3 + index * 15485863) % max(1, image.get_height())
+            if image.get_at((x, y))[:3] != tuple(image.get_colorkey()[:3]):
+                pygame.draw.rect(image, (255, 255, 255), (x, y, 2, 1))
+        bottom = self.rect.bottom + self._offset[1]
+        drawn = image.get_rect(midbottom=(self.rect.centerx, bottom))
+        self.image = image
+        self.rect = drawn.copy()
+        self.rect.bottom = min(drawn.bottom, self.fighter.rect.bottom - 1)
+        self._offset = (0, drawn.bottom - self.rect.bottom)
+
+
+class FinalExplosion(Effect):
+    """Majin Vegeta blowing up everything he has around himself: a dome of
+    light swelling out from him to radius (white at the heart, golden, an
+    orange rim), blasts going off in it, then fading. It hits everyone the
+    dome reaches, once each, with a big push; the caster is left standing
+    (see CombatSystem._release_by: on 1 HP)."""
+
+    GROW_TICKS = 28
+    HOLD_TICKS = 14
+    FADE_TICKS = 20
+    BLAST_EVERY = 3
+    PUSH = 7.0
+
+    def __init__(self, center, radius, damage, on_hit, spawn=None):
+        super().__init__()
+        self.center = center
+        self.radius = radius
+        self.damage = damage
+        self.on_hit = on_hit
+        self.spawn = spawn
+        self.struck = []
+        self.reach = 0.0
+        self._next_blast = 0
+        self._blasts = 0
+        self.update_effect(())
+
+    def _size(self):
+        t = min(1.0, self.ticks / self.GROW_TICKS)
+        return self.radius * (0.15 + 0.85 * (1 - (1 - t) ** 3))  # fast, then slower
+
+    def update_effect(self, targets):
+        self.tick()
+        total = self.GROW_TICKS + self.HOLD_TICKS + self.FADE_TICKS
+        if self.ticks >= total:
+            self.done = True
+            return
+        self.reach = self._size()
+        fading = max(0.0, (self.ticks - self.GROW_TICKS - self.HOLD_TICKS) / self.FADE_TICKS)
+        self._draw(fading)
+        # Blasts going off inside it while it swells
+        if self.spawn is not None and self.ticks < self.GROW_TICKS + self.HOLD_TICKS and \
+                self.ticks >= self._next_blast:
+            self._next_blast = self.ticks + self.BLAST_EVERY
+            self._blasts += 1
+            angle = self._blasts * 2.39996  # the golden angle: spread all round
+            distance = self.reach * (0.5 + 0.45 * ((self._blasts * 0.618) % 1))  # not over him
+            where = (self.center[0] + math.cos(angle) * distance, self.center[1] + math.sin(angle) * distance * 0.8)
+            self.spawn(Explosion(where, size=round(28 + 0.4 * self.reach)))
+        if fading or self.on_hit is None:
+            return
+        for target in self._alive(targets):
+            if target in self.struck:
+                continue
+            body = drawn_rect(target)
+            near_x = min(max(self.center[0], body.left), body.right)
+            near_y = min(max(self.center[1], body.top), body.bottom)
+            if math.hypot(near_x - self.center[0], near_y - self.center[1]) <= self.reach:
+                self.struck.append(target)
+                self.on_hit(target, self.damage, self.center, self.PUSH)
+
+    def _draw(self, fading):
+        reach = max(2, round(self.reach))
+        side = reach * 2 + 2
+        image = pygame.Surface((side, side), pygame.SRCALPHA)
+        middle = (side // 2, side // 2)
+        flicker = 1 if int(self.ticks // 2) % 2 else 0
+        alpha = 1 - fading
+        # Rings from the rim in: orange, gold, pale yellow, a white heart
+        # (light enough to see him in it, arms flung out)
+        for share, colour, opacity in ((1.0, (255, 140, 30), 150), (0.88, (255, 200, 60), 170),
+                                       (0.7, (255, 240, 150), 150), (0.45 + 0.05 * flicker, (255, 255, 225), 135)):
+            pygame.draw.circle(image, (*colour, round(opacity * alpha)), middle, max(1, round(reach * share)))
+        # A bright rim that wobbles
+        pygame.draw.circle(image, (255, 255, 220, round(220 * alpha)), middle, reach, max(1, reach // 14 + flicker))
+        self.image = image
+        self.rect = image.get_rect(center=(round(self.center[0]), round(self.center[1])))
+
+
 def above_head(caster, size=0):
     """Where a ball held up over the head is (a Spirit Bomb): its centre,
     for a ball of that size."""
@@ -699,7 +816,7 @@ def build_effect(technique, sprites, caster, direction, damage, on_hit, spawn, o
             size = frames[0].get_height() * scale if frames else 0
             origin = above_head(caster, size)
         else:
-            origin = tuple(caster.rect.center) if kind == "burst" else chest_origin(caster, direction)
+            origin = tuple(caster.rect.center) if kind in ("burst", "explode") else chest_origin(caster, direction)
     origin = (float(origin[0]), float(origin[1]))
     if kind in ("projectile", "ball"):
         frames = [scale_frame(sprites.oriented(image, direction), scale) for image in sprites.cuts("projectile")]
@@ -729,6 +846,11 @@ def build_effect(technique, sprites, caster, direction, damage, on_hit, spawn, o
         if not frames:
             return None
         effect = Burst(frames, origin, stats["radius"], damage, on_hit, caster)
+    elif kind == "explode":
+        # A self-destruction: the more charged, the wider (and see
+        # CombatSystem._release_by: the caster is left on 1 HP)
+        radius = stats["radius"] * (1.0 if power is None else 0.55 + 0.45 * power)
+        effect = FinalExplosion(origin, radius, damage, on_hit, spawn=spawn)
     else:
         return None
     effect.origin_point = origin

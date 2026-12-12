@@ -226,6 +226,23 @@
       }
     },
     {
+      "id": "majin_vegeta",
+      "title": "The Prince's Sacrifice",
+      "subtitle": "Majin Vegeta vs Majin Buu",
+      "hero": "majin_vegeta",
+      "form": "ssj",
+      "waves": [
+        [
+          "buu"
+        ]
+      ],
+      "arena": "diablo_desert",
+      "music": "buus-fury/majin-buu-returns",
+      "quest": {
+        "finisher": "final_explosion"
+      }
+    },
+    {
       "id": "super_buu",
       "title": "Gotenks, the Kid Hero",
       "subtitle": "Gotenks vs Super Buu",

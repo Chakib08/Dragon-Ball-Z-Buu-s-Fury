@@ -8,7 +8,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
 from combat import CombatSystem
-from effects import Beam, Burst, ChargeGlow, Projectile
+from effects import Beam, Burst, ChargeGlow, ExplosionCharge, FinalExplosion, Projectile
 from npc import NPC
 from saiyan import Saiyan
 from techniques import background_shades
@@ -48,7 +48,7 @@ EXPECTED = {
     "goku_log2": ["Energy Blast", "Kamehameha", "Spirit Bomb", "Instant Transmission"],
     "trunks_future": ["Energy Blast", "Burning Attack", "Sword Slash"],
     "vegeta_log2": ["Energy Blast", "Big Bang Attack", "Final Flash"],
-    "majin_vegeta": ["Energy Blast", "Big Bang Attack", "Final Flash"],
+    "majin_vegeta": ["Energy Blast", "Big Bang Attack", "Final Flash", "Final Explosion"],
     "goku_black": ["Energy Blast", "Black Kamehameha", "Rosé Ki Sphere", "Instant Transmission"],
     "gohan_future": ["Energy Blast", "Masenko", "Ki Burst"],
     "trunks_teen": ["Energy Blast", "Burning Attack", "Ki Burst"],
@@ -423,6 +423,108 @@ class TechniqueTests(unittest.TestCase):
             combat.update([], [], opponents=[enemy])
             effect = effect or next((e for e in combat.effects if not isinstance(e, ChargeGlow)), None)
         return effect, enemy.max_hp - enemy.hp
+
+    def final_explosion(self, charge_ms, gap=60):
+        """Majin Vegeta charges his Final Explosion for charge_ms (or until
+        it goes by itself) between two enemies, then lets it go. Returns
+        the player, the enemies, the charge's aura sizes, the blast and
+        the damage each enemy took."""
+        player, front, combat = self.fighters("majin_vegeta", gap=gap)
+        behind = NPC(0, 0, False, "gohan", 0, [])
+        behind.position = [player.feet.centerx - gap - behind.rect.width / 2,
+                           player.feet.bottom - behind.rect.height]
+        behind.update()
+        behind.attack_damage = 0
+        enemies = [front, behind]
+        index = next(i for i, t in enumerate(player.techniques) if t.id == "final_explosion")
+        self.assertTrue(self.use(combat, index))
+        self.assertTrue(combat.charging)
+        self.assertEqual(player.action["name"], "charging")
+        aura = next(e for e in combat.effects if isinstance(e, ExplosionCharge))
+        sizes = []
+        start = self.now
+        while combat.charging and self.now - start < charge_ms:
+            self.now += 17
+            player.update_action()
+            combat.update([], [], opponents=enemies)
+            sizes.append(aura.image.get_height())
+        combat.release_charge()
+        blast = None
+        for _ in range(200):
+            self.now += 17
+            player.update_action()
+            combat.update([], [], opponents=enemies)
+            blast = blast or next((e for e in combat.effects if isinstance(e, FinalExplosion)), None)
+        return player, enemies, sizes, blast, [enemy.max_hp - enemy.hp for enemy in enemies]
+
+    def test_majin_vegeta_charges_his_final_explosion_then_blows_up_all_round_on_1_hp(self):
+        player, enemies, sizes, blast, damage = self.final_explosion(2000)
+        # The flames around him swell while the button is held
+        self.assertGreater(sizes[-1], sizes[0] * 1.4)
+        self.assertIsNotNone(blast)
+        # Both sides of him, once each
+        self.assertTrue(all(amount > 0 for amount in damage), damage)
+        self.assertAlmostEqual(damage[0], damage[1], delta=1e-6)
+        # He is left standing, on 1 HP as the bar shows it
+        self.assertGreater(player.hp, 0)
+        self.assertEqual(player.shown_hp(player.hp), 1)
+        # Done blowing up: he can move again
+        self.assertEqual(player.action, None)
+
+    def test_getting_hit_does_not_stop_the_final_explosion(self):
+        player, enemy, combat = self.fighters("majin_vegeta")
+        index = next(i for i, t in enumerate(player.techniques) if t.id == "final_explosion")
+        self.assertTrue(self.use(combat, index))
+        where = list(player.position)
+        hp = player.hp
+        for _ in range(30):
+            self.now += 17
+            player.take_damage(1, source=enemy.feet.center, push=3)
+            player.update_action()
+            combat.update([], [], opponents=[enemy])
+        # Hurt, but still charging, not pushed away, nor flinching
+        self.assertLess(player.hp, hp)
+        self.assertTrue(combat.charging)
+        self.assertEqual(player.action["name"], "charging")
+        self.assertIsNone(player.knockback)
+        self.assertEqual(list(player.position), where)
+        # Let go: still blowing up while hit
+        combat.release_charge()
+        blasted = False
+        for _ in range(60):
+            self.now += 17
+            player.take_damage(0.01, source=enemy.feet.center, push=3)
+            player.update_action()
+            combat.update([], [], opponents=[enemy])
+            blasted = blasted or any(isinstance(e, FinalExplosion) for e in combat.effects)
+        self.assertTrue(blasted)
+        self.assertLess(enemy.hp, enemy.max_hp)
+        # Other charges still break on a hit
+        goku, _, goku_combat = self.fighters("goku")
+        self.use(goku_combat, 1)
+        goku.take_damage(5)
+        self.now += 17
+        goku_combat.update([], [], opponents=[enemy])
+        self.assertFalse(goku_combat.charging)
+
+    def test_a_longer_final_explosion_is_wider_and_stronger(self):
+        _, _, _, quick, quick_damage = self.final_explosion(150)
+        _, _, _, full, full_damage = self.final_explosion(10_000)  # goes by itself at 3 s
+        self.assertGreater(full.radius, quick.radius * 1.4)
+        self.assertGreater(full_damage[0], quick_damage[0] * 1.4)
+        # Far enough, the quick one misses what the full one reaches
+        _, _, _, _, far_quick = self.final_explosion(150, gap=110)
+        _, _, _, _, far_full = self.final_explosion(10_000, gap=110)
+        self.assertEqual(far_quick, [0, 0])
+        self.assertTrue(all(amount > 0 for amount in far_full))
+
+    def test_npcs_never_blow_themselves_up(self):
+        from npc_ai import NpcBrain
+        player, enemy, combat = self.fighters("gohan", gap=40)
+        vegeta = NPC(0, 0, False, "majin_vegeta", 0, [])
+        explosion = next(t for t in vegeta.techniques if t.id == "final_explosion")
+        brain = NpcBrain(combat)
+        self.assertFalse(brain.technique_fits(vegeta, explosion, player))
 
     def test_charge_glow_grows_in_the_hands_while_held(self):
         player, enemy, combat = self.fighters("goku")

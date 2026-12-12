@@ -418,8 +418,16 @@ NEW_SHEETS = [
     {"character": "vegeta_log2", "form": "ssj2", **VEGETA_LOG2},
     # Majin Vegeta: Buu's Fury SSJ Vegeta's layout, the Majin M on his
     # forehead; only this form (always a Super Saiyan, see roster.json)
+    # His knock-out: staggering, on one knee, down, lying with his hair gone
+    # black (what is left of him after his Final Explosion)
     {"character": "majin_vegeta", "form": "ssj", "hurt": [29, 30], "block": 28, "special": [25, 26, 27],
-     "techniques": VEGETA_TECHNIQUES},
+     "faint": [41, 42, 43, 44],
+     "techniques": {**VEGETA_TECHNIQUES,
+                    # Final Explosion: fists clenched, tense, while it charges
+                    # (seen from behind: his arms in), then arms flung out,
+                    # screaming, as he blows up
+                    "final_explosion": {"pose": {"Down": [41, 20, 21, 20, 21], "Right": [41, 20, 21, 20, 21],
+                                                 "Up": [24, 20, 21, 20, 21]}, "fire_at": 1}}},
     {"character": "gohan_future", "form": "ssj", **GOHAN_FUTURE},
     {"character": "trunks_teen", "form": "base", **TRUNKS_TEEN},
     {"character": "goku_black", "form": "base", **goku_black(4)},
@@ -820,7 +828,9 @@ NEW_CHARACTER_SPECIALS.update({
                     "final_flash": ("Final Flash", "beam", ("borrow", "final_flash"), SIGNATURE)},
     "majin_vegeta": {"energy_blast": ENERGY_BLAST,
                      "big_bang": ("Big Bang Attack", "ball", ("borrow", "big_bang"), SIGNATURE),
-                     "final_flash": ("Final Flash", "beam", ("borrow", "final_flash"), SIGNATURE)},
+                     "final_flash": ("Final Flash", "beam", ("borrow", "final_flash"), SIGNATURE),
+                     # Held to charge (3 s to the full blast); leaves him on 1 HP
+                     "final_explosion": ("Final Explosion", "explode", {}, {"charge_ms": 3000})},
     "goku_black": {
         "energy_blast": ("Energy Blast", "projectile",
                          ("sheet", GOKU_BLACK_FX, BLACK_BLUE, GOKU_BLACK_EFFECTS["energy_blast"])),
