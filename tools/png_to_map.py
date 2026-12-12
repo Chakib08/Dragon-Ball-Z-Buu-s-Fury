@@ -84,6 +84,9 @@ OVERHEAD_MIN_CELLS = 4
 OVERHEAD_TREE_WIDTH = 96
 OVERHEAD_TREE_HEIGHT = 32
 OVERHEAD_FOOT = 16
+# A tree's foot is where its columns reach the lowest this far around (trees
+# grown into one another: each its own foot)
+TREE_FOOT_SPAN = 24
 # Share of a tree's pixels that are leaves (green)
 TREE_LEAVES = 0.5
 # Blocked cells (by colour) a thing needs to stand (not lie flat on the ground)
@@ -381,8 +384,9 @@ def overhead_pieces(picture, is_object, size, cell, outside, blocked):
         # A tree: leaves (mostly green), not too wide, tall: one walks behind
         # its top. Anything else (a house, a cliff, a rock, a wall) blocks
         # wholly
-        tree = right - left <= OVERHEAD_TREE_WIDTH and bottom - top >= OVERHEAD_TREE_HEIGHT and \
-            green >= TREE_LEAVES * len(drawn)
+        # (a row of trees grown into one another, too: each of them stands
+        # on its own foot, see tree_feet)
+        tree = bottom - top >= OVERHEAD_TREE_HEIGHT and green >= TREE_LEAVES * len(drawn)
         walls = sum(1 for r, c in group if blocked[r][c])
         if not tree and (walls < STANDING_CELLS or walls < STANDING_SHARE * len(group)):
             continue  # flat: on the ground (a pebble border, a dirt patch's edge)
@@ -396,6 +400,34 @@ def overhead_pieces(picture, is_object, size, cell, outside, blocked):
                 pieces.append(pygame.Rect(x0, y0, min(strip, right - x0), (max(r for r, _ in cells) + 1) * cell - y0))
         objects.append((set(group), bottom, tree))
     return pieces, overlay, objects
+
+
+def tree_feet_of(cells, cell):
+    """The cells of a tree (or of trees grown into one another) that block:
+    its feet, the last OVERHEAD_FOOT pixels of the columns that reach the
+    lowest around them (TREE_FOOT_SPAN on each side: under a round top,
+    the columns nearer its trunk hang lower). The leaves' edges, higher, do not: one walks under them. A row
+    of trees has a foot under each of them, none between."""
+    key = id(cells)
+    cached = _feet_cache.get(key)
+    if cached is not None and cached[0] is cells:
+        return cached[1]
+    bottoms = {}
+    for r, c in cells:
+        bottoms[c] = max(bottoms.get(c, r), r)
+    span = max(1, TREE_FOOT_SPAN // cell)
+    feet = set()
+    for r, c in cells:
+        lowest = max(bottoms[other] for other in range(c - span, c + span + 1) if other in bottoms)
+        column_bottom = (bottoms[c] + 1) * cell
+        if column_bottom > (lowest + 1) * cell - OVERHEAD_FOOT and (r + 1) * cell > column_bottom - OVERHEAD_FOOT:
+            feet.add((r, c))
+    _feet_cache.clear()
+    _feet_cache[key] = (cells, feet)
+    return feet
+
+
+_feet_cache = {}
 
 
 def blocked_grid(size, is_blocked, cell, threshold):
@@ -574,7 +606,7 @@ def convert(picture_path, name, out_dir=MAP_DIR, tile=16, cell=8, threshold=0.5,
         if not tree:
             continue
         for r, c in cells:
-            if (r + 1) * cell > bottom - OVERHEAD_FOOT:
+            if (r, c) in tree_feet_of(cells, cell):
                 tree_feet.add((r, c))
             elif not hard[r][c]:
                 blocked[r][c] = False

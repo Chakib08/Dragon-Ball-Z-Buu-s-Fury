@@ -55,6 +55,14 @@
     "super_buu_gotenks": ["bf", 102, 2320],
     "super_buu_gohan": ["bf", 33, 2320],
     "kid_buu": ["bf", 171, 2320],
+    "olibu": ["bf", 33, 1711],
+    "pikkon": ["bf", 102, 1711],
+    "yamu": ["bf", 102, 1975],
+    "puipui": ["bf", 171, 1975],
+    "yakon": ["bf", 240, 1975],
+    "babidi": ["bf", 33, 2044],
+    "dabura": ["bf", 33, 2113],
+    "janemba": ["bf", 171, 2527],
     "broly": ["bf", 33, 2458]
   }
 }

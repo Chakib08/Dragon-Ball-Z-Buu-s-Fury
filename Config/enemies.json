@@ -371,6 +371,56 @@
         "I've lost an arm, not my will to fight."
       ]
     },
+    "babidi": {
+      "difficulty": "easy",
+      "dialog": [
+        "Papparapapa! You'll obey me!",
+        "Dabura! Kill them!"
+      ]
+    },
+    "puipui": {
+      "difficulty": "easy",
+      "dialog": [
+        "Planet Zoon's gravity is ten times yours. Here, I'm unbeatable!"
+      ]
+    },
+    "yamu": {
+      "difficulty": "easy",
+      "dialog": [
+        "Your energy belongs to Master Babidi."
+      ]
+    },
+    "yakon": {
+      "difficulty": "normal",
+      "dialog": [
+        "Light... more light! Yum!"
+      ]
+    },
+    "dabura": {
+      "difficulty": "normal",
+      "dialog": [
+        "I am Dabura, King of the Demon Realm.",
+        "Turn to stone, and decorate my ship."
+      ]
+    },
+    "olibu": {
+      "difficulty": "normal",
+      "dialog": [
+        "The strongest man on Earth, once. Let's see what you've got."
+      ]
+    },
+    "pikkon": {
+      "difficulty": "normal",
+      "dialog": [
+        "Show me what the living world taught you."
+      ]
+    },
+    "janemba": {
+      "difficulty": "normal",
+      "dialog": [
+        "Ja... nemba!"
+      ]
+    },
     "wild_wolf": {
       "difficulty": "wild"
     },

@@ -72,6 +72,9 @@ class TeamFightTests(unittest.TestCase):
     def test_an_ally_fights_the_enemy_and_never_the_player(self):
         enemy = self.fighter("vegeta", ENEMIES, 120)
         enemy.attack_damage = 0
+        # (nor its techniques: engaged, an NPC may use them after a while,
+        # and a beam goes through the ally into the player behind)
+        enemy.techniques = []
         ally = self.fighter("gohan", HEROES, 70)
         self.run_frames([ally, enemy], 400)
         self.assertIs(ally.target, enemy)

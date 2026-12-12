@@ -120,6 +120,21 @@ class PngToMapTests(unittest.TestCase):
         self.assertEqual(overlay.get_at((104, 60))[:3], ROCK)
         self.assertEqual(overlay.get_at((10, 10)).a, 0)
 
+    def test_trees_grown_into_one_another_each_block_at_their_own_foot(self):
+        """A row of trees touching each other is wider than one tree: still
+        trees (not a wall), one walks behind their tops, between their feet."""
+        picture = pygame.image.load(self.picture)
+        for x in (16, 64, 112):
+            picture.fill(LEAVES, (x, 40, 56, 40))         # tops, touching
+            picture.fill(LEAVES, (x + 16, 80, 24, 16))    # rounder: lower in the middle
+            picture.fill(BRIDGE, (x + 22, 96, 12, 8))     # a trunk in a ground colour
+        pygame.image.save(picture, self.picture)
+        _, tmx = self.convert(walkable_colours=[GRASS, WATER, BRIDGE], min_island=3)
+        for x in (16, 64, 112):
+            self.assertTrue(blocked_at(tmx, x + 28, 90), x)    # each one's foot
+            self.assertFalse(blocked_at(tmx, x + 28, 50), x)   # behind each top
+        self.assertFalse(blocked_at(tmx, 66, 74))              # between two feet
+
     def test_a_prop_in_the_grounds_colours_blocks_at_its_foot(self):
         """Namek's trees: a pole and its top, in the ground's colours."""
         picture = pygame.image.load(self.picture)

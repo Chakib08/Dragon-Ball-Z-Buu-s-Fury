@@ -1,0 +1,1842 @@
+{
+  "Character": "puipui",
+  "Image path": "Graphics/assets/puipui/base.png",
+  "Animations": [
+    {
+      "AnimationName": "IDLE Down",
+      "x": 1,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.9
+    },
+    {
+      "AnimationName": "IDLE Right",
+      "x": 287,
+      "y": 2,
+      "Area Width": 22,
+      "Area Height": 44,
+      "Size": {
+        "Width": 22,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 6.0
+    },
+    {
+      "AnimationName": "IDLE Left",
+      "x": 287,
+      "y": 2,
+      "Area Width": 22,
+      "Area Height": 44,
+      "Size": {
+        "Width": 22,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 6.0
+    },
+    {
+      "AnimationName": "IDLE Up",
+      "x": 157,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 11.4
+    },
+    {
+      "AnimationName": "Walk Down 0",
+      "x": 50,
+      "y": 1,
+      "Area Width": 21,
+      "Area Height": 45,
+      "Size": {
+        "Width": 21,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.2
+    },
+    {
+      "AnimationName": "Walk Down 1",
+      "x": 73,
+      "y": 2,
+      "Area Width": 21,
+      "Area Height": 44,
+      "Size": {
+        "Width": 21,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 7.4
+    },
+    {
+      "AnimationName": "Walk Down 2",
+      "x": 96,
+      "y": 1,
+      "Area Width": 21,
+      "Area Height": 45,
+      "Size": {
+        "Width": 21,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.8
+    },
+    {
+      "AnimationName": "Walk Down 3",
+      "x": 119,
+      "y": 2,
+      "Area Width": 21,
+      "Area Height": 44,
+      "Size": {
+        "Width": 21,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.6
+    },
+    {
+      "AnimationName": "Run Down 0",
+      "x": 50,
+      "y": 1,
+      "Area Width": 21,
+      "Area Height": 45,
+      "Size": {
+        "Width": 21,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.2
+    },
+    {
+      "AnimationName": "Run Down 1",
+      "x": 73,
+      "y": 2,
+      "Area Width": 21,
+      "Area Height": 44,
+      "Size": {
+        "Width": 21,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 7.4
+    },
+    {
+      "AnimationName": "Run Down 2",
+      "x": 96,
+      "y": 1,
+      "Area Width": 21,
+      "Area Height": 45,
+      "Size": {
+        "Width": 21,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.8
+    },
+    {
+      "AnimationName": "Run Down 3",
+      "x": 119,
+      "y": 2,
+      "Area Width": 21,
+      "Area Height": 44,
+      "Size": {
+        "Width": 21,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.6
+    },
+    {
+      "AnimationName": "Attack Down 0",
+      "x": 1,
+      "y": 54,
+      "Area Width": 25,
+      "Area Height": 45,
+      "Size": {
+        "Width": 25,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 4.8
+    },
+    {
+      "AnimationName": "Attack Down 1",
+      "x": 1,
+      "y": 54,
+      "Area Width": 25,
+      "Area Height": 45,
+      "Size": {
+        "Width": 25,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 4.8
+    },
+    {
+      "AnimationName": "Attack Down 2",
+      "x": 28,
+      "y": 61,
+      "Area Width": 28,
+      "Area Height": 38,
+      "Size": {
+        "Width": 28,
+        "Height": 38
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.2
+    },
+    {
+      "AnimationName": "Attack Down 3",
+      "x": 28,
+      "y": 61,
+      "Area Width": 28,
+      "Area Height": 38,
+      "Size": {
+        "Width": 28,
+        "Height": 38
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.2
+    },
+    {
+      "AnimationName": "Attack Down 4",
+      "x": 58,
+      "y": 63,
+      "Area Width": 28,
+      "Area Height": 36,
+      "Size": {
+        "Width": 28,
+        "Height": 36
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.6
+    },
+    {
+      "AnimationName": "Attack Down 5",
+      "x": 58,
+      "y": 63,
+      "Area Width": 28,
+      "Area Height": 36,
+      "Size": {
+        "Width": 28,
+        "Height": 36
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.6
+    },
+    {
+      "AnimationName": "Attack Down 6",
+      "x": 88,
+      "y": 62,
+      "Area Width": 26,
+      "Area Height": 37,
+      "Size": {
+        "Width": 26,
+        "Height": 37
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.9
+    },
+    {
+      "AnimationName": "Attack Down 7",
+      "x": 88,
+      "y": 62,
+      "Area Width": 26,
+      "Area Height": 37,
+      "Size": {
+        "Width": 26,
+        "Height": 37
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.9
+    },
+    {
+      "AnimationName": "Attack Down 8",
+      "x": 1,
+      "y": 54,
+      "Area Width": 25,
+      "Area Height": 45,
+      "Size": {
+        "Width": 25,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 4.8
+    },
+    {
+      "AnimationName": "Attack Down 9",
+      "x": 28,
+      "y": 61,
+      "Area Width": 28,
+      "Area Height": 38,
+      "Size": {
+        "Width": 28,
+        "Height": 38
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.2
+    },
+    {
+      "AnimationName": "Attack Down 10",
+      "x": 58,
+      "y": 63,
+      "Area Width": 28,
+      "Area Height": 36,
+      "Size": {
+        "Width": 28,
+        "Height": 36
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.6
+    },
+    {
+      "AnimationName": "Attack Down 11",
+      "x": 88,
+      "y": 62,
+      "Area Width": 26,
+      "Area Height": 37,
+      "Size": {
+        "Width": 26,
+        "Height": 37
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.9
+    },
+    {
+      "AnimationName": "Hurt Down 0",
+      "x": 4,
+      "y": 109,
+      "Area Width": 25,
+      "Area Height": 46,
+      "Size": {
+        "Width": 25,
+        "Height": 46
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.4
+    },
+    {
+      "AnimationName": "Hurt Down 1",
+      "x": 33,
+      "y": 115,
+      "Area Width": 26,
+      "Area Height": 40,
+      "Size": {
+        "Width": 26,
+        "Height": 40
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 11.8
+    },
+    {
+      "AnimationName": "Special Down 0",
+      "x": 1,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.9
+    },
+    {
+      "AnimationName": "Special Down 1",
+      "x": 1,
+      "y": 54,
+      "Area Width": 25,
+      "Area Height": 45,
+      "Size": {
+        "Width": 25,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 4.8
+    },
+    {
+      "AnimationName": "Special Down 2",
+      "x": 1,
+      "y": 54,
+      "Area Width": 25,
+      "Area Height": 45,
+      "Size": {
+        "Width": 25,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 4.8
+    },
+    {
+      "AnimationName": "Block Down 0",
+      "x": 26,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.9
+    },
+    {
+      "AnimationName": "Walk Right 0",
+      "x": 312,
+      "y": 2,
+      "Area Width": 22,
+      "Area Height": 44,
+      "Size": {
+        "Width": 22,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 6.0
+    },
+    {
+      "AnimationName": "Walk Right 1",
+      "x": 335,
+      "y": 2,
+      "Area Width": 28,
+      "Area Height": 44,
+      "Size": {
+        "Width": 28,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.0
+    },
+    {
+      "AnimationName": "Walk Right 2",
+      "x": 366,
+      "y": 1,
+      "Area Width": 23,
+      "Area Height": 45,
+      "Size": {
+        "Width": 23,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.0
+    },
+    {
+      "AnimationName": "Walk Right 3",
+      "x": 391,
+      "y": 2,
+      "Area Width": 26,
+      "Area Height": 44,
+      "Size": {
+        "Width": 26,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 15.2
+    },
+    {
+      "AnimationName": "Run Right 0",
+      "x": 312,
+      "y": 2,
+      "Area Width": 22,
+      "Area Height": 44,
+      "Size": {
+        "Width": 22,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 6.0
+    },
+    {
+      "AnimationName": "Run Right 1",
+      "x": 335,
+      "y": 2,
+      "Area Width": 28,
+      "Area Height": 44,
+      "Size": {
+        "Width": 28,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.0
+    },
+    {
+      "AnimationName": "Run Right 2",
+      "x": 366,
+      "y": 1,
+      "Area Width": 23,
+      "Area Height": 45,
+      "Size": {
+        "Width": 23,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.0
+    },
+    {
+      "AnimationName": "Run Right 3",
+      "x": 391,
+      "y": 2,
+      "Area Width": 26,
+      "Area Height": 44,
+      "Size": {
+        "Width": 26,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 15.2
+    },
+    {
+      "AnimationName": "Attack Right 0",
+      "x": 245,
+      "y": 54,
+      "Area Width": 26,
+      "Area Height": 45,
+      "Size": {
+        "Width": 26,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.1
+    },
+    {
+      "AnimationName": "Attack Right 1",
+      "x": 245,
+      "y": 54,
+      "Area Width": 26,
+      "Area Height": 45,
+      "Size": {
+        "Width": 26,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.1
+    },
+    {
+      "AnimationName": "Attack Right 2",
+      "x": 274,
+      "y": 54,
+      "Area Width": 32,
+      "Area Height": 45,
+      "Size": {
+        "Width": 32,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.2
+    },
+    {
+      "AnimationName": "Attack Right 3",
+      "x": 274,
+      "y": 54,
+      "Area Width": 32,
+      "Area Height": 45,
+      "Size": {
+        "Width": 32,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.2
+    },
+    {
+      "AnimationName": "Attack Right 4",
+      "x": 309,
+      "y": 55,
+      "Area Width": 32,
+      "Area Height": 44,
+      "Size": {
+        "Width": 32,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.9
+    },
+    {
+      "AnimationName": "Attack Right 5",
+      "x": 309,
+      "y": 55,
+      "Area Width": 32,
+      "Area Height": 44,
+      "Size": {
+        "Width": 32,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.9
+    },
+    {
+      "AnimationName": "Attack Right 6",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Attack Right 7",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Attack Right 8",
+      "x": 245,
+      "y": 54,
+      "Area Width": 26,
+      "Area Height": 45,
+      "Size": {
+        "Width": 26,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.1
+    },
+    {
+      "AnimationName": "Attack Right 9",
+      "x": 274,
+      "y": 54,
+      "Area Width": 32,
+      "Area Height": 45,
+      "Size": {
+        "Width": 32,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.2
+    },
+    {
+      "AnimationName": "Attack Right 10",
+      "x": 309,
+      "y": 55,
+      "Area Width": 32,
+      "Area Height": 44,
+      "Size": {
+        "Width": 32,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.9
+    },
+    {
+      "AnimationName": "Attack Right 11",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Hurt Right 0",
+      "x": 184,
+      "y": 110,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 11.0
+    },
+    {
+      "AnimationName": "Hurt Right 1",
+      "x": 220,
+      "y": 114,
+      "Area Width": 30,
+      "Area Height": 41,
+      "Size": {
+        "Width": 30,
+        "Height": 41
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.9
+    },
+    {
+      "AnimationName": "Special Right 0",
+      "x": 287,
+      "y": 2,
+      "Area Width": 22,
+      "Area Height": 44,
+      "Size": {
+        "Width": 22,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 6.0
+    },
+    {
+      "AnimationName": "Special Right 1",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Special Right 2",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Block Right 0",
+      "x": 255,
+      "y": 110,
+      "Area Width": 28,
+      "Area Height": 45,
+      "Size": {
+        "Width": 28,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.0
+    },
+    {
+      "AnimationName": "Walk Left 0",
+      "x": 312,
+      "y": 2,
+      "Area Width": 22,
+      "Area Height": 44,
+      "Size": {
+        "Width": 22,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 6.0
+    },
+    {
+      "AnimationName": "Walk Left 1",
+      "x": 335,
+      "y": 2,
+      "Area Width": 28,
+      "Area Height": 44,
+      "Size": {
+        "Width": 28,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.0
+    },
+    {
+      "AnimationName": "Walk Left 2",
+      "x": 366,
+      "y": 1,
+      "Area Width": 23,
+      "Area Height": 45,
+      "Size": {
+        "Width": 23,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.0
+    },
+    {
+      "AnimationName": "Walk Left 3",
+      "x": 391,
+      "y": 2,
+      "Area Width": 26,
+      "Area Height": 44,
+      "Size": {
+        "Width": 26,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 15.2
+    },
+    {
+      "AnimationName": "Run Left 0",
+      "x": 312,
+      "y": 2,
+      "Area Width": 22,
+      "Area Height": 44,
+      "Size": {
+        "Width": 22,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 6.0
+    },
+    {
+      "AnimationName": "Run Left 1",
+      "x": 335,
+      "y": 2,
+      "Area Width": 28,
+      "Area Height": 44,
+      "Size": {
+        "Width": 28,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.0
+    },
+    {
+      "AnimationName": "Run Left 2",
+      "x": 366,
+      "y": 1,
+      "Area Width": 23,
+      "Area Height": 45,
+      "Size": {
+        "Width": 23,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.0
+    },
+    {
+      "AnimationName": "Run Left 3",
+      "x": 391,
+      "y": 2,
+      "Area Width": 26,
+      "Area Height": 44,
+      "Size": {
+        "Width": 26,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 15.2
+    },
+    {
+      "AnimationName": "Attack Left 0",
+      "x": 245,
+      "y": 54,
+      "Area Width": 26,
+      "Area Height": 45,
+      "Size": {
+        "Width": 26,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.1
+    },
+    {
+      "AnimationName": "Attack Left 1",
+      "x": 245,
+      "y": 54,
+      "Area Width": 26,
+      "Area Height": 45,
+      "Size": {
+        "Width": 26,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.1
+    },
+    {
+      "AnimationName": "Attack Left 2",
+      "x": 274,
+      "y": 54,
+      "Area Width": 32,
+      "Area Height": 45,
+      "Size": {
+        "Width": 32,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.2
+    },
+    {
+      "AnimationName": "Attack Left 3",
+      "x": 274,
+      "y": 54,
+      "Area Width": 32,
+      "Area Height": 45,
+      "Size": {
+        "Width": 32,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.2
+    },
+    {
+      "AnimationName": "Attack Left 4",
+      "x": 309,
+      "y": 55,
+      "Area Width": 32,
+      "Area Height": 44,
+      "Size": {
+        "Width": 32,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.9
+    },
+    {
+      "AnimationName": "Attack Left 5",
+      "x": 309,
+      "y": 55,
+      "Area Width": 32,
+      "Area Height": 44,
+      "Size": {
+        "Width": 32,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.9
+    },
+    {
+      "AnimationName": "Attack Left 6",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Attack Left 7",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Attack Left 8",
+      "x": 245,
+      "y": 54,
+      "Area Width": 26,
+      "Area Height": 45,
+      "Size": {
+        "Width": 26,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.1
+    },
+    {
+      "AnimationName": "Attack Left 9",
+      "x": 274,
+      "y": 54,
+      "Area Width": 32,
+      "Area Height": 45,
+      "Size": {
+        "Width": 32,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.2
+    },
+    {
+      "AnimationName": "Attack Left 10",
+      "x": 309,
+      "y": 55,
+      "Area Width": 32,
+      "Area Height": 44,
+      "Size": {
+        "Width": 32,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 23.9
+    },
+    {
+      "AnimationName": "Attack Left 11",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Hurt Left 0",
+      "x": 184,
+      "y": 110,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 11.0
+    },
+    {
+      "AnimationName": "Hurt Left 1",
+      "x": 220,
+      "y": 114,
+      "Area Width": 30,
+      "Area Height": 41,
+      "Size": {
+        "Width": 30,
+        "Height": 41
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.9
+    },
+    {
+      "AnimationName": "Special Left 0",
+      "x": 287,
+      "y": 2,
+      "Area Width": 22,
+      "Area Height": 44,
+      "Size": {
+        "Width": 22,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 6.0
+    },
+    {
+      "AnimationName": "Special Left 1",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Special Left 2",
+      "x": 346,
+      "y": 54,
+      "Area Width": 29,
+      "Area Height": 45,
+      "Size": {
+        "Width": 29,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 20.9
+    },
+    {
+      "AnimationName": "Block Left 0",
+      "x": 255,
+      "y": 110,
+      "Area Width": 28,
+      "Area Height": 45,
+      "Size": {
+        "Width": 28,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.0
+    },
+    {
+      "AnimationName": "Walk Up 0",
+      "x": 182,
+      "y": 1,
+      "Area Width": 21,
+      "Area Height": 45,
+      "Size": {
+        "Width": 21,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 7.2
+    },
+    {
+      "AnimationName": "Walk Up 1",
+      "x": 204,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.5
+    },
+    {
+      "AnimationName": "Walk Up 2",
+      "x": 229,
+      "y": 1,
+      "Area Width": 21,
+      "Area Height": 45,
+      "Size": {
+        "Width": 21,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.8
+    },
+    {
+      "AnimationName": "Walk Up 3",
+      "x": 252,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.5
+    },
+    {
+      "AnimationName": "Run Up 0",
+      "x": 182,
+      "y": 1,
+      "Area Width": 21,
+      "Area Height": 45,
+      "Size": {
+        "Width": 21,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 7.2
+    },
+    {
+      "AnimationName": "Run Up 1",
+      "x": 204,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.5
+    },
+    {
+      "AnimationName": "Run Up 2",
+      "x": 229,
+      "y": 1,
+      "Area Width": 21,
+      "Area Height": 45,
+      "Size": {
+        "Width": 21,
+        "Height": 45
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 13.8
+    },
+    {
+      "AnimationName": "Run Up 3",
+      "x": 252,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 9.5
+    },
+    {
+      "AnimationName": "Attack Up 0",
+      "x": 118,
+      "y": 55,
+      "Area Width": 27,
+      "Area Height": 46,
+      "Size": {
+        "Width": 27,
+        "Height": 46
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.4
+    },
+    {
+      "AnimationName": "Attack Up 1",
+      "x": 118,
+      "y": 55,
+      "Area Width": 27,
+      "Area Height": 46,
+      "Size": {
+        "Width": 27,
+        "Height": 46
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.4
+    },
+    {
+      "AnimationName": "Attack Up 2",
+      "x": 148,
+      "y": 48,
+      "Area Width": 32,
+      "Area Height": 51,
+      "Size": {
+        "Width": 32,
+        "Height": 51
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.9
+    },
+    {
+      "AnimationName": "Attack Up 3",
+      "x": 148,
+      "y": 48,
+      "Area Width": 32,
+      "Area Height": 51,
+      "Size": {
+        "Width": 32,
+        "Height": 51
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.9
+    },
+    {
+      "AnimationName": "Attack Up 4",
+      "x": 183,
+      "y": 49,
+      "Area Width": 30,
+      "Area Height": 50,
+      "Size": {
+        "Width": 30,
+        "Height": 50
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.9
+    },
+    {
+      "AnimationName": "Attack Up 5",
+      "x": 183,
+      "y": 49,
+      "Area Width": 30,
+      "Area Height": 50,
+      "Size": {
+        "Width": 30,
+        "Height": 50
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.9
+    },
+    {
+      "AnimationName": "Attack Up 6",
+      "x": 218,
+      "y": 52,
+      "Area Width": 24,
+      "Area Height": 47,
+      "Size": {
+        "Width": 24,
+        "Height": 47
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 7.9
+    },
+    {
+      "AnimationName": "Attack Up 7",
+      "x": 218,
+      "y": 52,
+      "Area Width": 24,
+      "Area Height": 47,
+      "Size": {
+        "Width": 24,
+        "Height": 47
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 7.9
+    },
+    {
+      "AnimationName": "Attack Up 8",
+      "x": 118,
+      "y": 55,
+      "Area Width": 27,
+      "Area Height": 46,
+      "Size": {
+        "Width": 27,
+        "Height": 46
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.4
+    },
+    {
+      "AnimationName": "Attack Up 9",
+      "x": 148,
+      "y": 48,
+      "Area Width": 32,
+      "Area Height": 51,
+      "Size": {
+        "Width": 32,
+        "Height": 51
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.9
+    },
+    {
+      "AnimationName": "Attack Up 10",
+      "x": 183,
+      "y": 49,
+      "Area Width": 30,
+      "Area Height": 50,
+      "Size": {
+        "Width": 30,
+        "Height": 50
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.9
+    },
+    {
+      "AnimationName": "Attack Up 11",
+      "x": 218,
+      "y": 52,
+      "Area Width": 24,
+      "Area Height": 47,
+      "Size": {
+        "Width": 24,
+        "Height": 47
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 7.9
+    },
+    {
+      "AnimationName": "Hurt Up 0",
+      "x": 94,
+      "y": 103,
+      "Area Width": 25,
+      "Area Height": 52,
+      "Size": {
+        "Width": 25,
+        "Height": 52
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 12.5
+    },
+    {
+      "AnimationName": "Hurt Up 1",
+      "x": 126,
+      "y": 116,
+      "Area Width": 25,
+      "Area Height": 39,
+      "Size": {
+        "Width": 25,
+        "Height": 39
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 10.5
+    },
+    {
+      "AnimationName": "Special Up 0",
+      "x": 157,
+      "y": 2,
+      "Area Width": 23,
+      "Area Height": 44,
+      "Size": {
+        "Width": 23,
+        "Height": 44
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 11.4
+    },
+    {
+      "AnimationName": "Special Up 1",
+      "x": 118,
+      "y": 55,
+      "Area Width": 27,
+      "Area Height": 46,
+      "Size": {
+        "Width": 27,
+        "Height": 46
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.4
+    },
+    {
+      "AnimationName": "Special Up 2",
+      "x": 118,
+      "y": 55,
+      "Area Width": 27,
+      "Area Height": 46,
+      "Size": {
+        "Width": 27,
+        "Height": 46
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.4
+    },
+    {
+      "AnimationName": "Block Up 0",
+      "x": 154,
+      "y": 112,
+      "Area Width": 21,
+      "Area Height": 43,
+      "Size": {
+        "Width": 21,
+        "Height": 43
+      },
+      "Background": {
+        "R": 0,
+        "G": 128,
+        "B": 255
+      },
+      "Anchor X": 8.5
+    }
+  ]
+}

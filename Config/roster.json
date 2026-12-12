@@ -17,6 +17,8 @@
     {"id": "krillin", "name": "Krillin"},
     {"id": "tien", "name": "Tien"},
     {"id": "yamcha", "name": "Yamcha"},
+    {"id": "pikkon", "name": "Pikkon"},
+    {"id": "olibu", "name": "Olibu"},
     {"id": "goten", "name": "Goten", "aura": true},
     {"id": "kid_trunks", "name": "Kid Trunks", "aura": true},
     {"id": "gotenks", "name": "Gotenks", "aura": true},
@@ -36,11 +38,17 @@
     {"id": "cell_jr", "name": "Cell Jr."},
     {"id": "frieza", "name": "Frieza"},
     {"id": "cooler", "name": "Cooler"},
+    {"id": "yamu", "name": "Yamu"},
+    {"id": "puipui", "name": "Pui Pui"},
+    {"id": "yakon", "name": "Mini-Yakon"},
+    {"id": "dabura", "name": "Dabura"},
+    {"id": "babidi", "name": "Babidi"},
     {"id": "buu", "name": "Majin Buu"},
     {"id": "super_buu", "name": "Super Buu"},
     {"id": "super_buu_gotenks", "name": "Super Buu (Gotenks)"},
     {"id": "super_buu_gohan", "name": "Super Buu (Gohan)"},
     {"id": "kid_buu", "name": "Kid Buu"},
+    {"id": "janemba", "name": "Super Janemba", "aura": true},
     {"id": "broly", "name": "Broly", "aura": true}
   ]
 }

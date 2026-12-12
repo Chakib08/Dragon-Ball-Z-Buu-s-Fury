@@ -232,8 +232,10 @@ class CombatTests(unittest.TestCase):
         """Not flying (the bug: the flying frames were played): on the
         ground, lower than standing, whatever the number of frames."""
         import roster
-        # Broken apart on his feet; blows up; dissolves
-        standing_death = ("android13", "cell_jr", "kid_buu")
+        # Broken apart on his feet; blows up; dissolves; breaks apart (Super
+        # Janemba). Mini-Yakon has no knock-out frames and is as wide as he
+        # is tall: tipped over, he is no lower
+        standing_death = ("android13", "cell_jr", "kid_buu", "janemba", "yakon")
         for name in roster.characters():
             if not roster.installed(name):
                 continue

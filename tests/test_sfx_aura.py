@@ -195,7 +195,7 @@ class AuraTests(unittest.TestCase):
         import roster
         others = {"piccolo", "krillin", "tien", "yamcha", "android13", "android16", "android17", "android18",
                   "android19", "android20", "cell_jr", "frieza", "cooler", "buu", "super_buu", "super_buu_gotenks",
-                  "super_buu_gohan", "kid_buu"}
+                  "super_buu_gohan", "kid_buu", "babidi", "puipui", "yakon", "yamu", "dabura", "olibu", "pikkon"}
         for name in roster.characters():
             with self.subTest(character=name):
                 player, combat = self.fight(name)

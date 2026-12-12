@@ -638,16 +638,33 @@ class PlayTests(StoryCase):
         lines = [line for _, line in fight.step["after"]]
         self.assertIn("give up", " ".join(lines))
         fight.foes[0].hp = 1
-        # Then Gohan, against the Cell Juniors
-        self.fight_is(8, "cell_jr", ("gohan_teen", "ssj"))
+        # Then Gohan, a Super Saiyan 2, against the seven Cell Juniors, with
+        # all the Z Fighters (as in the Epic Fight)
+        fight = self.fight_is(8, "cell_jr", ("gohan_teen", "ssj2"))
+        self.assertEqual(len(fight.foes), 7)
+        self.assertEqual(sorted(ally.character_name for ally in fight.allies),
+                         ["goku_log2", "krillin", "piccolo", "tien", "trunks", "vegeta_log2", "yamcha"])
+
+    def test_babidis_servants_and_the_other_world_fighters_are_in_the_main_story(self):
+        """Not side quests: Yamu, Pui Pui, Mini-Yakon, Dabura and Babidi
+        himself in Babidi's ship; Olibu, Pikkon and Super Janemba in the
+        Other World Tournament, the last arc."""
+        foes = {arc["id"]: [foe for step in arc["steps"] for foe, _ in step.get("foes", ())]
+                for arc in story.arcs()}
+        self.assertEqual([name for name in foes["majin"] if name in ("yamu", "puipui", "yakon", "dabura", "babidi")],
+                         ["yamu", "puipui", "yakon", "dabura", "babidi"])
+        self.assertEqual(story.arcs()[-1]["id"], "otherworld")
+        self.assertEqual(foes["otherworld"], ["olibu", "pikkon", "janemba"])
+        janemba = next(step for step in story.arcs()[-1]["steps"] if step.get("foes", [[None]])[0][0] == "janemba")
+        self.assertEqual(janemba["allies"], [["pikkon", None]])
 
     def test_majin_vegeta_knocks_goku_out_from_behind_in_the_desert(self):
         arc = next(index for index, data in enumerate(story.arcs()) if data["id"] == "majin")
-        adventure = self.at(arc, 3, "bab_core")
+        adventure = self.at(arc, 7, "bab_core")
         adventure.begun = None
         adventure.begin_step()
         # Babidi sends them to the desert
-        fight = self.fight_is(4, "goku", ("majin_vegeta", "ssj"))
+        fight = self.fight_is(8, "goku", ("majin_vegeta", "ssj"))
         self.assertEqual(adventure.world.current_map, "diablo_desert")
         fight.foes[0].hp = 1
         self.run_until(lambda: adventure.cutscene is not None and "goku" in adventure.cutscene.actors)
@@ -668,19 +685,19 @@ class PlayTests(StoryCase):
         self.assertEqual(facing, side)
         # He falls, knocked out; Vegeta goes to face Buu alone
         self.run_until(lambda: goku.playing is not None and goku.playing["frames"] == goku.pose_frames("Faint"))
-        self.fight_is(6, "buu", ("majin_vegeta", "ssj"))
+        self.fight_is(10, "buu", ("majin_vegeta", "ssj"))
 
     def test_majin_vegeta_finishes_buu_with_his_final_explosion_and_buu_comes_back(self):
         arc = next(index for index, data in enumerate(story.arcs()) if data["id"] == "majin")
         adventure = self.open()
         progress = adventure.progress
-        # As Babidi made him (the arc's step 3)
-        progress.arc, progress.step, progress.count = arc, 6, 0
+        # As Babidi made him (the arc's step 7)
+        progress.arc, progress.step, progress.count = arc, 10, 0
         progress.hero, progress.form, progress.forms = "majin_vegeta", "ssj", ["ssj"]
         adventure.dialogs.clear()
         adventure.card = None
         adventure.build("diablo_desert")
-        fight = self.fight_is(6, "buu", ("majin_vegeta", "ssj"))
+        fight = self.fight_is(10, "buu", ("majin_vegeta", "ssj"))
         buu = fight.foes[0]
         self.assertEqual(buu.finisher, "final_explosion")
         combat = self.game.map_manager.combat

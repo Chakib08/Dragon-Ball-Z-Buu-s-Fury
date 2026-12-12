@@ -396,6 +396,127 @@ def goku_black(top):
                                          ("rose_sphere", [2, 3, 5, 6], 2, "Extra")),
                             "instant_transmission": {"vanish": [7, 8, 8], "row": "Extra"}})
 
+# ---- Babidi's servants, his ship's guardians and the Other World fighters
+# (Buu's Fury sheets). Grid sheets: Babidi, Pikkon, Olibu, Mini-Yakon and
+# Super Janemba (64 px cells). No run: their walk, faster
+BABIDI = dict(run=NO_RUN, attack=[9, 9, 10, 10, 11, 11, 9, 10, 11, 9, 10, 11], hurt=[6, 7], block=8,
+              special=[10, 11, 11],
+              # Spells: arms raised (10, 11)
+              techniques=techniques(("energy_blast", [9, 10, 11], 2), ("magic_ball", [10, 10, 11, 11], 2),
+                                    ("barrier", [10, 11], None)))
+PIKKON = dict(run=NO_RUN, attack=[7, 7, 8, 8, 9, 10, 10, 11, 12, 13, 14, 15], hurt=[18, 19], block=17,
+              special=[20, 16, 16], faint=[27, 28, 29, 30],
+              # Thunder Flash: the ball raised over his head (20, 21), then
+              # thrown (16); Hurricane: spinning (7, 8)
+              techniques=techniques(("energy_blast", [20, 16, 16], 1), ("thunder_flash", [20, 21, 21, 16], 3),
+                                    ("hurricane", [7, 8, 7, 8], 1)))
+OLIBU = dict(run=NO_RUN, attack=[6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 6, 7], hurt=[12, 13], block=11,
+             special=[14, 6, 6],
+             techniques=techniques(("energy_blast", [14, 6, 6], 1), ("power_ball", [14, 14, 6, 6], 2),
+                                   ("ki_burst", [14, 14], None)))
+# Mini-Yakon: his tongue out (6, 7), mouth wide open to swallow the light (9)
+YAKON = dict(run=NO_RUN, attack=[3, 3, 4, 4, 6, 6, 7, 7, 3, 4, 6, 7], hurt=[8, 9], block=5, special=[6, 7, 7],
+             techniques=techniques(("energy_blast", [6, 7, 7], 1), ("dark_ball", [6, 6, 7], 2),
+                                   ("light_absorption", [9, 9], None)))
+# Super Janemba: his sword drawn (11 to 13); Rakshasa's Claw, the sword
+# spun in front of him, arms out, only drawn from the side (21 to 26);
+# knocked out, he breaks apart (facing front, 19 to 29)
+JANEMBA = dict(sheet="Graphics/assets/janemba/super.png", **BIG, run=NO_RUN,
+               attack=[6, 6, 7, 7, 8, 8, 9, 9, 10, 12, 13, 14], hurt=[16, 17], block=18, special=[6, 6, 6],
+               faint=[21, 23, 25, 27], faint_row="Down",
+               techniques=techniques(("energy_blast", [6, 6, 6], 1), ("dimension_sword", [11, 12, 13, 13], 1),
+                                     ("rakshasas_claw", [21, 22, 23, 24, 25, 26], 2, "Right")))
+
+# Free-form sheets (no grid, frames of all sizes): Dabura, Pui Pui and Yamu.
+# Their frames' boxes, per direction, in the order the moves below use
+DABURA_BOXES = {
+    # Front: idle, walk, strikes, hurt, guard, crouched charging, spitting,
+    # laughing, dizzy
+    "Down": [[36, 138, 47, 63], [100, 138, 47, 63], [173, 138, 62, 63], [243, 140, 50, 61], [301, 138, 62, 63],
+             [371, 140, 50, 61], [246, 376, 54, 60], [312, 376, 52, 60], [376, 380, 44, 56], [440, 387, 44, 49],
+             [97, 303, 52, 62], [160, 306, 59, 59], [95, 545, 56, 56], [525, 303, 49, 57], [589, 301, 49, 57],
+             [528, 473, 47, 62], [592, 473, 47, 62], [528, 546, 47, 59], [592, 546, 47, 59],
+             [525, 385, 53, 63], [587, 383, 55, 65], [653, 385, 53, 63], [715, 383, 55, 65],
+             [527, 195, 47, 63], [591, 198, 47, 60]],
+    # Side (facing right): idle, walk, strikes, hurt, guard
+    "Right": [[40, 207, 33, 63], [103, 207, 33, 63], [176, 209, 48, 61], [242, 209, 40, 61], [301, 209, 52, 61],
+              [247, 445, 52, 60], [305, 447, 64, 58], [376, 445, 51, 60], [440, 449, 47, 56],
+              [92, 380, 51, 56], [161, 375, 49, 61], [165, 544, 40, 56]],
+    # Back: idle, walk, strikes, hurt, guard
+    "Up": [[37, 67, 47, 64], [101, 67, 47, 64], [181, 69, 47, 62], [237, 69, 62, 62], [307, 68, 49, 63],
+           [367, 68, 55, 63], [431, 68, 54, 63], [499, 68, 49, 63], [246, 304, 55, 61], [306, 305, 61, 60],
+           [370, 305, 62, 60], [435, 309, 61, 56], [92, 450, 62, 55], [156, 446, 62, 59], [30, 544, 57, 56]],
+}
+MAGENTA = (255, 0, 255)
+DABURA = dict(sheet="Graphics/assets/dabura/base.png", cells={"boxes": DABURA_BOXES, "background": MAGENTA},
+              anchor_feet=True,
+              walk={"Down": [2, 3, 4, 5], "Right": [2, 3, 4, 3], "Up": [2, 3, 4, 5]},
+              run={"Down": [2, 3, 4, 5], "Right": [2, 3, 4, 3], "Up": [4, 5, 6, 7]},
+              attack={"Down": [6, 6, 7, 7, 8, 8, 9, 9, 6, 7, 8, 9], "Right": [5, 5, 6, 6, 7, 7, 8, 8, 5, 6, 7, 8],
+                      "Up": [8, 8, 9, 9, 10, 10, 11, 11, 8, 9, 10, 11]},
+              hurt={"Down": [10, 11], "Right": [9, 10], "Up": [12, 13]}, block={"Down": 12, "Right": 11, "Up": 14},
+              special={"Down": [13, 14, 14], "Right": [1, 5, 5], "Up": [0, 8, 8]},
+              # Stone Spit: only drawn facing front (15 to 18)
+              techniques={**techniques(("energy_blast", {"Down": [13, 6, 6], "Right": [1, 5, 5], "Up": [0, 8, 8]}, 1),
+                                       ("evil_impulse", {"Down": [13, 14, 14], "Right": [1, 5, 8],
+                                                         "Up": [0, 8, 11]}, 2)),
+                          "stone_spit": {"pose": {"Down": [15, 16, 17, 18], "Right": [15, 16, 17, 18],
+                                                  "Up": [15, 16, 17, 18]},
+                                         "rows": {"Right": "Down", "Up": "Down"}, "fire_at": 2}})
+# Dabura's spit, drawn on his sheet
+DABURA_SPIT = [[465, 589, 9, 9], [496, 588, 9, 9]]
+PUIPUI_BOXES = {
+    # Front: idle, walk, strikes (a punch, a spinning slash), hurt
+    "Down": [[1, 2, 23, 44], [26, 2, 23, 44], [50, 1, 21, 45], [73, 2, 21, 44], [96, 1, 21, 45], [119, 2, 21, 44],
+             [1, 54, 25, 45], [28, 61, 28, 38], [58, 63, 28, 36], [88, 62, 26, 37],
+             [4, 109, 25, 46], [33, 115, 26, 40]],
+    # Side (facing right): idle, walk, strikes, hurt, standing back up
+    "Right": [[287, 2, 22, 44], [312, 2, 22, 44], [335, 2, 28, 44], [366, 1, 23, 45], [391, 2, 26, 44],
+              [245, 54, 26, 45], [274, 54, 32, 45], [309, 55, 32, 44], [346, 54, 29, 45],
+              [184, 110, 29, 45], [220, 114, 30, 41], [255, 110, 28, 45]],
+    # Back: idle, walk, strikes, hurt
+    "Up": [[157, 2, 23, 44], [182, 1, 21, 45], [204, 2, 23, 44], [229, 1, 21, 45], [252, 2, 23, 44],
+           [118, 55, 27, 46], [148, 48, 32, 51], [183, 49, 30, 50], [218, 52, 24, 47],
+           [94, 103, 25, 52], [126, 116, 25, 39], [154, 112, 21, 43]],
+}
+BF_SKY = (0, 128, 255)
+PUIPUI = dict(sheet="Graphics/assets/puipui/base.png", cells={"boxes": PUIPUI_BOXES, "background": BF_SKY},
+              anchor_feet=True,
+              walk={"Down": [2, 3, 4, 5], "Right": [1, 2, 3, 4], "Up": [1, 2, 3, 4]},
+              run={"Down": [2, 3, 4, 5], "Right": [1, 2, 3, 4], "Up": [1, 2, 3, 4]},
+              attack={"Down": [6, 6, 7, 7, 8, 8, 9, 9, 6, 7, 8, 9], "Right": [5, 5, 6, 6, 7, 7, 8, 8, 5, 6, 7, 8],
+                      "Up": [5, 5, 6, 6, 7, 7, 8, 8, 5, 6, 7, 8]},
+              hurt={"Down": [10, 11], "Right": [9, 10], "Up": [9, 10]}, block={"Down": 1, "Right": 11, "Up": 11},
+              special={"Down": [0, 6, 6], "Right": [0, 8, 8], "Up": [0, 5, 5]},
+              techniques=techniques(("energy_blast", {"Down": [0, 6, 6], "Right": [5, 8, 8], "Up": [0, 5, 5]}, 1),
+                                    ("zoon_ball", {"Down": [0, 6, 6, 6], "Right": [5, 5, 8, 8], "Up": [0, 5, 5, 5]}, 2),
+                                    ("spin_kick", {"Down": [7, 8], "Right": [6, 7], "Up": [6, 7]}, None)))
+YAMU_BOXES = {
+    # Front: idle, walk, strikes, hurt, guard, arms flung out
+    "Down": [[1, 5, 35, 60], [1, 70, 28, 58], [31, 68, 33, 60], [66, 70, 28, 58], [97, 68, 33, 60],
+             [2, 130, 36, 63], [43, 142, 44, 51], [91, 145, 47, 48], [141, 142, 46, 51],
+             [5, 198, 32, 64], [40, 198, 32, 64], [177, 6, 26, 59], [3, 265, 52, 61]],
+    # Side (facing right): idle, walk, strikes, hurt, guard, his energy
+    # absorber (45 to 47), then knocked out (kneeling, lying on his back)
+    "Right": [[75, 5, 24, 60], [146, 69, 35, 59], [184, 67, 27, 61], [213, 69, 38, 59], [253, 67, 26, 61],
+              [193, 133, 44, 60], [241, 131, 63, 62], [309, 137, 51, 56], [367, 135, 40, 58],
+              [122, 202, 28, 60], [165, 208, 41, 54], [207, 6, 30, 59],
+              [193, 271, 55, 55], [255, 271, 55, 55], [317, 271, 55, 55],
+              [60, 277, 41, 49], [379, 283, 56, 43]],
+    # Back: idle, walk, strikes, hurt, guard
+    "Up": [[128, 5, 35, 60], [287, 69, 32, 59], [321, 67, 32, 61], [356, 69, 32, 59], [390, 66, 34, 64],
+           [418, 134, 40, 59], [461, 129, 46, 64], [510, 129, 52, 64], [580, 133, 32, 60],
+           [245, 198, 32, 64], [283, 202, 32, 60], [241, 8, 26, 57]],
+}
+YAMU = dict(sheet="Graphics/assets/yamu/base.png", cells={"boxes": YAMU_BOXES, "background": BF_SKY},
+            anchor_feet=True, walk=[1, 2, 3, 4], run=[1, 2, 3, 4],
+            attack=[5, 5, 6, 6, 7, 7, 8, 8, 5, 6, 7, 8], hurt=[9, 10], block=11,
+            special={"Down": [12, 12, 12], "Right": [12, 13, 14], "Up": [0, 5, 5]}, faint=[10, 15, 16, 16],
+            techniques=techniques(("energy_blast", {"Down": [5, 6, 6], "Right": [5, 6, 6], "Up": [5, 6, 6]}, 1),
+                                  ("energy_absorber", {"Down": [12, 12], "Right": [12, 13, 14, 13, 14],
+                                                       "Up": [5, 5]}, None),
+                                  ("ki_burst", {"Down": [12, 12], "Right": [8, 8], "Up": [8, 8]}, None)))
+
 NEW_SHEETS = [
     {"character": "piccolo", "form": "base", "transform": [56, 57, 57, 58, 59], **PICCOLO},
     {"character": "piccolo", "form": "ssj", **PICCOLO},
@@ -524,6 +645,14 @@ NEW_SHEETS = [
      "special": [23, 24, 25], "faint": [39, 40, 41, 42],
      "techniques": techniques(("energy_blast", [23, 24, 25], 1), ("human_extinction", [14, 24, 25], 1),
                               ("rage", [42, 43, 44], None, "Down"))},
+    {"character": "babidi", "form": "base", **BABIDI},
+    {"character": "pikkon", "form": "base", "sheet": "Graphics/assets/pikkon/base.png", **PIKKON},
+    {"character": "olibu", "form": "base", **OLIBU},
+    {"character": "yakon", "form": "base", **YAKON},
+    {"character": "janemba", "form": "base", **JANEMBA},
+    {"character": "dabura", "form": "base", **DABURA},
+    {"character": "puipui", "form": "base", **PUIPUI},
+    {"character": "yamu", "form": "base", **YAMU},
 ]
 # Gotenks' ghost poses (crouching, then spitting the ghost out) face left
 # on his sheets: mirrored for the right
@@ -810,6 +939,37 @@ NEW_CHARACTER_SPECIALS.update({
     "frieza": {"energy_blast": ("Energy Blast", "projectile", {"projectile": PURPLE_SPARK, "hit": STAR_EXPLOSION}),
                "death_beam": ("Death Beam", "projectile", {"projectile": PURPLE_SPARK, "hit": PURPLE_SPARK}),
                "death_ball": ("Death Ball", "ball", FIRE_BALL, SIGNATURE)},
+    "babidi": {"energy_blast": ("Energy Blast", "projectile", {"projectile": PURPLE_SPARK, "hit": PURPLE_SPARK}),
+               "magic_ball": ("Magic Ball", "ball", {"grow": GREEN_BALL, "projectile": GREEN_FLYING_BALL,
+                                                    "hit": STAR_EXPLOSION}),
+               "barrier": ("Barrier", "burst", {"rings": WHITE_RINGS})},
+    "pikkon": {"energy_blast": ENERGY_BLAST,
+               "thunder_flash": ("Thunder Flash Attack", "ball", {"grow": YELLOW_BALL, "projectile": YELLOW_BALL[-1:],
+                                                                 "hit": STAR_EXPLOSION}, {"above": True}),
+               "hurricane": ("Hurricane", "burst", {"rings": WHITE_RINGS})},
+    "olibu": {"energy_blast": ("Energy Blast", "projectile", YELLOW_PROJECTILE),
+              "power_ball": ("Power Ball", "ball", {"grow": YELLOW_BALL, "projectile": YELLOW_BALL[-1:],
+                                                   "hit": YELLOW_BLAST}),
+              "ki_burst": ("Ki Burst", "burst", {"rings": WHITE_RINGS})},
+    "yakon": {"energy_blast": ("Energy Blast", "projectile", {"projectile": PURPLE_SPARK, "hit": PURPLE_SPARK}),
+              "dark_ball": ("Dark Ball", "ball", {"grow": GREEN_BALL, "projectile": GREEN_FLYING_BALL,
+                                                 "hit": STAR_EXPLOSION}),
+              "light_absorption": ("Light Absorption", "burst", {"rings": WHITE_RINGS})},
+    "janemba": {"energy_blast": ("Energy Blast", "projectile", {"projectile": FIREBALL, "hit": FIRE_EXPLOSION}),
+                "dimension_sword": ("Dimension Sword", "burst", {"rings": CROSS_SLASH}),
+                "rakshasas_claw": ("Rakshasa's Claw", "burst", {"rings": WHITE_RINGS}, {"effect_scale": 2})},
+    "dabura": {"energy_blast": ("Energy Blast", "projectile", {"projectile": FIREBALL, "hit": FIRE_EXPLOSION}),
+               "stone_spit": ("Stone Spit", "projectile",
+                              ("sheet", "Graphics/assets/dabura/base.png", MAGENTA,
+                               {"projectile": DABURA_SPIT, "hit": DABURA_SPIT})),
+               "evil_impulse": ("Evil Impulse", "ball", FIRE_BALL, SIGNATURE)},
+    "puipui": {"energy_blast": ENERGY_BLAST,
+               "zoon_ball": ("Zoon Ball", "ball", {"grow": YELLOW_BALL, "projectile": YELLOW_BALL[-1:],
+                                                  "hit": YELLOW_BLAST}),
+               "spin_kick": ("Spin Kick", "burst", {"rings": WHITE_RINGS})},
+    "yamu": {"energy_blast": ("Energy Blast", "projectile", YELLOW_PROJECTILE),
+             "energy_absorber": ("Energy Absorber", "burst", {"rings": WHITE_RINGS}),
+             "ki_burst": ("Ki Burst", "burst", {"rings": WHITE_RINGS})},
     "cooler": {"energy_blast": ("Energy Blast", "projectile", {"projectile": PURPLE_SPARK, "hit": STAR_EXPLOSION}),
                "death_beam": ("Death Beam", "projectile", {"projectile": PURPLE_SPARK, "hit": PURPLE_SPARK}),
                "supernova": ("Supernova", "ball", FIRE_BALL, SIGNATURE)},
@@ -1001,8 +1161,13 @@ class Sheet:
         self.grid = grid
         # A sheet that is no grid at all: {row: [boxes]}, column n of a row
         # is its n-th box (see detect_cells)
-        self.cells = detect_cells(self.image, cells["bands"], cells["background"],
-                                  cells.get("cell_background")) if cells else None
+        # (or its frames' boxes given, {row: [boxes]}, on one background)
+        self.fixed_background = tuple(cells["background"])[:3] if cells and "boxes" in cells else None
+        if cells and "boxes" in cells:
+            self.cells = {row: [list(box) for box in boxes] for row, boxes in cells["boxes"].items()}
+        else:
+            self.cells = detect_cells(self.image, cells["bands"], cells["background"],
+                                      cells.get("cell_background")) if cells else None
         if cells and "pick" in cells:
             # Each direction's frames picked from the bands: [band, n]
             found = self.cells
@@ -1023,6 +1188,8 @@ class Sheet:
 
     def background(self, column, row):
         """The cell's own colour (the cells alternate two shades)."""
+        if self.fixed_background:
+            return self.fixed_background
         if self.cells:
             x, y, width, height = self.cells[row][column]
             corners = [tuple(self.image.get_at((x + dx, y + dy)))[:3] for dx in (0, width - 1)
@@ -1205,7 +1372,13 @@ def build_form(spec):
             cells |= set(pose_cells)
     # One crop for the whole sheet, so every frame lines up (feet on the
     # same row) and nothing jumps from one frame to the next
-    if sheet.cells:
+    if sheet.cells and spec.get("anchor_feet"):
+        # Frames of all sizes, each box as it is: drawn with the middle of
+        # the feet where the character stands (not the box's middle, which
+        # moves with an arm thrown out)
+        def box(column, row):
+            return anchored(sheet.image, sheet.box(column, row) + [0], sheet.background(column, row))
+    elif sheet.cells:
         # Frames in boxes of their own: each box as it is
         box = sheet.box
     else:
@@ -1217,8 +1390,13 @@ def build_form(spec):
             x, y = sheet.origin(column, row)
             return [x, y + top, sheet.cell, bottom - top + 1]
 
-    animations = [frame(name, box(c, row), sheet.background(c, row),
-                        {"Flip": True} if flip_right and row == "Right" else None) for name, c, row in frames]
+    def extra(c, row):
+        data = {"Flip": True} if flip_right and row == "Right" else {}
+        if spec.get("anchor_feet"):
+            data["Anchor X"] = box(c, row)[5]
+        return data or None
+
+    animations = [frame(name, box(c, row)[:4], sheet.background(c, row), extra(c, row)) for name, c, row in frames]
     # A pose drawn with the sparks of a hit around it, used without
     erase = spec.get("erase_sparks")
     for animation in animations:

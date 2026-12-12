@@ -91,6 +91,16 @@ REPO_ASSETS=(
     "vegeta-log2/super.png             Graphics/assets/vegeta_log2/ssj2.png"
     # Majin Vegeta: a Super Saiyan only (he never goes back to base)
     "majin-vegeta-bf/ssj.png           Graphics/assets/majin_vegeta/ssj.png"
+    # Babidi, his servants (Pui Pui, Mini-Yakon, Dabura, Yamu) and the
+    # Other World fighters (Olibu, Pikkon, Super Janemba)
+    "babidi/base.png                   Graphics/assets/babidi/base.png"
+    "puipui/base.png                   Graphics/assets/puipui/base.png"
+    "yakon/base.png                    Graphics/assets/yakon/base.png"
+    "dabura/base.png                   Graphics/assets/dabura/base.png"
+    "yamu/base.png                     Graphics/assets/yamu/base.png"
+    "olibu/base.png                    Graphics/assets/olibu/base.png"
+    "pikon/base.png                    Graphics/assets/pikkon/base.png"
+    "janemba/super.png                 Graphics/assets/janemba/super.png"
     "yamcha/base.png                   Graphics/assets/yamcha/base.png"
     "goten/base.png                    Graphics/assets/goten/base.png"
     "goten/ssj.png                     Graphics/assets/goten/ssj.png"

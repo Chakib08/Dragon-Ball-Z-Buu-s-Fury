@@ -208,14 +208,21 @@ class CombatSystem:
         return list(self.targets)
 
     # ---- Reach --------------------------------------------------------------------
+    # Pixels between two bodies pressed together that a punch still covers
+    BODY_CONTACT_SLACK = 4
+
     @classmethod
     def body_reach(cls, character):
         """Extra melee reach for a body bigger than the ordinary ones."""
         return max(0, character.rect.width - cls.STANDARD_BODY_WIDTH) * cls.BIG_BODY_REACH
 
     def reach(self, a, b, base=None):
-        """How far apart a's and b's feet can be for a punch to land."""
-        return (self.ATTACK_RANGE if base is None else base) + self.body_reach(a) + self.body_reach(b)
+        """How far apart a's and b's feet can be for a punch to land: at
+        least as far as when their bodies are pressed together (a wide body,
+        Dabura in his cape, could not come any closer)."""
+        reach = (self.ATTACK_RANGE if base is None else base) + self.body_reach(a) + self.body_reach(b)
+        pressed = (getattr(a, "body_width", 0) + getattr(b, "body_width", 0)) / 2 + self.BODY_CONTACT_SLACK
+        return max(reach, pressed)
 
     def _is_in_attack_range(self, npc):
         """Whether the player's punch reaches npc (in front of him)."""
