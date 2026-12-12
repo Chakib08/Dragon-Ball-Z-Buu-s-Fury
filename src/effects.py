@@ -374,6 +374,17 @@ class FinalExplosion(Effect):
         self.rect = image.get_rect(center=(round(self.center[0]), round(self.center[1])))
 
 
+class HeatDome(FinalExplosion):
+    """Trunks' Heat Dome Attack landing: the same dome of light, golden,
+    smaller and quicker, pushing only a little (the beam is still on them)."""
+
+    GROW_TICKS = 18
+    HOLD_TICKS = 10
+    FADE_TICKS = 16
+    BLAST_EVERY = 4
+    PUSH = 1.0
+
+
 def above_head(caster, size=0):
     """Where a ball held up over the head is (a Spirit Bomb): its centre,
     for a ball of that size."""
@@ -583,6 +594,10 @@ class Beam(Effect):
         self.stopped = False
         # Who it caught: {fighter: [pulses dealt, ticks until the next]}
         self.caught = {}
+        # (radius, damage, spawn) of the dome it bursts into where it lands
+        # (see build_effect), or None; and whether it burst yet
+        self.dome = None
+        self.dome_burst = False
         # The beam it is locked against (a beam struggle), or None; and
         # whether it was ever (its time then runs on, even growing again)
         self.clashing = None
@@ -688,6 +703,7 @@ class Beam(Effect):
                     self.on_hit(target, self.damage / self.PULSES, self.origin,
                                 self.LAST_PUSH if last else self.PULSE_PUSH)
         self._compose()  # the impact head, if it just reached someone
+        self._burst_dome(inside)
         if not self.stopped and not self.struggled:
             return
         self.hold_ticks -= ticks
@@ -696,6 +712,25 @@ class Beam(Effect):
         burning = any(self.caught[target][0] < self.PULSES for target in inside)
         if self.hold_ticks <= 0 and not burning:
             self.done = True
+
+
+    def _burst_dome(self, inside):
+        """The dome bursting out where the beam lands: on the first one it
+        caught, else at its head once it is fully out (not in a struggle)."""
+        if self.dome is None or self.dome_burst or self.clashing is not None:
+            return
+        if inside:
+            where = tuple(inside[0].rect.center)
+        elif self.stopped and not self.struggled:
+            where = (self.origin[0] + self.direction[0] * self.length,
+                     self.origin[1] + self.direction[1] * self.length)
+        else:
+            return
+        radius, damage, spawn = self.dome
+        if spawn is None:
+            return
+        self.dome_burst = True
+        spawn(HeatDome(where, radius, damage, self.on_hit, spawn=spawn))
 
 
 class Burst(Effect):
@@ -841,6 +876,11 @@ def build_effect(technique, sprites, caster, direction, damage, on_hit, spawn, o
         reach = stats["range"] * (1.0 if power is None else 0.6 + 0.4 * power)
         effect = Beam(pieces, origin, direction, stats["speed"], reach,
                       damage, on_hit, stats["hold_ticks"], _rotate)
+        dome = getattr(technique, "dome", None)
+        if dome:
+            # (wider the more it was charged, like its reach)
+            effect.dome = (dome["radius"] * (1.0 if power is None else 0.6 + 0.4 * power),
+                           damage * dome.get("damage", 0.5), spawn)
     elif kind == "burst":
         frames = sprites.cuts("rings")
         if not frames:

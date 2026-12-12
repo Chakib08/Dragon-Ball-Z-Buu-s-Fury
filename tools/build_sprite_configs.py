@@ -75,6 +75,7 @@ TRUNKS_TECHNIQUES = {
     "energy_blast": {"pose": [29, 30, 31], "fire_at": 1},
     "burning_attack": {"pose": [29, 30, 30], "fire_at": 1},
     "sword_slash": {"pose": [32, 33, 34, 35], "fire_at": 1},
+    "heat_dome": {"pose": [29, 29, 30, 30, 30], "fire_at": 2},
 }
 BROLY_TECHNIQUES = {
     "energy_blast": {"pose": [14, 15, 15], "fire_at": 1},
@@ -125,13 +126,13 @@ SHEETS = [
     },
     {
         "character": "trunks", "form": "base",
-        "hurt": [36, 41], "block": 38, "special": [29, 30, 31],
+        "hurt": [36, 37], "block": 38, "special": [29, 30, 31],
         "faint": [52, 53, 54, 55], "transform": [58, 58, 59, 60, 61, 60, 61],
         "techniques": TRUNKS_TECHNIQUES,
     },
     {
         "character": "trunks", "form": "ssj",
-        "hurt": [36, 41], "block": 38, "special": [29, 30, 31],
+        "hurt": [36, 37], "block": 38, "special": [29, 30, 31],
         "techniques": TRUNKS_TECHNIQUES,
     },
     {
@@ -170,12 +171,19 @@ STAR_EXPLOSION = [[16, 232, 16, 16], [32, 232, 32, 32], [64, 232, 32, 32], [96, 
 WHITE_RINGS = [[152, 200, 8, 8], [160, 200, 16, 16], [176, 192, 32, 32], [208, 192, 32, 32]]
 FIRE_EXPLOSION = [[88, 136, 16, 16], [104, 128, 32, 32], [136, 128, 32, 32]]
 
+# Trunks' Heat Dome Attack: a big golden beam, charged in the hands, that
+# bursts into a dome of light where it lands (see effects.HeatDome)
+HEAT_DOME = ("Heat Dome Attack", "beam", ("borrow", "final_flash"),
+             {"effect_scale": 2, "range_scale": 4,  # (SIGNATURE)
+              "dome": {"radius": 70, "damage": 0.4}})
+
 NEW_SPECIALS = {
     "trunks": [
         ("energy_blast", "Energy Blast", "projectile", {"projectile": FIREBALL, "hit": PURPLE_SPARK}),
         ("burning_attack", "Burning Attack", "ball",
          {"grow": YELLOW_BALL, "projectile": YELLOW_BALL[-1:], "hit": YELLOW_BLAST}),
         ("sword_slash", "Sword Slash", "burst", {"rings": CROSS_SLASH}),
+        ("heat_dome", *HEAT_DOME[:3], HEAT_DOME[3]),
     ],
     "broly": [
         ("energy_blast", "Energy Blast", "projectile", {"projectile": FIREBALL, "hit": FIRE_EXPLOSION}),
@@ -358,7 +366,8 @@ GOKU_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[38, 39], block=40,
 TRUNKS_FUTURE = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[36, 37], block=38, special=[29, 30, 31],
                      faint=[52, 53, 54, 55],
                      techniques=techniques(("energy_blast", [29, 30, 31], 1), ("burning_attack", [30, 31, 31], 1),
-                                           ("sword_slash", [23, 24, 27, 33, 34, 35], None)))
+                                           ("sword_slash", [23, 24, 27, 33, 34, 35], None),
+                                           ("heat_dome", [29, 29, 30, 30, 30], 2)))
 # (erase_spill: the shadow of the frames above his run right / left
 # spills a black line into their top pixel row)
 VEGETA_LOG2 = dict(run=[6, 7, 8, 9], attack=LOG2_STRIKES, hurt=[35, 36], block=37, special=[28, 29, 29],
@@ -822,7 +831,8 @@ NEW_CHARACTER_SPECIALS.update({
                       "burning_attack": ("Burning Attack", "ball", {"grow": YELLOW_BALL,
                                                                    "projectile": YELLOW_BALL[-1:],
                                                                    "hit": YELLOW_BLAST}),
-                      "sword_slash": ("Sword Slash", "burst", {"rings": CROSS_SLASH})},
+                      "sword_slash": ("Sword Slash", "burst", {"rings": CROSS_SLASH}),
+                      "heat_dome": HEAT_DOME},
     "vegeta_log2": {"energy_blast": ENERGY_BLAST,
                     "big_bang": ("Big Bang Attack", "ball", ("borrow", "big_bang"), SIGNATURE),
                     "final_flash": ("Final Flash", "beam", ("borrow", "final_flash"), SIGNATURE)},
@@ -1400,11 +1410,16 @@ def add_spirit_bomb(form_poses):
 def build_new_specials(character, form_poses):
     """Techniques with effects from EFFECTS_SHEET."""
     techniques = []
-    for technique_id, name, kind, effects in NEW_SPECIALS[character]:
+    for technique_id, name, kind, effects, *extra in NEW_SPECIALS[character]:
+        # (effects borrowed from another character's: ("borrow", key))
+        source = borrowed_effects(effects[1]) if isinstance(effects, tuple) else \
+            {"sheet": EFFECTS_SHEET, "background": "auto"}
+        effects = {} if isinstance(effects, tuple) else effects
         forms = {}
         for form, poses in form_poses.items():
-            forms[form] = {**effects, **poses[technique_id], "sheet": EFFECTS_SHEET, "background": "auto"}
-        techniques.append({"id": technique_id, "name": name, "kind": kind, "forms": forms})
+            forms[form] = {**effects, **poses[technique_id], **source}
+        techniques.append({"id": technique_id, "name": name, "kind": kind, **(extra[0] if extra else {}),
+                           "forms": forms})
     write_specials(character, {"techniques": techniques})
 
 

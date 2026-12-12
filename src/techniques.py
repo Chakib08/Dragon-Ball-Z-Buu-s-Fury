@@ -252,6 +252,9 @@ class Technique:
         # Where the energy gathers while it charges: in the hands, or at the
         # forehead ("head": the Makankosappo)
         self.glow_at = data.get("glow_at")
+        # A beam bursting into a dome of light where it lands (Trunks' Heat
+        # Dome Attack): {"radius", "damage": share of the technique's}
+        self.dome = data.get("dome")
         # A fusion's dance, frames of the two together (see evolution.py)
         self.dance = data.get("dance")
 

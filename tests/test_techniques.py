@@ -8,10 +8,10 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
 from combat import CombatSystem
-from effects import Beam, Burst, ChargeGlow, ExplosionCharge, FinalExplosion, Projectile
+from effects import Beam, Burst, ChargeGlow, ExplosionCharge, FinalExplosion, HeatDome, Projectile
 from npc import NPC
 from saiyan import Saiyan
-from techniques import background_shades
+from techniques import Technique, background_shades
 from touch_controls import TouchControls
 from utils.config import Config
 
@@ -21,13 +21,21 @@ from average_stats import steady_module_fixtures
 setUpModule, tearDownModule = steady_module_fixtures()
 
 
+def _without_dome(init):
+    """Technique.__init__, leaving any dome out."""
+    def wrapped(self, data, character):
+        init(self, data, character)
+        self.dome = None
+    return wrapped
+
+
 EXPECTED = {
     "goku": ["Energy Blast", "Kamehameha", "Instant Transmission", "Spirit Bomb", "Potara Fusion (Vegito)",
              "Fusion Dance (Gogeta)"],
     "gohan": ["Energy Blast", "Kamehameha", "Ki Burst"],
     "vegeta": ["Energy Blast", "Final Flash", "Big Bang Attack", "Potara Fusion (Vegito)",
                "Fusion Dance (Gogeta)"],
-    "trunks": ["Energy Blast", "Burning Attack", "Sword Slash"],
+    "trunks": ["Energy Blast", "Burning Attack", "Sword Slash", "Heat Dome Attack"],
     "broly": ["Energy Blast", "Eraser Cannon", "Blaster Shell"],
     "piccolo": ["Energy Blast", "Makankosappo", "Ki Burst"],
     "android17": ["Energy Blast", "Power Blitz", "Barrier"],
@@ -46,7 +54,7 @@ EXPECTED = {
     "gohan_teen": ["Energy Blast", "Kamehameha", "Masenko"],
     "gohan_ultimate": ["Energy Blast", "Kamehameha", "Masenko"],
     "goku_log2": ["Energy Blast", "Kamehameha", "Spirit Bomb", "Instant Transmission"],
-    "trunks_future": ["Energy Blast", "Burning Attack", "Sword Slash"],
+    "trunks_future": ["Energy Blast", "Burning Attack", "Sword Slash", "Heat Dome Attack"],
     "vegeta_log2": ["Energy Blast", "Big Bang Attack", "Final Flash"],
     "majin_vegeta": ["Energy Blast", "Big Bang Attack", "Final Flash", "Final Explosion"],
     "goku_black": ["Energy Blast", "Black Kamehameha", "Rosé Ki Sphere", "Instant Transmission"],
@@ -507,6 +515,50 @@ class TechniqueTests(unittest.TestCase):
         goku_combat.update([], [], opponents=[enemy])
         self.assertFalse(goku_combat.charging)
 
+    def heat_dome(self, name, gap=120):
+        """name fires a fully charged Heat Dome Attack at an enemy gap px
+        away: the player, the enemy, the beam and the dome it burst into."""
+        player, enemy, combat = self.fighters(name, gap=gap)
+        index = next(i for i, t in enumerate(player.techniques) if t.id == "heat_dome")
+        self.assertTrue(self.use(combat, index))
+        self.assertTrue(combat.charging)
+        beam = dome = None
+        for frame in range(400):
+            self.now += 17
+            if frame == 150:
+                combat.release_charge()
+            player.update_action()
+            combat.update([], [], opponents=[enemy])
+            beam = beam or next((e for e in combat.effects if isinstance(e, Beam)), None)
+            dome = dome or next((e for e in combat.effects if isinstance(e, HeatDome)), None)
+        return player, enemy, beam, dome
+
+    def test_trunks_heat_dome_attack_bursts_into_a_dome_where_it_lands(self):
+        for name in ("trunks", "trunks_future"):
+            with self.subTest(name):
+                player, enemy, beam, dome = self.heat_dome(name)
+                self.assertIsNotNone(beam)
+                self.assertTrue(beam.hit)
+                # The dome bursts on him, and hits him on top of the beam
+                self.assertIsNotNone(dome)
+                self.assertLess(abs(dome.center[0] - enemy.rect.centerx), 40)
+                self.assertIn(enemy, dome.struck)
+        # It hits harder than the same beam without its dome
+        _, enemy, _, _ = self.heat_dome("trunks")
+        with_dome = enemy.max_hp - enemy.hp
+        with patch("techniques.Technique.__init__", autospec=True,
+                   side_effect=_without_dome(Technique.__init__)):
+            _, enemy, _, dome = self.heat_dome("trunks")
+        self.assertIsNone(dome)
+        self.assertGreater(with_dome, (enemy.max_hp - enemy.hp) * 1.2)
+
+    def test_a_heat_dome_attack_missing_everyone_still_bursts_at_its_end(self):
+        _, enemy, beam, dome = self.heat_dome("trunks", gap=2000)
+        self.assertFalse(beam.hit)
+        self.assertIsNotNone(dome)
+        self.assertEqual(dome.struck, [])
+        self.assertEqual(enemy.hp, enemy.max_hp)
+
     def test_a_longer_final_explosion_is_wider_and_stronger(self):
         _, _, _, quick, quick_damage = self.final_explosion(150)
         _, _, _, full, full_damage = self.final_explosion(10_000)  # goes by itself at 3 s
@@ -553,7 +605,8 @@ class TechniqueTests(unittest.TestCase):
     def test_signature_techniques_are_twice_as_big_and_reach_four_times_farther(self):
         from effects import build_effect
         from techniques import STATS
-        signature = {"goku": ["kamehameha"], "gohan": ["kamehameha"], "vegeta": ["final_flash", "big_bang"]}
+        signature = {"goku": ["kamehameha"], "gohan": ["kamehameha"], "vegeta": ["final_flash", "big_bang"],
+                     "trunks": ["heat_dome"]}
         for name, ids in signature.items():
             player = Saiyan(100, 100, False, name)
             player.update()
@@ -579,8 +632,8 @@ class TechniqueTests(unittest.TestCase):
                         else (lambda e: e.frames[0].get_height())
                     self.assertAlmostEqual(size(effect) / size(plain), 2, delta=0.1)
         # Everyone else's techniques are as before
-        trunks = Saiyan(0, 0, False, "trunks")
-        self.assertTrue(all(t.effect_scale == 1.0 for t in trunks.techniques))
+        broly = Saiyan(0, 0, False, "broly")
+        self.assertTrue(all(t.effect_scale == 1.0 for t in broly.techniques))
         # The shared table is untouched
         self.assertEqual(STATS["beam"]["range"], 230)
 

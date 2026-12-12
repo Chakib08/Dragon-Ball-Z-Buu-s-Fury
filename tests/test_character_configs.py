@@ -93,18 +93,19 @@ class CharacterConfigTests(unittest.TestCase):
                     self.assertNotEqual(pygame.image.tobytes(shown_left, "RGBA"),
                                         pygame.image.tobytes(form.image(right), "RGBA"))
 
-    def test_super_trunks_flinches_when_hurt_instead_of_powering_up(self):
-        """His Super Trunks sheet is his SSJ one redrawn, but its cell 41
-        (hands on his head, hurt, on the SSJ sheet) is a power stance there:
-        hurt, he recoils (36, 37) as on the other sheets."""
-        path = os.path.join(Config.CONFIG_DIR, "trunks", "ssj2.json")
-        if not os.path.exists(path):
-            self.skipTest("Super Trunks not installed")
-        with open(path, encoding="utf-8") as file:
-            frames = {frame["AnimationName"]: frame for frame in json.load(file)["Animations"]}
-        for direction in DIRECTIONS:
-            columns = [frames[f"Hurt {direction} {index}"]["x"] // 32 for index in range(2)]
-            self.assertEqual(columns, [36, 37], direction)
+    def test_armored_trunks_flinches_when_hurt_in_every_form(self):
+        """Hit, Trunks (armor) recoils, stars over his head (36, 37): not his
+        41, arms flung over his head (dazed on his base and SSJ sheets, a
+        power stance on the Super Trunks one)."""
+        for form in ("base", "ssj", "ssj2"):
+            path = os.path.join(Config.CONFIG_DIR, "trunks", f"{form}.json")
+            if not os.path.exists(path):
+                continue  # (Super Trunks not installed)
+            with open(path, encoding="utf-8") as file:
+                frames = {frame["AnimationName"]: frame for frame in json.load(file)["Animations"]}
+            for direction in DIRECTIONS:
+                columns = [frames[f"Hurt {direction} {index}"]["x"] // 32 for index in range(2)]
+                self.assertEqual(columns, [36, 37], (form, direction))
 
     def test_nothing_spills_into_vegeta_log2s_frames_from_the_cell_above(self):
         """His sheets' shadows (and boots) touch the cell below: running
