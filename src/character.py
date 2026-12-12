@@ -601,10 +601,16 @@ class Character(pygame.sprite.Sprite):
         for frame in images:
             # Pad the shorter "lying down" frames to the standing height
             colorkey = frame.get_colorkey()
-            padded = pygame.Surface((frame.get_width(), max(self.rect.height, frame.get_height())))
-            padded.fill(colorkey)
+            size = (frame.get_width(), max(self.rect.height, frame.get_height()))
+            if colorkey is None:
+                # A scaled sheet's frames: see-through by their own alpha
+                padded = pygame.Surface(size, pygame.SRCALPHA)
+                padded.fill((0, 0, 0, 0))
+            else:
+                padded = pygame.Surface(size)
+                padded.fill(colorkey)
+                padded.set_colorkey(colorkey)
             padded.blit(frame, (0, padded.get_height() - frame.get_height()))
-            padded.set_colorkey(colorkey)
             frames.append(padded)
         return frames
 
@@ -618,7 +624,8 @@ class Character(pygame.sprite.Sprite):
             return []
         frames = [self.frame_image(f"Hurt {side} {count - 1}", left)]
         standing = self.frame_image(f"IDLE {side}", left)
-        colorkey = standing.get_colorkey()
+        # (a scaled sheet's frames have no colour key: their alpha instead)
+        colorkey = standing.get_colorkey() or (0, 0, 0, 0)
         standing = standing.subsurface(standing.get_bounding_rect()).copy()
         # Without the shadow under its feet
         width, height = standing.get_size()

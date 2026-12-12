@@ -427,7 +427,9 @@ JANEMBA = dict(sheet="Graphics/assets/janemba/super.png", **BIG, run=NO_RUN,
                techniques=techniques(("energy_blast", [6, 6, 6], 1), ("dimension_sword", [11, 12, 13, 13], 1),
                                      ("rakshasas_claw", [21, 22, 23, 24, 25, 26], 2, "Right")))
 
-# Free-form sheets (no grid, frames of all sizes): Dabura, Pui Pui and Yamu.
+# Free-form sheets (no grid, frames of all sizes): Dabura, Pui Pui and Yamu,
+# drawn bigger than the game's sprites (scaled down to stand a head or so
+# above Goku).
 # Their frames' boxes, per direction, in the order the moves below use
 DABURA_BOXES = {
     # Front: idle, walk, strikes, hurt, guard, crouched charging, spitting,
@@ -650,9 +652,9 @@ NEW_SHEETS = [
     {"character": "olibu", "form": "base", **OLIBU},
     {"character": "yakon", "form": "base", **YAKON},
     {"character": "janemba", "form": "base", **JANEMBA},
-    {"character": "dabura", "form": "base", **DABURA},
-    {"character": "puipui", "form": "base", **PUIPUI},
-    {"character": "yamu", "form": "base", **YAMU},
+    {"character": "dabura", "form": "base", **DABURA, "scale": 0.65},
+    {"character": "puipui", "form": "base", **PUIPUI, "scale": 0.8},
+    {"character": "yamu", "form": "base", **YAMU, "scale": 0.6},
 ]
 # Gotenks' ghost poses (crouching, then spitting the ghost out) face left
 # on his sheets: mirrored for the right
